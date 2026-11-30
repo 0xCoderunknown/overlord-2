@@ -6,16 +6,24 @@ Dates strictly use the Indian numerical date format (`DD-MM-YYYY`).
 
 ---
 
-## [Unreleased]
+## [0.0.7] - 30-11-2026
 
 ### 🧭 Landscape Mode, CRT Terminal & Quest Board
 - **Fallout-Style CRT Overlay (`CrtOverlay`, `main.dart`):**
   - Added a global non-interactive CRT scanline, dark vignette, and subtle `#00E676` phosphor rim overlay across the entire game.
-- **Landscape Orientation & Full-Width Desktop Scaling (`ViewportConfig`, `main.dart`, `ExpeditionScreen`, `OverseerScreen`, `MissionScreen`):**
-  - Flipped the app to Landscape (mobile landscape lock, fullscreen landscape on wide desktop/Chrome with `860×420` fallback for narrow windows, 2-column `OverseerScreen`, 5-column scout/weapon grids, 2-column Quest Board grid, and unified compact `38px` `BunkerAppBar`).
-  - Scaled `ExpeditionScreen` on wide desktop displays (HD, FHD, QHD) to fill **100% of screen width** edge-to-edge while keeping vertical floor-follow camera panning smooth.
+- **Landscape Orientation & Command Deck (`main.dart`, `OverseerScreen`, `MissionScreen`):**
+  - Flipped the app to Landscape (`860×420` Chrome frame, landscape mobile lock, 2-column `OverseerScreen`, 2-column `SELECT SCOUT TO DEPLOY` split-pane, 5-column weapon/character grids, 2-column Quest Board grid, and unified compact `38px` `BunkerAppBar`).
 - **Quest Board & Haunted Home (`MissionScreen`, `BuildingGenerator`):**
   - Replaced inline home mission cards with a full-screen **Quest Board** featuring location loot-focus tags and the new **Haunted Home** (`3 Floors`, haunted lore, **Burial Cloth** drops).
+- **Full-Screen Infiltration, Wider Rooms & Directional Camera (`ExpeditionScreen`, `ExpeditionOverlayHud`, `PixelRoomView`):**
+  - Removed the permanent top/bottom expedition bars in favor of floating corner HUD pills (`← SCOUT • C • K` and `BACKPACK` / conditional `MED` / `EXTRACT`), giving the building cutaway 100% screen height.
+  - Widened rooms to `360×190` and added `~1.65×` initial zoom with bottom-grounded, directional-lead camera framing.
+
+### ⚔️ Combat Balance, Dialogue Auto-Clear & Idle Banter
+- **Enemy, Boss & Scout Balance (`GameDatabase`):**
+  - Tuned Tier 1–3 hostiles (`22–52 HP`, `5–19 DMG`) so early/mid floors chip through starter armor, slightly smoothed Apex Bosses (`75–85 HP`, `15–24 DMG`), and adjusted **Sentry Bot** (`130 HP`, `3–6 DR`).
+- **Auto-Clear Dialogue & 60s Idle 4th-Wall Banter (`ExplorationController`, `BanterDatabase`):**
+  - Dropped the post-kill `"Let's check the scrap"` filler line, auto-cleared scrap/event dialogue after `4s`, and added `60s` idle 4th-wall banter questioning the player and the Overseer.
 
 ### 🩺 Per-Character Stats, Scarce Medkits & 3-Bed Medbay
 - **Per-Character Progression (`CharacterStats`):**

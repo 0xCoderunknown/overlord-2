@@ -1,6 +1,6 @@
 import 'dart:async';
-
 import 'package:flutter/foundation.dart';
+import '../data/banter_database.dart';
 
 import '../domain/models.dart';
 import 'banter_engine.dart';
@@ -28,6 +28,8 @@ class ExplorationController extends ChangeNotifier {
   String? enemyDamagePopup;
   bool _isProcessingRound = false;
   bool _disposed = false;
+  Timer? _eventLogClearTimer;
+  Timer? _idleBanterTimer;
 
   // Visual Orientation & Aggro Standoff State
   bool isScoutOnLeft = true;
@@ -419,15 +421,8 @@ class ExplorationController extends ChangeNotifier {
     targetRoom.scrapPile = generator.generateScrapPile(currentFloorIndex);
     targetRoom.state = RoomState.cleared;
     _revealAdjacentRooms(currentFloorIndex, currentRoomIndex);
+    _resetIdleTimer();
     notifyListeners();
-
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (_disposed || currentRoom != targetRoom) return;
-    if (targetRoom.hasUnsearchedScrap) {
-      lastEventLog =
-          '"One less thing between me and the exit. Let\'s check the scrap."';
-      notifyListeners();
-    }
   }
 
   void executeCombatRound() {
@@ -447,12 +442,15 @@ class ExplorationController extends ChangeNotifier {
     if (scrap.containedItem != null) {
       final item = scrap.containedItem!;
       player.backpack.add(item);
-      lastEventLog = '"Found ${item.name}! Stuffed it into my backpack."';
+      _setTransientEventLog('"Found ${item.name}! Stuffed it into my backpack."');
       _showTransientScrapBanner('+ ${item.name.toUpperCase()}');
     } else {
-      lastEventLog = BanterEngine.emptyScrapQuip(currentFloorIndex * 5 + currentRoomIndex);
+      _setTransientEventLog(
+        BanterEngine.emptyScrapQuip(currentFloorIndex * 5 + currentRoomIndex),
+      );
       _showTransientScrapBanner('EMPTY JUNK');
     }
+    _resetIdleTimer();
     notifyListeners();
   }
 
@@ -683,10 +681,48 @@ class ExplorationController extends ChangeNotifier {
     }
   }
 
+  void _setTransientEventLog(
+    String? text, {
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    _eventLogClearTimer?.cancel();
+    lastEventLog = text;
+    if (text == null) return;
+    _eventLogClearTimer = Timer(duration, () {
+      if (_disposed) return;
+      if (lastEventLog == text) {
+        lastEventLog = null;
+        notifyListeners();
+      }
+    });
+  }
+
+  void _resetIdleTimer() {
+    _idleBanterTimer?.cancel();
+    if (_disposed) return;
+    _idleBanterTimer = Timer(const Duration(seconds: 60), _triggerIdleBanter);
+  }
+
+  void _triggerIdleBanter() {
+    if (_disposed ||
+        activeCombat?.status == CombatStatus.inProgress ||
+        player.isDead ||
+        isDefeatScreenVisible) {
+      return;
+    }
+    final pool = BanterDatabase.idleFourthWallQuips;
+    final line = pool[generator.rng.nextInt(pool.length)];
+    _setTransientEventLog(line, duration: const Duration(seconds: 5));
+    notifyListeners();
+    _resetIdleTimer();
+  }
+
   @override
   void dispose() {
     _disposed = true;
     isAutoCombatActive = false;
+    _eventLogClearTimer?.cancel();
+    _idleBanterTimer?.cancel();
     super.dispose();
   }
 }

@@ -13,27 +13,27 @@ Enemies spawn dynamically based on the facility floor level, escalating towards 
 ### Tier 1: Pests & Scav-Hounds (Floor 1: Ground)
 | Name | HP | Damage | Bounty | Flavor Profile |
 |---|---|---|---|---|
-| **Mutated Rat** | 16 | 3 – 6 | 8 Gold | Ankle-biters the size of a bulldog. Ravenous and quick. |
-| **Feral Hound** | 22 | 4 – 8 | 12 Gold | Fast, erratic, snaps straight for unarmored limbs. |
+| **Mutated Rat** | 22 | 5 – 9 | 8 Gold | Ankle-biters the size of a bulldog. Ravenous and quick. |
+| **Feral Hound** | 28 | 7 – 11 | 12 Gold | Fast, erratic, snaps straight for unarmored limbs. |
 
 ### Tier 2: Wasteland Enforcers (Floor 2: Intermediate)
 | Name | HP | Damage | Bounty | Flavor Profile |
 |---|---|---|---|---|
-| **Desperate Scrapper** | 30 | 6 – 11 | 16 Gold | Swinging heavy lead pipes. Desperation makes them reckless. |
-| **Raider Enforcer** | 38 | 8 – 14 | 22 Gold | Carries a crude shotgun. Solid armor required to mitigate blast. |
+| **Desperate Scrapper** | 36 | 9 – 14 | 16 Gold | Swinging heavy lead pipes. Desperation makes them reckless. |
+| **Raider Enforcer** | 44 | 11 – 16 | 22 Gold | Carries a crude shotgun. Solid armor required to mitigate blast. |
 
 ### Tier 3: Lethal Constructs & Mutants (Floor 3: Upper Sectors)
 | Name | HP | Damage | Bounty | Flavor Profile |
 |---|---|---|---|---|
-| **Security Drone** | 48 | 12 – 18 | 30 Gold | Pre-war automated patrol drone. Cold and laser-accurate. |
-| **Feral Ghoul Pack** | 44 | 10 – 16 | 26 Gold | Irradiated human remnants attacking in manic bursts. |
+| **Security Drone** | 52 | 13 – 19 | 30 Gold | Pre-war automated patrol drone. Cold and laser-accurate. |
+| **Feral Ghoul Pack** | 48 | 12 – 17 | 26 Gold | Irradiated human remnants attacking in manic bursts. |
 
 ### Tier 4: Pinnacle Apex Bosses (Top Floor Boss Chamber)
 | Name | HP | Damage | Bounty | Special Ability / Flavor |
 |---|---|---|---|---|
-| **Featherless Turkey** | 75 | 16 – 24 | 75 Gold | Apex mutant bird. *It knows martial arts.* High kinetic agility. |
-| **Pre-War Battlemech** | 90 | 18 – 28 | 100 Gold | Military combat titan with malfunctioning targeting arrays. |
-| **Irradiated Behemoth** | 85 | 15 – 26 | 90 Gold | Hulking mass of irradiated muscle and rusted scrap plates. |
+| **Featherless Turkey** | 75 | 15 – 22 | 75 Gold | Apex mutant bird. *It knows martial arts.* High kinetic agility. |
+| **Pre-War Battlemech** | 85 | 16 – 24 | 100 Gold | Military combat titan with malfunctioning targeting arrays. |
+| **Irradiated Behemoth** | 80 | 15 – 23 | 90 Gold | Hulking mass of irradiated muscle and rusted scrap plates. |
 
 ---
 
@@ -95,5 +95,5 @@ $$\text{Net Damage Taken} = \max(0, \text{Enemy Roll} - \text{Armor DR Roll})$$
 | **Vance** | Vault Scout | 100 | Crude Pipe Pistol (`6–12 DMG`) | Taped Phonebook (`2–4 DR`) | Starter |
 | **Shina** | Agile Scout | 80 | Heavy Staple Gun (`5–11 DMG`) | Boiled Leather (`2–5 DR`) | Starter |
 | **Drifter** | Wasteland Scavenger | 100 | Rusted Rebar Club (`7–12 DMG`) | Taped Phonebook (`2–4 DR`) | Starter |
-| **Sentry Bot** | Heavy Automaton | 150 | Car Battery Set (`4–15 DMG`) | Welded Scrap Plate (`4–7 DR`) | Starter |
+| **Sentry Bot** | Heavy Automaton | 130 | Car Battery Set (`4–15 DMG`) | Welded Scrap Plate (`3–6 DR`) | Starter |
 | **Alley Cat** | Feral Striker | 90 | Razor Claws (`8–13 DMG`) | Matted Thick Fur (`1–4 DR`) | **Rat Exterminator** (`15` Mutated Rats) |

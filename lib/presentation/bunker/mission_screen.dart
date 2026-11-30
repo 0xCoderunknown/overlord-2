@@ -7,6 +7,7 @@ import '../../engine/bunker_manager.dart';
 import '../screens/expedition_screen.dart';
 import '../widgets/terminal/terminal_button.dart';
 import 'widgets/overseer_widgets.dart';
+import 'widgets/scout_deploy_widgets.dart';
 
 class MissionScreen extends StatefulWidget {
   final BunkerManager bunkerManager;
@@ -170,6 +171,111 @@ class _MissionScreenState extends State<MissionScreen> {
     final bunker = widget.bunkerManager;
     final contract = _selectedContract!;
     final selected = bunker.selectedStarter;
+    final isLandscape = MediaQuery.sizeOf(context).width >= 600;
+
+    if (isLandscape) {
+      final selectedStats = bunker.statsFor(selected.id);
+      return Padding(
+        padding: const EdgeInsets.all(10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Left Pane: 5 Compact Scout Selector Rows (zero scroll)
+            Expanded(
+              flex: 4,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (int idx = 0; idx < GameDatabase.starters.length; idx++) ...[
+                    if (idx > 0) const SizedBox(height: 6),
+                    Expanded(
+                      child: LandscapeScoutRow(
+                        bunker: bunker,
+                        starter: GameDatabase.starters[idx],
+                        onTap: () => setState(
+                          () => bunker.selectStarter(
+                            GameDatabase.starters[idx].id,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            // Right Pane: Target + Selected Scout Dossier + Deploy CTA
+            Expanded(
+              flex: 6,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    color: AppTheme.bgBlack,
+                    child: Text(
+                      'TARGET: ${contract.title} • ${contract.floorCount} FLOORS',
+                      style: AppTheme.retroText(
+                        color: _hazardColor(contract.hazardLevel),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.bgBlack,
+                        border: Border.all(
+                          color: bunker.hasAnyAvailableScout
+                              ? PixelTheme.borderPixel
+                              : PixelTheme.warningAmber,
+                        ),
+                      ),
+                      child: bunker.hasAnyAvailableScout
+                          ? SelectedScoutDossier(
+                              selected: selected,
+                              stats: selectedStats,
+                            )
+                          : Center(
+                              child: Text(
+                                'ALL SCOUTS DEAD OR RECOVERING.\nVAULT INTERN (70 HP, CRUDE PIPE PISTOL) STANDING BY.',
+                                style: AppTheme.retroText(
+                                  color: PixelTheme.warningAmber,
+                                  fontSize: 11,
+                                  height: 1.4,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TerminalButton(
+                    text: bunker.hasAnyAvailableScout
+                        ? '>> DEPLOY ${selected.name.toUpperCase()} <<'
+                        : '>> DEPLOY VAULT INTERN <<',
+                    borderColor: PixelTheme.neonGreen,
+                    textColor: PixelTheme.roomVoid,
+                    backgroundColor: PixelTheme.neonGreen,
+                    padding: 11,
+                    onPressed: () => _launchExpedition(bunker, contract),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.all(10),
@@ -191,92 +297,15 @@ class _MissionScreenState extends State<MissionScreen> {
           const SizedBox(height: 8),
           Expanded(
             child: GridView.builder(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount:
-                    MediaQuery.sizeOf(context).width >= 600 ? 5 : 3,
-                childAspectRatio:
-                    MediaQuery.sizeOf(context).width >= 600 ? 0.95 : 0.80,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                childAspectRatio: 0.80,
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
               ),
               itemCount: GameDatabase.starters.length,
-              itemBuilder: (context, idx) {
-                final starter = GameDatabase.starters[idx];
-                final unlocked = bunker.isStarterUnlocked(starter);
-                final stats = bunker.statsFor(starter.id);
-                final available = unlocked && stats.isAvailable;
-                final isSelected = bunker.selectedStarterId == starter.id;
-                final borderColor = !available
-                    ? PixelTheme.borderPixel
-                    : (isSelected ? PixelTheme.neonGreen : PixelTheme.textMuted);
-
-                return InkWell(
-                  onTap: available
-                      ? () => setState(() => bunker.selectStarter(starter.id))
-                      : null,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? PixelTheme.neonGreen.withValues(alpha: 0.14)
-                          : AppTheme.bgBlack,
-                      border: Border.all(
-                        color: borderColor,
-                        width: isSelected ? 2.5 : 1.5,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: ColorFiltered(
-                              colorFilter: available
-                                  ? const ColorFilter.mode(
-                                      Colors.transparent,
-                                      BlendMode.dst,
-                                    )
-                                  : const ColorFilter.mode(
-                                      Colors.black87,
-                                      BlendMode.srcATop,
-                                    ),
-                              child: Image.asset(
-                                starter.portraitAsset,
-                                fit: BoxFit.contain,
-                                filterQuality: FilterQuality.none,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 4,
-                            horizontal: 4,
-                          ),
-                          color: PixelTheme.roomUnrevealed,
-                          child: Text(
-                            !unlocked
-                                ? '${starter.name} 🔒'
-                                : (!stats.isAvailable
-                                      ? '${stats.condition.name.toUpperCase()} (${stats.recoveryRunsLeft}R)'
-                                      : starter.name),
-                            style: AppTheme.retroText(
-                              fontSize: 9.5,
-                              color: isSelected
-                                  ? PixelTheme.neonGreen
-                                  : (available
-                                        ? AppTheme.white
-                                        : PixelTheme.warningAmber),
-                            ),
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+              itemBuilder: (context, idx) =>
+                  _buildScoutTile(bunker, GameDatabase.starters[idx]),
             ),
           ),
           const SizedBox(height: 10),
@@ -320,18 +349,92 @@ class _MissionScreenState extends State<MissionScreen> {
             textColor: PixelTheme.roomVoid,
             backgroundColor: PixelTheme.neonGreen,
             padding: 12,
-            onPressed: () {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (_) => ExpeditionScreen(
-                    bunkerManager: bunker,
-                    contract: contract,
-                  ),
-                ),
-              );
-            },
+            onPressed: () => _launchExpedition(bunker, contract),
           ),
         ],
+      ),
+    );
+  }
+
+  void _launchExpedition(BunkerManager bunker, ExpeditionContract contract) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => ExpeditionScreen(
+          bunkerManager: bunker,
+          contract: contract,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScoutTile(BunkerManager bunker, ScoutStarter starter) {
+    final unlocked = bunker.isStarterUnlocked(starter);
+    final stats = bunker.statsFor(starter.id);
+    final available = unlocked && stats.isAvailable;
+    final isSelected = bunker.selectedStarterId == starter.id;
+    final borderColor = !available
+        ? PixelTheme.borderPixel
+        : (isSelected ? PixelTheme.neonGreen : PixelTheme.textMuted);
+
+    return InkWell(
+      onTap: available
+          ? () => setState(() => bunker.selectStarter(starter.id))
+          : null,
+      child: Container(
+        decoration: BoxDecoration(
+          color: isSelected
+              ? PixelTheme.neonGreen.withValues(alpha: 0.14)
+              : AppTheme.bgBlack,
+          border: Border.all(
+            color: borderColor,
+            width: isSelected ? 2.5 : 1.5,
+          ),
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(6.0),
+                child: ColorFiltered(
+                  colorFilter: available
+                      ? const ColorFilter.mode(
+                          Colors.transparent,
+                          BlendMode.dst,
+                        )
+                      : const ColorFilter.mode(
+                          Colors.black87,
+                          BlendMode.srcATop,
+                        ),
+                  child: Image.asset(
+                    starter.portraitAsset,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.none,
+                  ),
+                ),
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+              color: PixelTheme.roomUnrevealed,
+              child: Text(
+                !unlocked
+                    ? '${starter.name} 🔒'
+                    : (!stats.isAvailable
+                          ? '${stats.condition.name.toUpperCase()} (${stats.recoveryRunsLeft}R)'
+                          : starter.name),
+                style: AppTheme.retroText(
+                  fontSize: 9.5,
+                  color: isSelected
+                      ? PixelTheme.neonGreen
+                      : (available ? AppTheme.white : PixelTheme.warningAmber),
+                ),
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

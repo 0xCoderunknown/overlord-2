@@ -61,7 +61,7 @@ class PixelRoomView extends StatelessWidget {
     this.onStealth,
   });
 
-  double get roomWidth => room.isElevator ? 100 : 290;
+  double get roomWidth => room.isElevator ? 100 : 360;
 
   @override
   Widget build(BuildContext context) {

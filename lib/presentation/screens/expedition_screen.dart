@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/pixel_theme.dart';
-import '../../core/viewport_config.dart';
 import '../../data/game_database.dart';
 import '../../domain/models.dart';
 import '../../engine/building_generator.dart';
@@ -9,10 +8,9 @@ import '../../engine/bunker_manager.dart';
 import '../../engine/combat_engine.dart';
 import '../../engine/exploration_controller.dart';
 import '../widgets/backpack_sheet.dart';
-import '../widgets/expedition_bottom_bar.dart';
+import '../widgets/building_viewport.dart';
 import '../widgets/expedition_defeat_view.dart';
-import '../widgets/pixel_hud.dart';
-import '../widgets/room/pixel_room_view.dart';
+import '../widgets/expedition_overlay_hud.dart';
 import '../widgets/terminal/event_modal.dart';
 
 class ExpeditionScreen extends StatefulWidget {
@@ -48,6 +46,15 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
         }
       });
     _startNewExpedition();
+  }
+
+  @override
+  void reassemble() {
+    super.reassemble();
+    _lastCamFloor = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _centerCameraOnActiveRoom(animate: false);
+    });
   }
 
   void _startNewExpedition() {
@@ -114,51 +121,45 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
     final rooms = floors[f].rooms;
     if (r < 0 || r >= rooms.length) return;
 
+    final isFirstFrame = _lastCamFloor == null;
+    final prevFloor = _lastCamFloor;
+    final prevRoom = _lastCamRoom;
     _lastCamFloor = f;
     _lastCamRoom = r;
 
-    double roomX = 16.0 + 52.0;
+    double roomX = 12.0 + 52.0;
     for (int i = 0; i < r; i++) {
-      roomX += rooms[i].isElevator ? 108.0 : 298.0;
+      roomX += rooms[i].isElevator ? 108.0 : 368.0;
     }
-    final activeW = rooms[r].isElevator ? 108.0 : 298.0;
-    final targetX = roomX + activeW / 2;
+    final activeW = rooms[r].isElevator ? 108.0 : 368.0;
+
+    final maxScaleForTapGap = (_viewportSize.width * 0.72) / 368.0;
+    final defaultZoom = (_viewportSize.height * 0.78 / 198.0)
+        .clamp(1.25, maxScaleForTapGap.clamp(1.25, 1.75));
+    final scale = isFirstFrame
+        ? defaultZoom
+        : _transformController.value.getMaxScaleOnAxis().clamp(0.6, 2.0);
+
+    // Directional lead: leave ~38%+ open space toward the next room
+    final bool lookRight;
+    if (r == 0) {
+      lookRight = true;
+    } else if (r == rooms.length - 1 || rooms[r].isElevator) {
+      lookRight = false;
+    } else if (prevFloor == f && prevRoom != null && r < prevRoom) {
+      lookRight = false;
+    } else {
+      lookRight = true;
+    }
+
+    final tx = lookRight
+        ? 12.0 - roomX * scale
+        : _viewportSize.width - 12.0 - (roomX + activeW) * scale;
 
     final visualRow = (floors.length - 1) - f;
-    final targetY = 16.0 + visualRow * 198.0 + 99.0;
-
-    double buildingWidth = 32.0 + 52.0;
-    for (final rm in rooms) {
-      buildingWidth += rm.isElevator ? 108.0 : 298.0;
-    }
-    final buildingHeight = 32.0 + floors.length * 198.0;
-
-    final scale = !animate
-        ? ViewportConfig.initialExpeditionScale(
-            _viewportSize,
-            buildingWidth: buildingWidth,
-            buildingHeight: buildingHeight,
-          )
-        : _transformController.value.getMaxScaleOnAxis().clamp(
-              ViewportConfig.minExpeditionScale,
-              ViewportConfig.maxExpeditionScale,
-            );
-
-    final fitsHorizontally =
-        buildingWidth * scale <= _viewportSize.width + 0.5;
-    final fitsVertically =
-        buildingHeight * scale <= _viewportSize.height + 0.5;
-
-    final tx = fitsHorizontally
-        ? (_viewportSize.width - buildingWidth * scale) / 2
-        : _viewportSize.width / 2 - targetX * scale;
-    final double ty;
-    if (fitsVertically) {
-      ty = (_viewportSize.height - buildingHeight * scale) / 2;
-    } else {
-      final minTy = _viewportSize.height - buildingHeight * scale;
-      ty = (_viewportSize.height / 2 - targetY * scale).clamp(minTy, 0.0);
-    }
+    final floorBottomY = 6.0 + (visualRow + 1) * 198.0;
+    final bottomPadding = f == 0 ? 6.0 : 16.0;
+    final ty = _viewportSize.height - bottomPadding - floorBottomY * scale;
 
     final targetMatrix = Matrix4.diagonal3Values(scale, scale, 1.0)
       ..setTranslationRaw(tx, ty, 0.0);
@@ -264,49 +265,43 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
 
     return Scaffold(
       backgroundColor: PixelTheme.background,
-      appBar: AppBar(
-        backgroundColor: PixelTheme.roomVoid,
-        elevation: 0,
-        title: Text(
-          'OVERLORD 2 // FACILITY INFILTRATION',
-          style: PixelTheme.pixelStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: PixelTheme.neonGreen,
-            letterSpacing: 1.5,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: PixelTheme.textLight),
-            tooltip: 'Reset Facility',
-            onPressed: _restart,
-          ),
-        ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(2),
-          child: Divider(height: 2, color: PixelTheme.borderPixel),
-        ),
-      ),
       body: SafeArea(
+        left: false,
+        right: false,
         child: Stack(
           children: [
             (player.isDead && _controller.isDefeatScreenVisible)
                 ? _buildDefeatView()
-                : Column(
+                : Stack(
                     children: [
-                      PixelHud(
-                        player: player,
-                        floorIndex: _controller.currentFloorIndex,
-                        roomIndex: _controller.currentRoomIndex,
+                      Positioned.fill(
+                        child: BuildingViewport(
+                          controller: _controller,
+                          transformController: _transformController,
+                          onViewportSize: (newSize) {
+                            if (_viewportSize != newSize) {
+                              _viewportSize = newSize;
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted && _lastCamFloor == null) {
+                                  _centerCameraOnActiveRoom(animate: false);
+                                }
+                              });
+                            }
+                          },
+                          onOpenRoomEvent: _openRoomEventModal,
+                        ),
                       ),
-                      Expanded(child: _buildBuildingViewport()),
-                      ExpeditionBottomBar(
-                        player: player,
-                        canExtract: _controller.canExtract,
-                        onTapBackpack: _openBackpack,
-                        onTapMedkit: () => _controller.useMedkit(),
-                        onTapExtract: _extractToBunker,
+                      Positioned.fill(
+                        child: ExpeditionOverlayHud(
+                          player: player,
+                          canExtract: _controller.canExtract,
+                          onBack: Navigator.of(context).canPop()
+                              ? () => Navigator.of(context).pop()
+                              : null,
+                          onTapBackpack: _openBackpack,
+                          onTapMedkit: () => _controller.useMedkit(),
+                          onTapExtract: _extractToBunker,
+                        ),
                       ),
                     ],
                   ),
@@ -341,110 +336,6 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildBuildingViewport() {
-    final reversedFloors = _controller.building.floors.reversed.toList();
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final newSize = Size(constraints.maxWidth, constraints.maxHeight);
-        if (_viewportSize != newSize) {
-          _viewportSize = newSize;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _lastCamFloor == null) {
-              _centerCameraOnActiveRoom(animate: false);
-            }
-          });
-        }
-
-        return InteractiveViewer(
-          transformationController: _transformController,
-          constrained: false,
-          boundaryMargin: const EdgeInsets.all(220),
-          minScale: ViewportConfig.minExpeditionScale,
-          maxScale: ViewportConfig.maxExpeditionScale,
-          child: Container(
-        color: PixelTheme.roomVoid,
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: reversedFloors.map((floor) {
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Floor indicator column
-                Container(
-                  width: 44,
-                  height: 190,
-                  margin: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: PixelTheme.roomUnrevealed,
-                    border: Border.all(color: PixelTheme.borderPixel),
-                  ),
-                  child: Center(
-                    child: RotatedBox(
-                      quarterTurns: 3,
-                      child: Text(
-                        'FLOOR ${floor.floorIndex + 1}',
-                        style: PixelTheme.pixelStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color:
-                              floor.floorIndex == _controller.currentFloorIndex
-                              ? PixelTheme.neonGreen
-                              : PixelTheme.textMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                // Floor Rooms
-                ...floor.rooms.map((room) {
-                  final isActive =
-                      room.floorIndex == _controller.currentFloorIndex &&
-                      room.roomIndex == _controller.currentRoomIndex;
-                  final isMoveTarget = _controller.canMoveTo(
-                    room.floorIndex,
-                    room.roomIndex,
-                  );
-
-                  return PixelRoomView(
-                    room: room,
-                    isActive: isActive,
-                    isMoveTarget: isMoveTarget,
-                    player: _controller.player,
-                    combat: _controller.activeCombat,
-                    isShakingHero: _controller.isShakingHero,
-                    isShakingEnemy: _controller.isShakingEnemy,
-                    heroDamagePopup: _controller.heroDamagePopup,
-                    enemyDamagePopup: _controller.enemyDamagePopup,
-                    isScoutOnLeft: _controller.isScoutOnLeft,
-                    isScoutFacingRight: _controller.isScoutFacingRight,
-                    isEnemyAggroed: _controller.isEnemyAggroed,
-                    isEnemyLyingOnGround: _controller.isEnemyLyingOnGround,
-                    isHeroLyingOnGround: _controller.isHeroLyingOnGround,
-                    scrapBannerText: isActive ? _controller.scrapBannerText : null,
-                    eventLog: isActive ? _controller.lastEventLog : null,
-                    banter: isActive ? _controller.activeBanter : null,
-                    isHeroReplyingToBanter:
-                        isActive && _controller.isHeroReplyingToBanter,
-                    onTapRoom: () =>
-                        _controller.moveTo(room.floorIndex, room.roomIndex),
-                    onHeal: () => _controller.useMedkit(),
-                    onSearchScrap: () => _controller.searchScrapPile(),
-                    onTriggerEvent: _openRoomEventModal,
-                    onStealth: () => _controller.useStealthboy(),
-                  );
-                }),
-              ],
-            );
-          }).toList(),
-        ),
-      ),
-    );
-      },
     );
   }
 

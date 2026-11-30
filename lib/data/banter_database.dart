@@ -165,4 +165,14 @@ class BanterDatabase {
     '"Caps keep the lights on. Bring back something shiny."',
     '"Radio check: Surface radiation nominal. Which means lethal."',
   ];
+  static const List<String> idleFourthWallQuips = [
+    '"Hey... you staring at the screen. Gonna tap a room or just watch me breathe?"',
+    '"Wait. Is the Overseer even real, or just some guy poking glass in the dark?"',
+    '"Hello? Finger-god? My knees hurt standing in this corridor."',
+    '"I swear I heard a mouse click... or maybe a thumb hovering over nothing."',
+    '"If the Overseer blew the budget on this sequel, why am I still on standby?"',
+    '"Day 42: Still waiting for the player to decide which door looks less lethal."',
+    '"Are we paused? Did you go grab coffee while I\'m stuck in a radiation zone?"',
+    '"Plot twist: there is no Vault 42. Just a bunch of rectangles and bad decisions."',
+  ];
 }

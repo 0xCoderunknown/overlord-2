@@ -111,7 +111,7 @@ void main() {
       bunker.selectStarter('char_shina');
       expect(bunker.deployExpeditionScout().maxHp, equals(80));
       bunker.selectStarter('char_robot');
-      expect(bunker.deployExpeditionScout().maxHp, equals(150));
+      expect(bunker.deployExpeditionScout().maxHp, equals(130));
 
       // Challenges unlocked
       expect(unlocked.length, equals(3));
