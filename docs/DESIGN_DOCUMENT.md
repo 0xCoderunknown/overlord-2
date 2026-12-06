@@ -1,7 +1,7 @@
 # OVERLORD 2 // Game Design Blueprint
 
 > **DOCUMENT ID:** `OV2-GDD-001`  
-> **DATE:** 27-11-2026  
+> **DATE:** 06-12-2026  
 > **STATUS:** ACTIVE DEVELOPMENT (LANDSCAPE ANDROID & CHROME WEB)
 
 ---
@@ -11,7 +11,7 @@
 **Overlord 2** is a **Landscape 2D Side-Cutaway Building Dungeon Crawler**, fusing the quest loop of *Fallout Shelter* with the 2D pixel aesthetic and room progression of *Dead Cells*.
 
 * **Premise ("Broke Overseer"):** The Overseer blew the budget on the sequel, so Vault 42 has no fancy armory or free Medkit handouts—scouts deploy with makeshift junk, eat questionable wasteland rations to survive, and risk back-alley Medbay injections between runs.
-* **Landscape Presentation:** `860×420` mobile-proportioned Chrome frame and landscape Android orientation so the active room, adjacent room(s), and elevator are visible and tappable side-by-side.
+* **Landscape Presentation:** Fullscreen landscape on wide desktop/Chrome (with `860×420` fallback for narrow windows) and landscape Android orientation so the active room, adjacent room(s), and elevator are visible and tappable side-by-side.
 
 ```
    ┌───────────┬─────────┬──────────┬────────┐  [ROOF / BOSS]
@@ -28,12 +28,18 @@
 ## 🔁 2. Core Exploration & Bunker Loop
 
 1. **Quest Board & Scout Selection**:
-   - `OverseerScreen` (2-column landscape Command Deck) opens `MissionScreen` (**Quest Board**) to pick a location (`Abandoned Clinic`, `Industrial Depot`, `Haunted Home`, `Black-Site Bunker`), then pick an available scout and drop into Floor 1's Airlock.
-2. **Room Encounters & Scarce Survival**:
-   - **Hostiles:** 1v1 auto-battler with 1.0s pre-strike cadence, sequential two-way banter (`BanterEngine`), 3-stage knockdown, and searchable scrap piles.
-   - **Scarce Medkits & Rations:** Scouts deploy with only the Medkits actually in Bunker storage (`0` when dry). Eating sketchy wasteland rations (*Rad-Radish*, *Dirty Water*, *Spoiled Canned Meat*) can trigger food poisoning (`caughtSickness`).
+   - `OverseerScreen` (2-column landscape Command Deck) opens `MissionScreen` (**Quest Board**) to pick a location (`Abandoned Clinic`, `Industrial Depot`, `Haunted Home`, `Black-Site Bunker`) with vague threat intel, then pick an available scout and drop into Floor 1's empty Airlock.
+   - **Target Building Scale:** `5 floors × 3 rooms` (`15` rooms) for beginner runs up to `8 floors × 3 rooms` (`24` rooms) for longest endgame raids (mixing above-ground and subterranean floors).
+   - **Default-Gear Deployment:** Scouts deploy with their default weapon & armor; extra weapons, Medkits, and tools (`Master Key`, `Crowbar`, `Stealthboy`) are scavenged during the mission.
+2. **Room Encounters, Objectives & Scarce Survival**:
+   - **Primary Objective & Push-Your-Luck Extraction:** Each mission spawns 1 objective (e.g., *Hostage Rescue* on an upper or basement floor). Completing it lets you extract safely—or push deeper for extra XP and salvage, risking death (`0%` loot, `50%` XP).
+   - **Hostiles & Drops:** 1v1 auto-battler with 1.0s pre-strike cadence, sequential two-way banter (`BanterEngine`), 3-stage knockdown, and searchable scrap piles (some enemies drop nothing; rare junk piles can be trapped).
+   - **Prying vs. Keys (`pry_open` / `booby_trap`):** Using a **Key** opens safes/chests safely (`0%` trap risk). **Prying open** rolls success + `booby_trap` trigger chance, scaled by Scout Level.
+   - **Scarce Medkits & Rations:** Eating sketchy wasteland rations (*Rad-Radish*, *Dirty Water*, *Spoiled Canned Meat*) can trigger food poisoning (`caughtSickness`).
    - **Events & Lore:** Empty rooms seed indoor lore plus interactive Floor Safes, Medical Cabinets, and Tripwire Traps (`EventModal`).
-3. **3-Bed Medbay, Scrap Cooking & Permadeath**:
+3. **5-Part Modular Rig (*Dead Cells*-Inspired Movement)**:
+   - Replace instant room-to-room teleporting with smooth floor-slab walk transitions and a **5-part modular rig** (`2 legs`, `1 body`, `1 head`, `1 weapon arm`) animated via `Transform.rotate` and `Transform.translate`.
+4. **3-Bed Medbay, Scrap Cooking & Permadeath**:
    - **Post-Run Recovery:** Flatlining benches a scout as `INJURED` (`2` runs); ration sickness benches them as `SICK` (`1` run), occupying 1 of **3 Medbay beds** (`maxMedbayBeds = 3`). Completing a run with another scout ticks down recovery by `1`.
    - **Instant Triage vs. Mystery Cooking:** Spend `1` Medkit for a guaranteed cure, OR cook `1` scavenged material (*Used Syringe*, *Irradiated Herb*, *Expired Chemicals*) for a roulette outcome: **Heal (`60%`)**, **Poison `+2R` (`25%`)**, or **Fatal Overdose (`15%`)**.
    - **Corpse Disposal (`Burial Cloth`):** Dead scouts permanently lock their Medbay bed until wrapped with `1 Burial Cloth` (looted in **Haunted Home**).
@@ -44,7 +50,7 @@
 ## 💰 3. Progression, Locations & Stats
 
 - **Per-Character Progression (`CharacterStats`)**:
-  - Each scout tracks **Level** (`1 + kills ~/ 5`), **Runs**, **Kills**, and **Condition** (`healthy`, `injured`, `sick`, `dead`) independently.
+  - Each scout tracks explicit **XP**, **Level**, **Runs**, **Kills**, and **Condition** (`healthy`, `injured`, `sick`, `dead`) independently. Extracting grants `100%` XP + all loot; flatlining awards `50%` XP and `0%` loot. Higher Levels improve `pry_open` success and trap avoidance.
 - **Locations & Purpose**:
   - `ABANDONED CLINIC` (Tier 1, 2 Floors) — Medbay scrap & syringes.
   - `INDUSTRIAL DEPOT` (Tier 2, 3 Floors) — Balanced weapons, armor & XP.
@@ -55,9 +61,35 @@
 
 ---
 
-## 🗺️ 4. Open Roadmap
+## 🗺️ 4. 1.0 Master Roadmap (Staged Micro-Goals)
 
-- [ ] **Step 4 — The Store:** Spend extracted Coins on scarce Medkits, clean rations (`Purified Water`, `Canned Dog Food`), emergency `Burial Cloth`, or re-cloning buried scouts.
-- [ ] **Extract Auto-Scrap:** Convert spare run weapons/armor in the backpack into bonus Coins on extraction.
-- [ ] **Haunted Home Threats:** Add dedicated spooky enemies/bosses for `Haunted Home` instead of shared floor pools.
-- [ ] **Tiered Key Safes (T1–T3) & In-Run Upgrade Kits.**
+Each sub-step is scoped for 1–2 sessions with unit/widget test verification between steps:
+
+### Stage 1: Local Save & Persistence
+- [ ] **1.1 State Serialization:** `toJson()` / `fromJson()` for `BunkerManager` (Caps, Roster, `CharacterStats`, Medbay beds, Challenges, Unlocks) + deterministic unit tests.
+- [ ] **1.2 Offline Storage Adapter:** Local persistence (file/localStorage, zero network) with auto-save on expedition end, Medbay actions, and unlocks + round-trip tests.
+- [ ] **1.3 Save Reset & Corruption Guard:** Safe fallback to starter bunker on bad data + "Wipe Vault Save" option.
+
+### Stage 2: Close the Economy Loop (Store & Extraction)
+- [ ] **2.1 Vault Store (`StoreScreen`):** Buy scarce Medkits, clean rations (*Purified Water*, *Canned Dog Food*), `Burial Cloth`, and re-clone buried scouts using extracted Coins + `BunkerManager` tests.
+- [ ] **2.2 Extract Auto-Scrap:** Convert spare unequipped backpack gear into bonus Coins on extraction + tests.
+- [ ] **2.3 Pre-Launch Triage Warning:** Warn before launching with `0` Medkits or low/injured state.
+
+### Stage 3: Location Identity & Room Depth
+- [ ] **3.1 Location-Specific Enemy Pools:** Dedicated spooky threats/bosses for *Haunted Home* instead of shared floor pools + generator tests.
+- [ ] **3.2 Interactive Terminals & Tiered Safes (T1–T3):** Breach terminals in empty rooms to reveal unexplored rooms on the floor or disarm tripwires.
+- [ ] **3.3 Biome Room Visuals:** Subtle wall/prop variations in `RoomBackgroundView` per location (Clinic monitors, Haunted cobwebs, Black-Site blast doors).
+
+### Stage 4: Distinct Sprites & Boss Mechanics
+- [ ] **4.1 Enemy & Boss Sprites:** Distinct sprites per archetype (Rat/Hound, Raider/Scrapper, Ghoul, Drone/Mech, Turkey/Behemoth) replacing shared `enemy.png`.
+- [ ] **4.2 Scout Sprites:** Distinct in-room sprites for `Vance`, `Shina`, `Drifter`, `Sentry Bot`, `Alley Cat`, and `Vault Intern`.
+- [ ] **4.3 Boss Signature Moves:** Telegraphed heavy charge or 50% HP phase shift on Apex Bosses.
+
+### Stage 5: Scout Traits & Codex
+- [ ] **5.1 Scout Passive Traits:** Mechanical quirks per scout (e.g. *Sentry Bot* poison immunity, *Alley Cat* beast bonus, *Shina* dodge/crit) + `CombatEngine` tests.
+- [ ] **5.2 Field Upgrade Kits:** Rare T3 safe drops boosting equipped weapon/armor stats mid-run.
+- [ ] **5.3 Vault Codex:** Bestiary & item discovery logbook tracking encountered enemies and bosses.
+
+### Stage 6: Audio, Haptics & `1.0` Release Polish
+- [ ] **6.1 Offline Retro SFX & Haptics:** Local 8-bit hit, block, elevator clank, safe-unlock, and flatline audio + mute toggle.
+- [ ] **6.2 Full Release Gate:** Android APK/AAB + Chrome Web verification, zero-permission manifest audit, and `1.0.0` release.
