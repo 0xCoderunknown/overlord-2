@@ -52,7 +52,7 @@ class BuildingViewport extends StatelessWidget {
                         child: RotatedBox(
                           quarterTurns: 3,
                           child: Text(
-                            'FLOOR ${floor.floorIndex + 1}',
+                            controller.building.floorLabel(floor.floorIndex),
                             style: PixelTheme.pixelStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,

@@ -11,7 +11,7 @@
 **Overlord 2** is a **Landscape 2D Side-Cutaway Building Dungeon Crawler**, fusing the quest loop of *Fallout Shelter* with the 2D pixel aesthetic and room progression of *Dead Cells*.
 
 * **Premise ("Broke Overseer"):** The Overseer blew the budget on the sequel, so Vault 42 has no fancy armory or free Medkit handouts—scouts deploy with makeshift junk, eat questionable wasteland rations to survive, and risk back-alley Medbay injections between runs.
-* **Landscape Presentation:** Fullscreen landscape on wide desktop/Chrome (with `860×420` fallback for narrow windows) and landscape Android orientation so the active room, adjacent room(s), and elevator are visible and tappable side-by-side.
+* **Landscape Presentation:** Fullscreen landscape on wide desktop/Chrome (with `860×420` fallback for narrow windows) and landscape Android orientation, using `BuildingViewport` (`360×190` rooms, `~1.65×` directional-lead zoom) and floating corner pills (`ExpeditionOverlayHud`) so the active room and next room are visible and tappable side-by-side.
 
 ```
    ┌───────────┬─────────┬──────────┬────────┐  [ROOF / BOSS]
@@ -33,7 +33,7 @@
    - **Default-Gear Deployment:** Scouts deploy with their default weapon & armor; extra weapons, Medkits, and tools (`Master Key`, `Crowbar`, `Stealthboy`) are scavenged during the mission.
 2. **Room Encounters, Objectives & Scarce Survival**:
    - **Primary Objective & Push-Your-Luck Extraction:** Each mission spawns 1 objective (e.g., *Hostage Rescue* on an upper or basement floor). Completing it lets you extract safely—or push deeper for extra XP and salvage, risking death (`0%` loot, `50%` XP).
-   - **Hostiles & Drops:** 1v1 auto-battler with 1.0s pre-strike cadence, sequential two-way banter (`BanterEngine`), 3-stage knockdown, and searchable scrap piles (some enemies drop nothing; rare junk piles can be trapped).
+   - **Hostiles & Drops:** 1v1 auto-battler with 1.0s pre-strike cadence, sequential two-way banter (`BanterEngine`), 3-stage knockdown, and searchable scrap piles (some enemies drop nothing; rare junk piles can be trapped). Dialogue lines auto-clear after `4s`, and `60s` of idle time triggers 4th-wall banter.
    - **Prying vs. Keys (`pry_open` / `booby_trap`):** Using a **Key** opens safes/chests safely (`0%` trap risk). **Prying open** rolls success + `booby_trap` trigger chance, scaled by Scout Level.
    - **Scarce Medkits & Rations:** Eating sketchy wasteland rations (*Rad-Radish*, *Dirty Water*, *Spoiled Canned Meat*) can trigger food poisoning (`caughtSickness`).
    - **Events & Lore:** Empty rooms seed indoor lore plus interactive Floor Safes, Medical Cabinets, and Tripwire Traps (`EventModal`).

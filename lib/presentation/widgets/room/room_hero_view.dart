@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/pixel_theme.dart';
 import '../../../domain/models.dart';
 import 'hit_shake.dart';
+import 'scout_rig_view.dart';
 
 class RoomHeroView extends StatelessWidget {
   final ScoutCharacter player;
@@ -59,13 +60,9 @@ class RoomHeroView extends StatelessWidget {
               damagePopup: damagePopup,
               child: Transform.flip(
                 flipX: !facesRight,
-                child: Image.asset(
-                  'assets/images/hero.png',
-                  height: 62,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.none,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const Icon(Icons.shield, color: PixelTheme.neonGreen, size: 36),
+                child: ScoutRigView(
+                  isShaking: isShaking,
+                  isLyingOnGround: isLyingOnGround,
                 ),
               ),
             ),

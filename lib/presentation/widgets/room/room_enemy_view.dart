@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/pixel_theme.dart';
 import '../../../domain/models.dart';
 import 'hit_shake.dart';
+import 'scout_rig_view.dart';
 
 class RoomEnemyView extends StatelessWidget {
   final Enemy enemy;
@@ -75,16 +76,12 @@ class RoomEnemyView extends StatelessWidget {
               damagePopup: damagePopup,
               child: Transform.flip(
                 flipX: facesLeft,
-                child: Image.asset(
-                  'assets/images/enemy.png',
-                  height: enemy.isBoss ? 74 : 58,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.none,
-                  errorBuilder: (context, error, stackTrace) => Icon(
-                    enemy.isBoss ? Icons.smart_toy : Icons.pest_control,
-                    color: PixelTheme.alertRed,
-                    size: enemy.isBoss ? 42 : 34,
-                  ),
+                child: ScoutRigView(
+                  assetPath: 'assets/images/enemy.png',
+                  width: enemy.isBoss ? 76 : 62,
+                  height: enemy.isBoss ? 82 : 66,
+                  isShaking: isShaking,
+                  isLyingOnGround: isLyingOnGround,
                 ),
               ),
             ),

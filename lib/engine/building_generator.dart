@@ -11,13 +11,28 @@ class BuildingGenerator {
     String id = 'bld_sector_01',
     String name = 'Vault Sector Facility 42',
     int floorCount = 3,
+    int? minFloors,
+    int? maxFloors,
     int roomsPerFloor = 4,
     int elevatorColumn = 3,
+    int enemyChance = 45,
+    int scrapChance = 25,
     int bountyMultiplier = 1,
+    int? maxLootTier,
+    int maxBasements = 0,
     Set<String> unlockedIds = const {},
     bool isHaunted = false,
   }) {
     final floors = <Floor>[];
+    final actualFloors =
+        (minFloors != null && maxFloors != null && maxFloors >= minFloors)
+        ? minFloors + rng.nextInt(maxFloors - minFloors + 1)
+        : floorCount;
+    final basementCount =
+        (maxBasements > 0 && actualFloors > 1)
+        ? rng.nextInt(min(maxBasements, actualFloors - 1) + 1)
+        : 0;
+    final groundFloorIndex = basementCount;
 
     final roomPool = [
       RoomType.office,
@@ -27,9 +42,9 @@ class BuildingGenerator {
       RoomType.corridor,
     ];
 
-    for (int f = 0; f < floorCount; f++) {
+    for (int f = 0; f < actualFloors; f++) {
       final rooms = <Room>[];
-      final isTopFloor = f == floorCount - 1;
+      final isTopFloor = f == actualFloors - 1;
 
       for (int r = 0; r < roomsPerFloor; r++) {
         // Elevator Shaft
@@ -44,8 +59,8 @@ class BuildingGenerator {
           continue;
         }
 
-        // Entrance Room: Ground Floor, Room 0
-        if (f == 0 && r == 0) {
+        // Entrance Room: Ground Floor (G0), Room 0
+        if (f == groundFloorIndex && r == 0) {
           rooms.add(Room(
             floorIndex: f,
             roomIndex: r,
@@ -81,15 +96,19 @@ class BuildingGenerator {
         String? ambient;
         RoomEventType eventType = RoomEventType.none;
 
-        if (roll < 45) {
+        if (roll < enemyChance) {
           contentType = ContentType.enemy;
-          enemy = _rollEnemyForFloor(f, bountyMultiplier: bountyMultiplier);
-        } else if (roll < 70) {
+          enemy = _rollEnemyForFloor(
+            (f - groundFloorIndex).abs(),
+            bountyMultiplier: bountyMultiplier,
+          );
+        } else if (roll < enemyChance + scrapChance) {
           contentType = ContentType.scrap;
           scrapPile = generateScrapPile(
             f,
             unlockedIds: unlockedIds,
             isHaunted: isHaunted,
+            maxLootTier: maxLootTier,
           );
         } else {
           contentType = ContentType.empty;
@@ -119,15 +138,17 @@ class BuildingGenerator {
       floors.add(Floor(floorIndex: f, rooms: rooms));
     }
 
-    // Reveal entrance neighbor
-    if (floors.isNotEmpty && floors[0].rooms.length > 1) {
-      floors[0].rooms[1].state = RoomState.outline;
+    // Reveal entrance neighbor on G0
+    if (groundFloorIndex < floors.length &&
+        floors[groundFloorIndex].rooms.length > 1) {
+      floors[groundFloorIndex].rooms[1].state = RoomState.outline;
     }
 
     return Building(
       id: id,
       name: name,
       floors: floors,
+      groundFloorIndex: groundFloorIndex,
     );
   }
 
@@ -176,6 +197,7 @@ class BuildingGenerator {
     int floorIndex, {
     Set<String> unlockedIds = const {},
     bool isHaunted = false,
+    int? maxLootTier,
   }) {
     // 30% chance to find loot in scrap pile (40% in Haunted Home)
     final hasLoot = rng.nextInt(100) < (isHaunted ? 40 : 30);
@@ -186,6 +208,7 @@ class BuildingGenerator {
         floorIndex,
         unlockedIds: unlockedIds,
         isHaunted: isHaunted,
+        maxLootTier: maxLootTier,
       );
     }
 
@@ -199,11 +222,13 @@ class BuildingGenerator {
     int floorIndex, {
     Set<String> unlockedIds = const {},
     bool isHaunted = false,
+    int? maxLootTier,
   }) {
     return _rollScrapItem(
       min(2, floorIndex + 1),
       unlockedIds: unlockedIds,
       isHaunted: isHaunted,
+      maxLootTier: maxLootTier,
     );
   }
 
@@ -216,12 +241,14 @@ class BuildingGenerator {
     int floorIndex, {
     Set<String> unlockedIds = const {},
     bool isHaunted = false,
+    int? maxLootTier,
   }) {
     if (isHaunted && rng.nextInt(100) < 35) {
       return GameDatabase.burialCloth;
     }
     final roll = rng.nextInt(100);
-    final tier = min(3, floorIndex + 1);
+    final rawTier = min(3, floorIndex + 1);
+    final tier = maxLootTier != null ? min(rawTier, maxLootTier) : rawTier;
 
     // 30% Weapon, 20% Armor, 20% Fallout Food, 15% Utility Consumable, 15% Medbay Material
     if (roll < 30) {

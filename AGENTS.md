@@ -28,7 +28,7 @@
 - **Combat Banter:** `BanterEngine` + `BanterDatabase` drive round-scaled exchanges (no 3-round cap); animals speak `"....."`.
 - **Emergency Heal & Stealthboy:** Medkit healing locks until Scout HP $\le 25\%$ max vitality. Stealthboys bypass non-boss hostile rooms.
 - **Direct Scavenging:** Scrap piles add loot directly to `ScoutCharacter.backpack` (no keep/scrap prompt); empty junk shows a quip + `EMPTY JUNK`.
-- **HUD, Viewport & Bunker:** `ExpeditionOverlayHud` + `BuildingViewport` drive the expedition UI; `OverseerScreen` opens `MissionScreen` and the 2×2 hub (`CharactersScreen`, `WeaponsScreen`, `ChallengesScreen`, `FacilityScreen`). Web runs wrap in an `860×420` landscape frame with auto-follow camera.
+- **HUD, Viewport & Bunker:** `ExpeditionOverlayHud` (floating corner pills: `← SCOUT • C • K`, `BACKPACK`, conditional `MED` / `EXTRACT`) + `BuildingViewport` (`360×190` rooms, `~1.65×` directional-lead zoom) drive the expedition UI; `OverseerScreen` opens `MissionScreen` and the 2×2 hub (`CharactersScreen`, `WeaponsScreen`, `ChallengesScreen`, `FacilityScreen`). Web runs wrap in an `860×420` landscape frame with auto-follow camera.
 
 ---
 

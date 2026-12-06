@@ -63,9 +63,15 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
     final building = generator.generateBuilding(
       name: activeContract.title,
       floorCount: activeContract.floorCount,
+      minFloors: activeContract.minFloors,
+      maxFloors: activeContract.maxFloors,
       roomsPerFloor: activeContract.roomsPerFloor,
       elevatorColumn: activeContract.roomsPerFloor - 1,
+      enemyChance: activeContract.enemyChance,
+      scrapChance: activeContract.scrapChance,
       bountyMultiplier: activeContract.bountyMultiplier,
+      maxLootTier: activeContract.hazardLevel,
+      maxBasements: 2,
       unlockedIds: widget.bunkerManager?.unlockedIds ?? const {},
       isHaunted: activeContract.id == 'contract_haunted',
     );
@@ -185,6 +191,7 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
   @override
   void dispose() {
     _controller.removeListener(_onControllerUpdate);
+    _controller.dispose();
     _cameraAnimController.dispose();
     _transformController.dispose();
     super.dispose();
@@ -193,6 +200,7 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
   void _openBackpack() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => BackpackSheet(
         player: _controller.player,

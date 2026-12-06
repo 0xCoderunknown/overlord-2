@@ -95,7 +95,11 @@ class ExpeditionContract {
   final String title;
   final String subtitle;
   final int floorCount;
+  final int minFloors;
+  final int maxFloors;
   final int roomsPerFloor;
+  final int enemyChance;
+  final int scrapChance;
   final int bountyMultiplier;
   final int hazardLevel;
   final String lootFocus;
@@ -105,11 +109,16 @@ class ExpeditionContract {
     required this.title,
     required this.subtitle,
     required this.floorCount,
+    int? minFloors,
+    int? maxFloors,
     required this.roomsPerFloor,
+    this.enemyChance = 45,
+    this.scrapChance = 25,
     this.bountyMultiplier = 1,
     this.hazardLevel = 1,
     this.lootFocus = '',
-  });
+  })  : minFloors = minFloors ?? floorCount,
+        maxFloors = maxFloors ?? floorCount;
 }
 
 class EquipmentItem {
@@ -307,12 +316,21 @@ class Building {
   final String id;
   final String name;
   final List<Floor> floors;
+  final int groundFloorIndex;
 
   const Building({
     required this.id,
     required this.name,
     required this.floors,
+    this.groundFloorIndex = 0,
   });
+
+  String floorLabel(int floorIndex) {
+    final rel = floorIndex - groundFloorIndex;
+    if (rel == 0) return 'G0';
+    if (rel < 0) return 'G$rel';
+    return 'FLOOR $rel';
+  }
 
   Room? getRoom(int floorIndex, int roomIndex) {
     if (floorIndex < 0 || floorIndex >= floors.length) return null;

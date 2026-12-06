@@ -31,8 +31,9 @@ class _BackpackSheetState extends State<BackpackSheet> {
     final equippedWpn = Item.fromEquipmentItem(player.equippedWeapon);
     final equippedArm = Item.fromEquipmentItem(player.equippedArmor);
 
+    final isLandscape = MediaQuery.sizeOf(context).width >= 600;
     return Container(
-      height: MediaQuery.of(context).size.height * 0.82,
+      height: MediaQuery.of(context).size.height * (isLandscape ? 0.88 : 0.82),
       decoration: const BoxDecoration(
         color: AppTheme.bgDark,
         border: Border(
@@ -187,25 +188,60 @@ class _BackpackSheetState extends State<BackpackSheet> {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
+                        horizontal: 14,
+                        vertical: 6,
                       ),
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            childAspectRatio: 0.85,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
+                          SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount:
+                                MediaQuery.sizeOf(context).width >= 600 ? 4 : 2,
+                            childAspectRatio:
+                                MediaQuery.sizeOf(context).width >= 600
+                                    ? 1.15
+                                    : 0.85,
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
                           ),
                       itemCount: items.length,
                       itemBuilder: (context, index) {
-                        final vaultItem = Item.fromEquipmentItem(items[index]);
-                        return ItemGridCard(
-                          item: vaultItem,
-                          onTap: () {
-                            widget.onUseOrEquip(index);
-                            setState(() {});
-                          },
+                        final eq = items[index];
+                        final vaultItem = Item.fromEquipmentItem(eq);
+                        final actionLabel = eq.isConsumable
+                            ? (eq.consumableEffect == ConsumableEffect.food
+                                  ? 'EAT'
+                                  : 'USE')
+                            : 'EQUIP';
+                        return Stack(
+                          children: [
+                            ItemGridCard(
+                              item: vaultItem,
+                              onTap: () {
+                                widget.onUseOrEquip(index);
+                                setState(() {});
+                              },
+                            ),
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: IgnorePointer(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  color: PixelTheme.neonGreen,
+                                  child: Text(
+                                    actionLabel,
+                                    style: PixelTheme.pixelStyle(
+                                      fontSize: 7.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: PixelTheme.roomVoid,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         );
                       },
                     ),

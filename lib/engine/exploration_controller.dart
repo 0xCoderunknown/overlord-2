@@ -50,10 +50,12 @@ class ExplorationController extends ChangeNotifier {
     required this.building,
     required this.player,
     BuildingGenerator? buildingGenerator,
-    this.currentFloorIndex = 0,
+    int? currentFloorIndex,
     this.currentRoomIndex = 0,
-  }) : generator = buildingGenerator ?? BuildingGenerator() {
+  }) : currentFloorIndex = currentFloorIndex ?? building.groundFloorIndex,
+       generator = buildingGenerator ?? BuildingGenerator() {
     _initStartingRoom();
+    _resetIdleTimer();
   }
 
   Room get currentRoom =>

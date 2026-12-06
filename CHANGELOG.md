@@ -6,6 +6,22 @@ Dates strictly use the Indian numerical date format (`DD-MM-YYYY`).
 
 ---
 
+## [Unreleased]
+
+### 🏢 Random Building Depth & Underground Basements
+- **Difficulty-Decoupled Floor Counts (`ExpeditionContract`, `BuildingGenerator`):**
+  - Every contract now rolls `2–5` random floors independently of difficulty, with Tier 1 favoring more scrap (`40%`) and fewer hostiles (`30%`, Tier 1 loot cap) and Tier 3 favoring lethal encounters (`60%` hostiles, `2×` bounty).
+- **Underground Floors (`G-1`, `G-2`) & `G0` Airlock (`Building`, `ExplorationController`):**
+  - Added `0–2` random underground basement floors (`G-1`, `G-2`), with scouts starting at `G0` and elevators connecting both above-ground and subterranean levels.
+
+### 🎨 5-Part Modular Sprite Rigs & Landscape Backpack
+- **5-Part Animated Scout & Enemy Rigs (`ScoutRigView`, `RoomHeroView`, `RoomEnemyView`):**
+  - Replaced static `hero.png` and `enemy.png` sprites with 5-part sliced rigs (`Head`, `Torso`, `Back Arm`, `Front Arm + Weapon`, `Legs`) with idle breathing, hit flinch, and tankier enemy/boss proportions (`62×66` / `76×82`).
+- **Full-Height Landscape Backpack (`BackpackSheet`, `ExpeditionScreen`):**
+  - Enabled `isScrollControlled: true` (`88%` height) with a 4-column landscape grid and explicit `EAT` / `USE` / `EQUIP` badges.
+
+---
+
 ## [0.0.7] - 30-11-2026
 
 ### 🧭 Landscape Mode, CRT Terminal & Quest Board

@@ -217,7 +217,7 @@ class _MissionScreenState extends State<MissionScreen> {
                     ),
                     color: AppTheme.bgBlack,
                     child: Text(
-                      'TARGET: ${contract.title} • ${contract.floorCount} FLOORS',
+                      'TARGET: ${contract.title} • ${contract.minFloors}-${contract.maxFloors} FLOORS',
                       style: AppTheme.retroText(
                         color: _hazardColor(contract.hazardLevel),
                         fontSize: 10.5,
@@ -286,7 +286,7 @@ class _MissionScreenState extends State<MissionScreen> {
             padding: const EdgeInsets.all(8),
             color: AppTheme.bgBlack,
             child: Text(
-              'TARGET: ${contract.title} (${contract.floorCount} FLOORS)',
+              'TARGET: ${contract.title} (${contract.minFloors}-${contract.maxFloors} FLOORS)',
               style: AppTheme.retroText(
                 color: _hazardColor(contract.hazardLevel),
                 fontSize: 11,

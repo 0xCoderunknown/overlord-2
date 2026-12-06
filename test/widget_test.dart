@@ -35,12 +35,13 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('>> DEPLOY SHINA <<'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
 
     // Verify Expedition screen is launched with Shina and prominent Backpack dock
     expect(find.byType(ExpeditionScreen), findsOneWidget);
     expect(find.text('SHINA'), findsOneWidget);
     expect(find.textContaining('BACKPACK (0)'), findsOneWidget);
-    expect(find.textContaining('FLOOR 1'), findsOneWidget);
+    expect(find.text('G0'), findsOneWidget);
   });
 }
