@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/pixel_theme.dart';
 import '../../engine/exploration_controller.dart';
 import 'room/pixel_room_view.dart';
+import 'room/room_hero_view.dart';
 
 class BuildingViewport extends StatelessWidget {
   final ExplorationController controller;
@@ -34,83 +35,145 @@ class BuildingViewport extends StatelessWidget {
           child: Container(
             color: PixelTheme.roomVoid,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: reversedFloors.map((floor) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 190,
-                      margin: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: PixelTheme.roomUnrevealed,
-                        border: Border.all(color: PixelTheme.borderPixel),
-                      ),
-                      child: Center(
-                        child: RotatedBox(
-                          quarterTurns: 3,
-                          child: Text(
-                            controller.building.floorLabel(floor.floorIndex),
-                            style: PixelTheme.pixelStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color:
-                                  floor.floorIndex ==
-                                      controller.currentFloorIndex
-                                  ? PixelTheme.neonGreen
-                                  : PixelTheme.textMuted,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: reversedFloors.map((floor) {
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 190,
+                          margin: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: PixelTheme.roomUnrevealed,
+                            border: Border.all(color: PixelTheme.borderPixel),
+                          ),
+                          child: Center(
+                            child: RotatedBox(
+                              quarterTurns: 3,
+                              child: Text(
+                                controller.building.floorLabel(floor.floorIndex),
+                                style: PixelTheme.pixelStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color:
+                                      floor.floorIndex ==
+                                          controller.currentFloorIndex
+                                      ? PixelTheme.neonGreen
+                                      : PixelTheme.textMuted,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    ...floor.rooms.map((room) {
-                      final isActive =
-                          room.floorIndex == controller.currentFloorIndex &&
-                          room.roomIndex == controller.currentRoomIndex;
-                      final isMoveTarget = controller.canMoveTo(
-                        room.floorIndex,
-                        room.roomIndex,
-                      );
+                        ...floor.rooms.map((room) {
+                          final isActive =
+                              room.floorIndex == controller.currentFloorIndex &&
+                              room.roomIndex == controller.currentRoomIndex;
+                          final isMoveTarget = controller.canMoveTo(
+                            room.floorIndex,
+                            room.roomIndex,
+                          );
 
-                      return PixelRoomView(
-                        room: room,
-                        isActive: isActive,
-                        isMoveTarget: isMoveTarget,
-                        player: controller.player,
-                        combat: controller.activeCombat,
-                        isShakingHero: controller.isShakingHero,
-                        isShakingEnemy: controller.isShakingEnemy,
-                        heroDamagePopup: controller.heroDamagePopup,
-                        enemyDamagePopup: controller.enemyDamagePopup,
-                        isScoutOnLeft: controller.isScoutOnLeft,
-                        isScoutFacingRight: controller.isScoutFacingRight,
-                        isEnemyAggroed: controller.isEnemyAggroed,
-                        isEnemyLyingOnGround: controller.isEnemyLyingOnGround,
-                        isHeroLyingOnGround: controller.isHeroLyingOnGround,
-                        scrapBannerText:
-                            isActive ? controller.scrapBannerText : null,
-                        eventLog: isActive ? controller.lastEventLog : null,
-                        banter: isActive ? controller.activeBanter : null,
-                        isHeroReplyingToBanter:
-                            isActive && controller.isHeroReplyingToBanter,
-                        onTapRoom: () =>
-                            controller.moveTo(room.floorIndex, room.roomIndex),
-                        onHeal: () => controller.useMedkit(),
-                        onSearchScrap: () => controller.searchScrapPile(),
-                        onTriggerEvent: onOpenRoomEvent,
-                        onStealth: () => controller.useStealthboy(),
-                      );
-                    }),
-                  ],
-                );
-              }).toList(),
+                          return PixelRoomView(
+                            room: room,
+                            isActive: isActive,
+                            isMoveTarget: isMoveTarget,
+                            player: controller.player,
+                            combat: controller.activeCombat,
+                            isShakingHero: controller.isShakingHero,
+                            isShakingEnemy: controller.isShakingEnemy,
+                            heroDamagePopup: controller.heroDamagePopup,
+                            enemyDamagePopup: controller.enemyDamagePopup,
+                            isScoutOnLeft: controller.isScoutOnLeft,
+                            isScoutFacingRight: controller.isScoutFacingRight,
+                            isScoutWalking: isActive && controller.isScoutWalking,
+                            isEnemyAggroed: controller.isEnemyAggroed,
+                            isEnemyLyingOnGround: controller.isEnemyLyingOnGround,
+                            isHeroLyingOnGround: controller.isHeroLyingOnGround,
+                            scrapBannerText:
+                                isActive ? controller.scrapBannerText : null,
+                            eventLog: isActive ? controller.lastEventLog : null,
+                            banter: isActive ? controller.activeBanter : null,
+                            isHeroReplyingToBanter:
+                                isActive && controller.isHeroReplyingToBanter,
+                            onTapRoom: () =>
+                                controller.moveTo(room.floorIndex, room.roomIndex),
+                            onHeal: () => controller.useMedkit(),
+                            onSearchScrap: () => controller.searchScrapPile(),
+                            onTriggerEvent: onOpenRoomEvent,
+                            onStealth: () => controller.useStealthboy(),
+                          );
+                        }),
+                      ],
+                    );
+                  }).toList(),
+                ),
+                _buildWalkingScoutOverlay(),
+              ],
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildWalkingScoutOverlay() {
+    final floors = controller.building.floors;
+    final f = controller.currentFloorIndex.clamp(0, floors.length - 1);
+    final rooms = floors[f].rooms;
+    final r = controller.currentRoomIndex.clamp(0, rooms.length - 1);
+
+    double scoutLeft = 52.0; // floor label column width + margins
+    for (int i = 0; i < r; i++) {
+      scoutLeft += rooms[i].isElevator ? 108.0 : 368.0;
+    }
+    if (rooms[r].isElevator) {
+      scoutLeft += 28.0;
+    } else if (controller.isScoutOnLeft) {
+      scoutLeft += 18.0;
+    } else {
+      scoutLeft += 298.0;
+    }
+
+    final isMoving = controller.isScoutWalking || controller.isRidingElevator;
+    final scoutBottom = f * 198.0 + (rooms[r].isElevator ? 24.0 : 22.0);
+
+    return AnimatedPositioned(
+      duration: Duration(
+        milliseconds: isMoving ? controller.walkDurationMs : 250,
+      ),
+      curve: Curves.linear,
+      left: scoutLeft,
+      bottom: scoutBottom,
+      child: IgnorePointer(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RoomHeroView(
+              player: controller.player,
+              isShaking: controller.isShakingHero,
+              damagePopup: controller.heroDamagePopup,
+              facesRight: controller.isScoutFacingRight,
+              isLyingOnGround: controller.isHeroLyingOnGround,
+              isWalking: controller.isScoutWalking,
+            ),
+            if (controller.isRidingElevator)
+              Container(
+                width: 80,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1F2532),
+                  border: Border.all(color: PixelTheme.warningAmber),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

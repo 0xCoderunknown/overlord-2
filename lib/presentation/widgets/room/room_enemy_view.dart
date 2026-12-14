@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/pixel_theme.dart';
 import '../../../domain/models.dart';
+import '../../../engine/banter_engine.dart';
 import 'hit_shake.dart';
 import 'scout_rig_view.dart';
 
@@ -25,10 +26,22 @@ class RoomEnemyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hpRatio = (enemy.currentHp / enemy.maxHp).clamp(0.0, 1.0);
+    final kind = BanterEngine.classify(enemy);
+    final isRobot = kind == EnemySpeakerKind.robot;
+    final isBeastOrGhoul =
+        kind == EnemySpeakerKind.animal || kind == EnemySpeakerKind.ghoul;
+
+    final knockbackX = isLyingOnGround && !isBeastOrGhoul
+        ? (facesLeft ? 0.16 : -0.16)
+        : 0.0;
     final slideOffset = Offset(
-      isAggroed ? (facesLeft ? -0.15 : 0.15) : 0.0,
-      isLyingOnGround ? 0.24 : 0.0,
+      isAggroed ? (facesLeft ? -0.15 : 0.15) : knockbackX,
+      isLyingOnGround ? (isBeastOrGhoul ? 0.22 : 0.14) : 0.0,
     );
+
+    final sparkColor = enemy.isBoss
+        ? PixelTheme.warningAmber
+        : (isRobot ? PixelTheme.elevatorCyan : PixelTheme.alertRed);
 
     return AnimatedSlide(
       offset: slideOffset,
@@ -65,11 +78,9 @@ class RoomEnemyView extends StatelessWidget {
             ),
             const SizedBox(height: 2),
           ],
-          AnimatedRotation(
-            // Rotate clockwise 90 deg (0.25) if facing left, anticlockwise (-0.25) if facing right
-            turns: isLyingOnGround ? (facesLeft ? 0.25 : -0.25) : 0.0,
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeIn,
+          AnimatedScale(
+            scale: isLyingOnGround && isBeastOrGhoul ? 0.84 : 1.0,
+            duration: const Duration(milliseconds: 300),
             child: HitShake(
               isHero: false,
               isShaking: isShaking,
@@ -82,6 +93,7 @@ class RoomEnemyView extends StatelessWidget {
                   height: enemy.isBoss ? 82 : 66,
                   isShaking: isShaking,
                   isLyingOnGround: isLyingOnGround,
+                  deathSparkColor: sparkColor,
                 ),
               ),
             ),

@@ -25,6 +25,7 @@ void main() {
         floorCount: 3,
         roomsPerFloor: 4,
         elevatorColumn: 3,
+        objectiveType: MissionObjectiveType.boss,
       );
 
       expect(building.floors.length, 3);
@@ -42,6 +43,48 @@ void main() {
       // Ground entrance room is active with ambient lore
       expect(building.floors[0].rooms[0].state, RoomState.active);
       expect(building.floors[0].rooms[0].ambientLore, isNotNull);
+    });
+
+    test('supports random non-boss mission endings: extraction, rescue, and scavenge', () {
+      final gen = BuildingGenerator(random: Random(7));
+      for (final obj in [
+        MissionObjectiveType.extraction,
+        MissionObjectiveType.rescue,
+        MissionObjectiveType.scavenge,
+      ]) {
+        final bld = gen.generateBuilding(
+          floorCount: 3,
+          roomsPerFloor: 4,
+          elevatorColumn: 3,
+          objectiveType: obj,
+        );
+        expect(bld.objectiveType, obj);
+
+        Room? objectiveRoom;
+        for (final floor in bld.floors) {
+          for (final room in floor.rooms) {
+            expect(room.type, isNot(RoomType.bossChamber));
+            if (room.eventType == RoomEventType.extractionBeacon ||
+                room.eventType == RoomEventType.rescueTarget ||
+                room.eventType == RoomEventType.scavengeCache) {
+              objectiveRoom = room;
+            }
+          }
+        }
+        expect(objectiveRoom, isNotNull, reason: 'Missing objective room for $obj');
+
+        final player = ScoutCharacter(name: 'Vance');
+        final controller = ExplorationController(
+          building: bld,
+          player: player,
+          currentFloorIndex: objectiveRoom!.floorIndex,
+          currentRoomIndex: objectiveRoom.roomIndex,
+        );
+        expect(controller.isObjectiveComplete, isFalse);
+        controller.resolveRoomEvent();
+        expect(controller.isObjectiveComplete, isTrue);
+        expect(controller.canExtract, isTrue);
+      }
     });
 
     test('generates scrap piles with items or empty junk', () {
@@ -562,6 +605,7 @@ void main() {
         floorCount: 3,
         roomsPerFloor: 4,
         elevatorColumn: 3,
+        objectiveType: MissionObjectiveType.boss,
       );
       final player = ScoutCharacter(name: 'Vance', maxHp: 100);
       player.equippedWeapon = const EquipmentItem(

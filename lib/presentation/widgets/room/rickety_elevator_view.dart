@@ -97,7 +97,7 @@ class RicketyElevatorView extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (isActive) ...[
-                  // Warm amber work light bulb
+                  // Warm amber work light bulb + space for the real scout overlay
                   Container(
                     width: 8,
                     height: 8,
@@ -113,19 +113,7 @@ class RicketyElevatorView extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  // Scout inside the lift cage (facing into the facility rooms)
-                  Transform.flip(
-                    flipX: true,
-                    child: Image.asset(
-                      'assets/images/hero.png',
-                      height: 56,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.none,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Icon(Icons.shield, color: PixelTheme.neonGreen, size: 30),
-                    ),
-                  ),
+                  const SizedBox(height: 62),
                 ] else ...[
                   // Empty lift gate / shaft floor sign or board prompt
                   Container(

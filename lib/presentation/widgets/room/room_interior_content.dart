@@ -33,6 +33,9 @@ class RoomInteriorContent extends StatelessWidget {
   Widget build(BuildContext context) {
     if (room.scrapPile != null) {
       final scrap = room.scrapPile!;
+      final isBossLoot = room.type == RoomType.bossChamber;
+      final activeColor =
+          isBossLoot ? PixelTheme.warningAmber : PixelTheme.chestGold;
       return GestureDetector(
         onTap: (isActive && !scrap.isSearched) ? onSearchScrap : null,
         child: Column(
@@ -54,19 +57,21 @@ class RoomInteriorContent extends StatelessWidget {
               const SizedBox(height: 2),
             ],
             Icon(
-              Icons.hardware,
-              color: scrap.isSearched ? PixelTheme.borderPixel : PixelTheme.chestGold,
-              size: 32,
+              isBossLoot ? Icons.workspace_premium : Icons.hardware,
+              color: scrap.isSearched ? PixelTheme.borderPixel : activeColor,
+              size: isBossLoot ? 36 : 32,
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
               color: PixelTheme.roomVoid.withValues(alpha: 0.9),
               child: Text(
-                scrap.isSearched ? 'CLEARED SCRAP' : 'TAP TO SEARCH',
+                scrap.isSearched
+                    ? 'CLEARED SCRAP'
+                    : (isBossLoot ? 'BOSS CACHE' : 'TAP TO SEARCH'),
                 style: PixelTheme.pixelStyle(
                   fontSize: 7,
                   fontWeight: FontWeight.bold,
-                  color: scrap.isSearched ? PixelTheme.borderPixel : PixelTheme.chestGold,
+                  color: scrap.isSearched ? PixelTheme.borderPixel : activeColor,
                 ),
               ),
             ),
@@ -87,23 +92,44 @@ class RoomInteriorContent extends StatelessWidget {
     }
 
     if (room.hasUnresolvedEvent) {
-      final isSafe = room.eventType == RoomEventType.lockedSafe;
-      final color = isSafe ? PixelTheme.warningAmber : PixelTheme.elevatorCyan;
+      final (icon, label, color) = switch (room.eventType) {
+        RoomEventType.lockedSafe => (
+            Icons.lock,
+            'OPEN SAFE',
+            PixelTheme.warningAmber,
+          ),
+        RoomEventType.extractionBeacon => (
+            Icons.cell_tower,
+            'SIGNAL BEACON',
+            PixelTheme.neonGreen,
+          ),
+        RoomEventType.rescueTarget => (
+            Icons.person_pin,
+            'RESCUE SURVIVOR',
+            PixelTheme.neonGreen,
+          ),
+        RoomEventType.scavengeCache => (
+            Icons.inventory_2,
+            'SUPPLY CACHE',
+            PixelTheme.chestGold,
+          ),
+        _ => (
+            Icons.medical_services,
+            'MED CABINET',
+            PixelTheme.elevatorCyan,
+          ),
+      };
       return GestureDetector(
         onTap: isActive ? onTriggerEvent : null,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              isSafe ? Icons.lock : Icons.medical_services,
-              color: color,
-              size: 30,
-            ),
+            Icon(icon, color: color, size: 30),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
               color: PixelTheme.roomVoid.withValues(alpha: 0.9),
               child: Text(
-                isSafe ? 'OPEN SAFE' : 'MED CABINET',
+                label,
                 style: PixelTheme.pixelStyle(
                   fontSize: 7,
                   fontWeight: FontWeight.bold,

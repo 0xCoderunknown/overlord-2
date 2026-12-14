@@ -112,8 +112,10 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
 
   void _onControllerUpdate() {
     setState(() {});
-    if (_lastCamFloor != _controller.currentFloorIndex ||
-        _lastCamRoom != _controller.currentRoomIndex) {
+    if (!_controller.isScoutWalking &&
+        !_controller.isRidingElevator &&
+        (_lastCamFloor != _controller.currentFloorIndex ||
+            _lastCamRoom != _controller.currentRoomIndex)) {
       _centerCameraOnActiveRoom(animate: true);
     }
   }
@@ -214,6 +216,47 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
   void _openRoomEventModal() {
     final room = _controller.currentRoom;
     if (!room.hasUnresolvedEvent) return;
+
+    if (room.eventType == RoomEventType.extractionBeacon ||
+        room.eventType == RoomEventType.rescueTarget ||
+        room.eventType == RoomEventType.scavengeCache) {
+      final (title, msg, btn, color) = switch (room.eventType) {
+        RoomEventType.extractionBeacon => (
+            'SIGNAL BEACON',
+            'Rooftop relay intact. Pop the extraction flare to unlock immediate evacuation (+40 Gold).',
+            'POP FLARE & EXTRACT',
+            PixelTheme.neonGreen,
+          ),
+        RoomEventType.rescueTarget => (
+            'STRANDED SURVIVOR',
+            'A bruised Vault scout is tied to the desk. Untie them and escort them out (+50 Gold).',
+            'RESCUE SURVIVOR',
+            PixelTheme.neonGreen,
+          ),
+        _ => (
+            'MAIN SUPPLY CACHE',
+            'Sealed pre-war supply crate! Crack it open for guaranteed gear, Medkit & +25 Gold.',
+            'LOOT CACHE',
+            PixelTheme.chestGold,
+          ),
+      };
+      showDialog(
+        context: context,
+        builder: (ctx) => EventModal(
+          title: title,
+          message: msg,
+          confirmText: btn,
+          cancelText: 'WAIT',
+          accentColor: color,
+          onConfirm: () {
+            Navigator.of(ctx).pop();
+            _controller.resolveRoomEvent();
+          },
+          onCancel: () => Navigator.of(ctx).pop(),
+        ),
+      );
+      return;
+    }
 
     if (room.eventType == RoomEventType.medCabinet) {
       showDialog(

@@ -14,6 +14,19 @@ Dates strictly use the Indian numerical date format (`DD-MM-YYYY`).
 - **Underground Floors (`G-1`, `G-2`) & `G0` Airlock (`Building`, `ExplorationController`):**
   - Added `0–2` random underground basement floors (`G-1`, `G-2`), with scouts starting at `G0` and elevators connecting both above-ground and subterranean levels.
 
+### 🎯 Dynamic Mission Endings & Archetype Death Animations
+- **Random Mission Endings (`BuildingGenerator`, `ExplorationController`, `RoomInteriorContent`):**
+  - Missions now randomly roll one of 4 primary objectives: **Apex Boss Fight**, **Extraction Beacon** (`+40G`), **Survivor Rescue** (`+50G`), or **Supply Cache** (`Gear + Medkit + 25G`), placed on the roof or subterranean basement floors.
+- **5-Part Modular Collapse & Archetype Deaths (`ScoutRigView`, `RoomEnemyView`, `RoomHeroView`):**
+  - Replaced the stiff `90°` rectangle tip-over with a 5-part modular collapse (legs buckle, weapon arm drops, torso/head tip onto the floor) paired with archetype spark/dust bursts (cyan electric sparks for Robots/Mechs, crimson bursts for Beasts/Ghouls, amber shockwaves & golden `BOSS CACHE` drops for Apex Bosses).
+
+### 🚶 Cross-Room Walking, Suspense Reveal & Physical Elevator Ride
+- **Full Room-to-Room Walking (`BuildingViewport`, `ScoutRigView`, `ExplorationController`):**
+  - Replaced room-to-room teleportation with a constant-speed (`250 px/s`, `Curves.linear`) cross-room walk featuring split-leg stride, arm counter-swing, forward lean, and step bounce.
+  - Camera and room reveal now wait until the scout physically reaches the doorway of the new room before panning in and exposing its contents.
+- **Physical Vertical Elevator Ride (`RicketyElevatorView`, `BuildingViewport`):**
+  - Removed the duplicate static elevator scout so the real scout walks onto the lift platform and physically rides the lift car up and down the shaft (`900ms` per floor) between levels.
+
 ### 🎨 5-Part Modular Sprite Rigs & Landscape Backpack
 - **5-Part Animated Scout & Enemy Rigs (`ScoutRigView`, `RoomHeroView`, `RoomEnemyView`):**
   - Replaced static `hero.png` and `enemy.png` sprites with 5-part sliced rigs (`Head`, `Torso`, `Back Arm`, `Front Arm + Weapon`, `Legs`) with idle breathing, hit flinch, and tankier enemy/boss proportions (`62×66` / `76×82`).

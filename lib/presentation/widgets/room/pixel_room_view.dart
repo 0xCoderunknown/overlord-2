@@ -6,7 +6,6 @@ import '../../../engine/combat_engine.dart';
 import 'in_room_combat_bar.dart';
 import 'rickety_elevator_view.dart';
 import 'room_background_view.dart';
-import 'room_hero_view.dart';
 import 'room_interior_content.dart';
 
 class PixelRoomView extends StatelessWidget {
@@ -21,6 +20,7 @@ class PixelRoomView extends StatelessWidget {
   final String? enemyDamagePopup;
   final bool isScoutOnLeft;
   final bool isScoutFacingRight;
+  final bool isScoutWalking;
   final bool isEnemyAggroed;
   final bool isEnemyLyingOnGround;
   final bool isHeroLyingOnGround;
@@ -47,6 +47,7 @@ class PixelRoomView extends StatelessWidget {
     this.enemyDamagePopup,
     this.isScoutOnLeft = true,
     this.isScoutFacingRight = true,
+    this.isScoutWalking = false,
     this.isEnemyAggroed = false,
     this.isEnemyLyingOnGround = false,
     this.isHeroLyingOnGround = false,
@@ -81,7 +82,7 @@ class PixelRoomView extends StatelessWidget {
     if (room.state == RoomState.unrevealed) {
       return _buildUnrevealedRoom();
     }
-    if (room.state == RoomState.outline) {
+    if (room.state == RoomState.outline || (isActive && isScoutWalking)) {
       return _buildOutlineRoom();
     }
     return _buildRevealedRoom();
@@ -257,12 +258,12 @@ class PixelRoomView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: isScoutOnLeft
                     ? [
-                        if (isActive) _buildScoutInRoom() else const SizedBox(width: 48),
+                        const SizedBox(width: 52),
                         _buildRoomInteriorContent(enemyFacesLeft: true),
                       ]
                     : [
                         _buildRoomInteriorContent(enemyFacesLeft: false),
-                        if (isActive) _buildScoutInRoom() else const SizedBox(width: 48),
+                        const SizedBox(width: 52),
                       ],
               ),
             ),
@@ -314,16 +315,6 @@ class PixelRoomView extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildScoutInRoom() {
-    return RoomHeroView(
-      player: player,
-      isShaking: isShakingHero,
-      damagePopup: heroDamagePopup,
-      facesRight: isScoutFacingRight,
-      isLyingOnGround: isHeroLyingOnGround,
     );
   }
 

@@ -10,6 +10,7 @@ class RoomHeroView extends StatelessWidget {
   final String? damagePopup;
   final bool facesRight;
   final bool isLyingOnGround;
+  final bool isWalking;
 
   const RoomHeroView({
     super.key,
@@ -18,6 +19,7 @@ class RoomHeroView extends StatelessWidget {
     this.damagePopup,
     this.facesRight = true,
     this.isLyingOnGround = false,
+    this.isWalking = false,
   });
 
   @override
@@ -46,24 +48,20 @@ class RoomHeroView extends StatelessWidget {
           const SizedBox(height: 2),
         ],
         AnimatedSlide(
-          offset: Offset(0, isLyingOnGround ? 0.24 : 0.0),
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeIn,
-          child: AnimatedRotation(
-            // Rotate anticlockwise (-0.25) if facing right, clockwise (0.25) if facing left
-            turns: isLyingOnGround ? (facesRight ? -0.25 : 0.25) : 0.0,
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeIn,
-            child: HitShake(
-              isHero: true,
-              isShaking: isShaking,
-              damagePopup: damagePopup,
-              child: Transform.flip(
-                flipX: !facesRight,
-                child: ScoutRigView(
-                  isShaking: isShaking,
-                  isLyingOnGround: isLyingOnGround,
-                ),
+          offset: Offset(0, isLyingOnGround ? 0.16 : 0.0),
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut,
+          child: HitShake(
+            isHero: true,
+            isShaking: isShaking,
+            damagePopup: damagePopup,
+            child: Transform.flip(
+              flipX: !facesRight,
+              child: ScoutRigView(
+                isShaking: isShaking,
+                isLyingOnGround: isLyingOnGround,
+                isWalking: isWalking,
+                deathSparkColor: PixelTheme.alertRed,
               ),
             ),
           ),

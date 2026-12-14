@@ -31,6 +31,16 @@ enum RoomEventType {
   lockedSafe,
   medCabinet,
   tripwire,
+  extractionBeacon,
+  rescueTarget,
+  scavengeCache,
+}
+
+enum MissionObjectiveType {
+  boss,
+  extraction,
+  rescue,
+  scavenge,
 }
 
 enum ItemType {
@@ -317,12 +327,14 @@ class Building {
   final String name;
   final List<Floor> floors;
   final int groundFloorIndex;
+  final MissionObjectiveType objectiveType;
 
   const Building({
     required this.id,
     required this.name,
     required this.floors,
     this.groundFloorIndex = 0,
+    this.objectiveType = MissionObjectiveType.boss,
   });
 
   String floorLabel(int floorIndex) {

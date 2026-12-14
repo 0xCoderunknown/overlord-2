@@ -22,8 +22,11 @@ class BuildingGenerator {
     int maxBasements = 0,
     Set<String> unlockedIds = const {},
     bool isHaunted = false,
+    MissionObjectiveType? objectiveType,
   }) {
     final floors = <Floor>[];
+    final actualObjective = objectiveType ??
+        MissionObjectiveType.values[rng.nextInt(MissionObjectiveType.values.length)];
     final actualFloors =
         (minFloors != null && maxFloors != null && maxFloors >= minFloors)
         ? minFloors + rng.nextInt(maxFloors - minFloors + 1)
@@ -33,6 +36,12 @@ class BuildingGenerator {
         ? rng.nextInt(min(maxBasements, actualFloors - 1) + 1)
         : 0;
     final groundFloorIndex = basementCount;
+    final objectiveFloor = (actualObjective != MissionObjectiveType.boss &&
+            actualObjective != MissionObjectiveType.extraction &&
+            basementCount > 0 &&
+            rng.nextBool())
+        ? rng.nextInt(basementCount)
+        : actualFloors - 1;
 
     final roomPool = [
       RoomType.office,
@@ -72,20 +81,57 @@ class BuildingGenerator {
           continue;
         }
 
-        // Apex Boss Chamber on top floor furthest from the elevator (r == 0 when elevator is on right)
-        final bossCol = elevatorColumn == 0 ? roomsPerFloor - 1 : 0;
-        if (isTopFloor && r == bossCol) {
-          final boss = _rollBoss(bountyMultiplier: bountyMultiplier);
-          rooms.add(Room(
-            floorIndex: f,
-            roomIndex: r,
-            type: RoomType.bossChamber,
-            contentType: ContentType.enemy,
-            state: RoomState.unrevealed,
-            enemy: boss,
-            ambientLore: 'Heavy structural tremors. An apex threat guards the sector.',
-          ));
+        // Primary Mission Objective on target floor furthest from the elevator
+        final objCol = elevatorColumn == 0 ? roomsPerFloor - 1 : 0;
+        if (f == objectiveFloor && r == objCol) {
+          if (actualObjective == MissionObjectiveType.boss) {
+            final boss = _rollBoss(bountyMultiplier: bountyMultiplier);
+            rooms.add(Room(
+              floorIndex: f,
+              roomIndex: r,
+              type: RoomType.bossChamber,
+              contentType: ContentType.enemy,
+              state: RoomState.unrevealed,
+              enemy: boss,
+              ambientLore: 'Heavy structural tremors. An apex threat guards the sector.',
+            ));
+          } else {
+            final (objRoomType, objEvent, objLore) = switch (actualObjective) {
+              MissionObjectiveType.extraction => (
+                  RoomType.corridor,
+                  RoomEventType.extractionBeacon,
+                  '"There\'s the roof extraction beacon! Time to pop the flare."',
+                ),
+              MissionObjectiveType.rescue => (
+                  RoomType.office,
+                  RoomEventType.rescueTarget,
+                  '"Wait—someone\'s tied up in here! Hold on, I\'ve got you."',
+                ),
+              MissionObjectiveType.scavenge => (
+                  RoomType.storage,
+                  RoomEventType.scavengeCache,
+                  '"Jackpot—that\'s the main pre-war supply cache!"',
+                ),
+              MissionObjectiveType.boss => (
+                  RoomType.bossChamber,
+                  RoomEventType.none,
+                  '',
+                ),
+            };
+            rooms.add(Room(
+              floorIndex: f,
+              roomIndex: r,
+              type: objRoomType,
+              contentType: ContentType.empty,
+              state: RoomState.unrevealed,
+              eventType: objEvent,
+              ambientLore: objLore,
+            ));
+          }
           continue;
+        }
+        if (isTopFloor && f != objectiveFloor) {
+          // Keep non-boss top floor rooms regular
         }
 
         final type = roomPool[rng.nextInt(roomPool.length)];
@@ -149,6 +195,7 @@ class BuildingGenerator {
       name: name,
       floors: floors,
       groundFloorIndex: groundFloorIndex,
+      objectiveType: actualObjective,
     );
   }
 

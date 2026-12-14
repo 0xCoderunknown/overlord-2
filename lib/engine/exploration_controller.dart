@@ -30,10 +30,14 @@ class ExplorationController extends ChangeNotifier {
   bool _disposed = false;
   Timer? _eventLogClearTimer;
   Timer? _idleBanterTimer;
+  Timer? _walkTimer;
 
   // Visual Orientation & Aggro Standoff State
   bool isScoutOnLeft = true;
   bool isScoutFacingRight = true;
+  bool isScoutWalking = false;
+  bool isRidingElevator = false;
+  int walkDurationMs = 850;
   bool isEnemyAggroed = false;
   String? scrapBannerText;
 
@@ -74,10 +78,26 @@ class ExplorationController extends ChangeNotifier {
     return false;
   }
 
+  bool get isObjectiveComplete {
+    if (building.objectiveType == MissionObjectiveType.boss) {
+      return isBossDefeated;
+    }
+    for (final floor in building.floors) {
+      for (final room in floor.rooms) {
+        if (room.eventType == RoomEventType.extractionBeacon ||
+            room.eventType == RoomEventType.rescueTarget ||
+            room.eventType == RoomEventType.scavengeCache) {
+          if (room.isEventResolved) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   bool get canExtract {
     if (player.isDead) return false;
     if (activeCombat?.status == CombatStatus.inProgress) return false;
-    if (isBossDefeated) return true;
+    if (isObjectiveComplete) return true;
     return currentRoom.type == RoomType.entrance &&
         (player.gold > 0 || player.backpack.isNotEmpty);
   }
@@ -115,6 +135,8 @@ class ExplorationController extends ChangeNotifier {
   bool moveTo(int targetFloor, int targetRoom) {
     if (!canMoveTo(targetFloor, targetRoom)) return false;
 
+    final prevFloor = currentFloorIndex;
+    final prevX = _scoutXFor(currentFloorIndex, currentRoomIndex, isScoutOnLeft);
     currentRoom.state = RoomState.cleared;
 
     // Orientation: moving right => enter from left; moving left => enter from right
@@ -131,6 +153,33 @@ class ExplorationController extends ChangeNotifier {
     currentFloorIndex = targetFloor;
     currentRoomIndex = targetRoom;
     currentRoom.state = RoomState.active;
+
+    _walkTimer?.cancel();
+    if (targetFloor == prevFloor) {
+      final nextX = _scoutXFor(targetFloor, targetRoom, isScoutOnLeft);
+      final distancePx = (nextX - prevX).abs();
+      // Constant walking speed (~250 px/s) regardless of short vs long distance
+      walkDurationMs = (distancePx / 0.25).round().clamp(300, 1600);
+      isScoutWalking = true;
+      isRidingElevator = false;
+      _walkTimer = Timer(Duration(milliseconds: walkDurationMs), () {
+        if (!_disposed) {
+          isScoutWalking = false;
+          notifyListeners();
+        }
+      });
+    } else {
+      // Vertical elevator ride at ~220 px/s (900ms per 198px floor)
+      isScoutWalking = false;
+      isRidingElevator = true;
+      walkDurationMs = 900;
+      _walkTimer = Timer(Duration(milliseconds: walkDurationMs), () {
+        if (!_disposed) {
+          isRidingElevator = false;
+          notifyListeners();
+        }
+      });
+    }
 
     _revealAdjacentRooms(currentFloorIndex, currentRoomIndex);
 
@@ -166,9 +215,17 @@ class ExplorationController extends ChangeNotifier {
           currentRoom.eventType == RoomEventType.tripwire) {
         _triggerTripwire();
       } else if (currentRoom.hasUnresolvedEvent) {
-        lastEventLog = currentRoom.eventType == RoomEventType.lockedSafe
-            ? '"Spotted a sealed floor safe. Got a key or a crowbar?"'
-            : '"An intact medical cabinet. Might still hold supplies."';
+        lastEventLog = switch (currentRoom.eventType) {
+          RoomEventType.lockedSafe =>
+            '"Spotted a sealed floor safe. Got a key or a crowbar?"',
+          RoomEventType.extractionBeacon =>
+            currentRoom.ambientLore ?? '"Extraction beacon ahead! Ready to pop the flare."',
+          RoomEventType.rescueTarget =>
+            currentRoom.ambientLore ?? '"A Vault survivor! Let\'s get them untied."',
+          RoomEventType.scavengeCache =>
+            currentRoom.ambientLore ?? '"Main supply cache located. Time to haul it out."',
+          _ => '"An intact medical cabinet. Might still hold supplies."',
+        };
       } else if (currentRoom.hasUnsearchedScrap) {
         lastEventLog = '"Someone left a pile of scrap here. Might be worth a look."';
       } else if (currentRoom.isElevator) {
@@ -182,6 +239,16 @@ class ExplorationController extends ChangeNotifier {
 
     notifyListeners();
     return true;
+  }
+
+  double _scoutXFor(int floorIdx, int roomIdx, bool onLeft) {
+    final rooms = building.floors[floorIdx].rooms;
+    double x = 52.0;
+    for (int i = 0; i < roomIdx; i++) {
+      x += rooms[i].isElevator ? 108.0 : 368.0;
+    }
+    if (rooms[roomIdx].isElevator) return x + 28.0;
+    return x + (onLeft ? 18.0 : 298.0);
   }
 
   Future<void> _playBanterCallAndResponse(BanterExchange exchange) async {
@@ -245,6 +312,16 @@ class ExplorationController extends ChangeNotifier {
   }
 
   Future<void> _runAutoCombatLoop() async {
+    // Wait for cross-room walk-in before enemy aggros
+    if (isScoutWalking) {
+      await Future.delayed(Duration(milliseconds: walkDurationMs));
+      if (_disposed ||
+          activeCombat == null ||
+          activeCombat!.status != CombatStatus.inProgress) {
+        return;
+      }
+    }
+
     isEnemyAggroed = true;
     notifyListeners();
 
@@ -539,6 +616,34 @@ class ExplorationController extends ChangeNotifier {
     final type = currentRoom.eventType;
     currentRoom.isEventResolved = true;
 
+    if (type == RoomEventType.extractionBeacon) {
+      player.gold += 40;
+      lastEventLog = '"Flare popped! Extraction chopper inbound—+40 Gold bounty!"';
+      _showTransientScrapBanner('EXTRACT UNLOCKED');
+      notifyListeners();
+      return;
+    }
+
+    if (type == RoomEventType.rescueTarget) {
+      player.gold += 50;
+      lastEventLog = '"Survivor secured! They\'re clear—+50 Gold rescue bonus!"';
+      _showTransientScrapBanner('RESCUED! +50G');
+      notifyListeners();
+      return;
+    }
+
+    if (type == RoomEventType.scavengeCache) {
+      final item = generator.rollSafeLoot(currentFloorIndex + 1);
+      player.backpack.add(item);
+      player.medkits++;
+      player.gold += 25;
+      lastEventLog =
+          '"Cracked the main cache! Packed ${item.name}, +1 Medkit & +25 Gold!"';
+      _showTransientScrapBanner('+ ${item.name.toUpperCase()}');
+      notifyListeners();
+      return;
+    }
+
     if (type == RoomEventType.medCabinet) {
       player.medkits++;
       final mat = generator.rollCraftingMaterial();
@@ -725,6 +830,7 @@ class ExplorationController extends ChangeNotifier {
     isAutoCombatActive = false;
     _eventLogClearTimer?.cancel();
     _idleBanterTimer?.cancel();
+    _walkTimer?.cancel();
     super.dispose();
   }
 }
