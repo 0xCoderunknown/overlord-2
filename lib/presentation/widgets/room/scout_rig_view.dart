@@ -13,6 +13,7 @@ class ScoutRigView extends StatefulWidget {
   final bool isLyingOnGround;
   final bool isWalking;
   final Color? deathSparkColor;
+  final Color? tintColor;
 
   const ScoutRigView({
     super.key,
@@ -23,6 +24,7 @@ class ScoutRigView extends StatefulWidget {
     this.isLyingOnGround = false,
     this.isWalking = false,
     this.deathSparkColor,
+    this.tintColor,
   });
 
   @override
@@ -121,6 +123,7 @@ class _ScoutRigViewState extends State<ScoutRigView>
                   ? Curves.easeOut.transform(_deathController.value)
                   : 0.0,
               deathSparkColor: widget.deathSparkColor,
+              tintColor: widget.tintColor,
               isWalking: widget.isWalking && !widget.isLyingOnGround,
               isHit: widget.isShaking,
             ),
@@ -137,6 +140,7 @@ class _ScoutRigPainter extends CustomPainter {
   final double stride;
   final double deathProgress;
   final Color? deathSparkColor;
+  final Color? tintColor;
   final bool isWalking;
   final bool isHit;
 
@@ -146,6 +150,7 @@ class _ScoutRigPainter extends CustomPainter {
     required this.stride,
     required this.deathProgress,
     required this.deathSparkColor,
+    this.tintColor,
     required this.isWalking,
     required this.isHit,
   });
@@ -168,6 +173,9 @@ class _ScoutRigPainter extends CustomPainter {
     final collapseSink = deathProgress * dh * 0.28;
     final collapseTilt = -deathProgress * 1.15;
     final paint = Paint()..filterQuality = FilterQuality.none;
+    if (tintColor != null) {
+      paint.colorFilter = ColorFilter.mode(tintColor!, BlendMode.modulate);
+    }
 
     // 1. Legs (split swing when walking, buckled when collapsing, planted when idle)
     if (isWalking) {
@@ -287,6 +295,7 @@ class _ScoutRigPainter extends CustomPainter {
       oldDelegate.stride != stride ||
       oldDelegate.deathProgress != deathProgress ||
       oldDelegate.deathSparkColor != deathSparkColor ||
+      oldDelegate.tintColor != tintColor ||
       oldDelegate.isWalking != isWalking ||
       oldDelegate.isHit != isHit;
 }

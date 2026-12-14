@@ -1,0 +1,121 @@
+import 'package:material_ui/material_ui.dart';
+import '../../../core/app_theme.dart';
+import '../../../core/pixel_theme.dart';
+import '../../../data/game_database.dart';
+import '../../../domain/models.dart';
+
+class MissionContractBoard extends StatelessWidget {
+  final ValueChanged<ExpeditionContract> onSelectContract;
+
+  const MissionContractBoard({super.key, required this.onSelectContract});
+
+  Color _hazardColor(int level) {
+    if (level >= 3) return AppTheme.alertRed;
+    if (level == 2) return AppTheme.orangeAccent;
+    return PixelTheme.neonGreen;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isLandscape = MediaQuery.sizeOf(context).width >= 600;
+    if (isLandscape) {
+      return GridView.builder(
+        padding: const EdgeInsets.all(12),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 2.35,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+        ),
+        itemCount: GameDatabase.contracts.length,
+        itemBuilder: (context, idx) =>
+            _buildContractCard(GameDatabase.contracts[idx]),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(12),
+      itemCount: GameDatabase.contracts.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, idx) =>
+          _buildContractCard(GameDatabase.contracts[idx]),
+    );
+  }
+
+  Widget _buildContractCard(ExpeditionContract contract) {
+    final color = _hazardColor(contract.hazardLevel);
+
+    return InkWell(
+      onTap: () => onSelectContract(contract),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppTheme.bgBlack,
+          border: Border.all(color: color, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                border: Border.all(color: color),
+              ),
+              child: Text(
+                'T${contract.hazardLevel}',
+                style: AppTheme.retroText(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    contract.title,
+                    style: AppTheme.retroText(
+                      color: color,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    contract.subtitle.toUpperCase(),
+                    style: AppTheme.retroText(
+                      color: AppTheme.grey,
+                      fontSize: 10,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (contract.lootFocus.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      'LOOT: ${contract.lootFocus}',
+                      style: AppTheme.retroText(
+                        color: PixelTheme.elevatorCyan,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: color, size: 22),
+          ],
+        ),
+      ),
+    );
+  }
+}

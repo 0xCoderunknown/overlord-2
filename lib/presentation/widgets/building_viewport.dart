@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/pixel_theme.dart';
 import '../../engine/exploration_controller.dart';
+import 'room/building_layout_metrics.dart';
 import 'room/pixel_room_view.dart';
 import 'room/room_hero_view.dart';
 
@@ -34,7 +35,10 @@ class BuildingViewport extends StatelessWidget {
           maxScale: 2.0,
           child: Container(
             color: PixelTheme.roomVoid,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(
+              horizontal: BuildingLayoutMetrics.outerHorizontalPadding,
+              vertical: BuildingLayoutMetrics.outerVerticalPadding,
+            ),
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -79,30 +83,53 @@ class BuildingViewport extends StatelessWidget {
                             room.roomIndex,
                           );
 
+                          final roomScoutOnLeft =
+                              BuildingLayoutMetrics.effectiveScoutOnLeft(
+                            building: controller.building,
+                            activeFloor: controller.currentFloorIndex,
+                            activeRoom: controller.currentRoomIndex,
+                            activeScoutOnLeft: controller.isScoutOnLeft,
+                            room: room,
+                          );
+
                           return PixelRoomView(
                             room: room,
                             isActive: isActive,
                             isMoveTarget: isMoveTarget,
                             player: controller.player,
-                            combat: controller.activeCombat,
-                            isShakingHero: controller.isShakingHero,
-                            isShakingEnemy: controller.isShakingEnemy,
-                            heroDamagePopup: controller.heroDamagePopup,
-                            enemyDamagePopup: controller.enemyDamagePopup,
-                            isScoutOnLeft: controller.isScoutOnLeft,
+                            combat: isActive ? controller.activeCombat : null,
+                            isShakingHero:
+                                isActive && controller.isShakingHero,
+                            isShakingEnemy:
+                                isActive && controller.isShakingEnemy,
+                            heroDamagePopup:
+                                isActive ? controller.heroDamagePopup : null,
+                            enemyDamagePopup:
+                                isActive ? controller.enemyDamagePopup : null,
+                            isScoutOnLeft: roomScoutOnLeft,
                             isScoutFacingRight: controller.isScoutFacingRight,
                             isScoutWalking: isActive && controller.isScoutWalking,
-                            isEnemyAggroed: controller.isEnemyAggroed,
-                            isEnemyLyingOnGround: controller.isEnemyLyingOnGround,
-                            isHeroLyingOnGround: controller.isHeroLyingOnGround,
+                            isEnemyAggroed:
+                                isActive && controller.isEnemyAggroed,
+                            isEnemyLyingOnGround:
+                                isActive && controller.isEnemyLyingOnGround,
+                            isHeroLyingOnGround:
+                                isActive && controller.isHeroLyingOnGround,
                             scrapBannerText:
                                 isActive ? controller.scrapBannerText : null,
                             eventLog: isActive ? controller.lastEventLog : null,
                             banter: isActive ? controller.activeBanter : null,
                             isHeroReplyingToBanter:
                                 isActive && controller.isHeroReplyingToBanter,
-                            onTapRoom: () =>
-                                controller.moveTo(room.floorIndex, room.roomIndex),
+                            onTapRoom: () {
+                              if (!controller.isScoutWalking &&
+                                  !controller.isRidingElevator) {
+                                controller.moveTo(
+                                  room.floorIndex,
+                                  room.roomIndex,
+                                );
+                              }
+                            },
                             onHeal: () => controller.useMedkit(),
                             onSearchScrap: () => controller.searchScrapPile(),
                             onTriggerEvent: onOpenRoomEvent,
@@ -128,50 +155,49 @@ class BuildingViewport extends StatelessWidget {
     final rooms = floors[f].rooms;
     final r = controller.currentRoomIndex.clamp(0, rooms.length - 1);
 
-    double scoutLeft = 52.0; // floor label column width + margins
-    for (int i = 0; i < r; i++) {
-      scoutLeft += rooms[i].isElevator ? 108.0 : 368.0;
-    }
-    if (rooms[r].isElevator) {
-      scoutLeft += 28.0;
-    } else if (controller.isScoutOnLeft) {
-      scoutLeft += 18.0;
-    } else {
-      scoutLeft += 298.0;
-    }
+    final pos = BuildingLayoutMetrics.scoutPosition(
+      controller.building,
+      f,
+      r,
+      isScoutOnLeft: controller.isScoutOnLeft,
+    );
 
     final isMoving = controller.isScoutWalking || controller.isRidingElevator;
-    final scoutBottom = f * 198.0 + (rooms[r].isElevator ? 24.0 : 22.0);
 
     return AnimatedPositioned(
       duration: Duration(
         milliseconds: isMoving ? controller.walkDurationMs : 250,
       ),
       curve: Curves.linear,
-      left: scoutLeft,
-      bottom: scoutBottom,
+      left: pos.dx,
+      bottom: pos.dy,
       child: IgnorePointer(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RoomHeroView(
-              player: controller.player,
-              isShaking: controller.isShakingHero,
-              damagePopup: controller.heroDamagePopup,
-              facesRight: controller.isScoutFacingRight,
-              isLyingOnGround: controller.isHeroLyingOnGround,
-              isWalking: controller.isScoutWalking,
-            ),
-            if (controller.isRidingElevator)
-              Container(
-                width: 80,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1F2532),
-                  border: Border.all(color: PixelTheme.warningAmber),
+        child: SizedBox(
+          width: rooms[r].isElevator ? 100.0 : null,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RoomHeroView(
+                  player: controller.player,
+                  isShaking: controller.isShakingHero,
+                  damagePopup: controller.heroDamagePopup,
+                  facesRight: controller.isScoutFacingRight,
+                  isLyingOnGround: controller.isHeroLyingOnGround,
+                  isWalking: controller.isScoutWalking,
                 ),
-              ),
-          ],
+                if (controller.isRidingElevator)
+                  Container(
+                    width: 80,
+                    height: 6,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1F2532),
+                    border: Border.all(color: PixelTheme.warningAmber),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

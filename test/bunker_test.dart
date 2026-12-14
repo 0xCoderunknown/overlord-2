@@ -275,6 +275,37 @@ void main() {
       expect(fatalBunker.hasAnyAvailableScout, isFalse);
       expect(fatalBunker.deployExpeditionScout().name, equals('Vault Intern'));
     });
+
+    test('JSON serialization roundtrips caps, stash, medbay, and scout stats', () {
+      final bunker = BunkerManager(random: _FixedRandom(10));
+      bunker.caps = 1234;
+      bunker.expeditionCount = 4;
+      bunker.totalKills = 19;
+      bunker.unlockedIds.add('ch_rat_10');
+      bunker.statsFor('starter_vance')
+        ..runs = 3
+        ..kills = 11
+        ..level = 3
+        ..condition = ScoutCondition.sick
+        ..recoveryRunsLeft = 1;
+      bunker.addCraftingMaterials(syringe: 2, herb: 3, chem: 1);
+
+      final encoded = bunker.toJsonString();
+      final restored = BunkerManager(random: _FixedRandom(10));
+      expect(restored.loadFromJsonString(encoded), isTrue);
+      expect(restored.caps, equals(1234));
+      expect(restored.expeditionCount, equals(4));
+      expect(restored.totalKills, equals(19));
+      expect(restored.unlockedIds.contains('ch_rat_10'), isTrue);
+      expect(restored.statsFor('starter_vance').kills, equals(11));
+      expect(
+        restored.statsFor('starter_vance').condition,
+        equals(ScoutCondition.sick),
+      );
+      expect(restored.getStashItemCount('med_syringe'), equals(2));
+      expect(restored.getStashItemCount('med_herb'), equals(3));
+      expect(restored.loadFromJsonString('not-valid-json'), isFalse);
+    });
   });
 }
 

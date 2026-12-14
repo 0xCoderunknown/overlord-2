@@ -1,7 +1,7 @@
 # OVERLORD 1 $\rightarrow$ OVERLORD 2 // Import & Asset Manifest
 
 > **DOCUMENT ID:** `OV2-MANIFEST-001`  
-> **DATE:** 27-11-2026  
+> **DATE:** 14-12-2026  
 > **SOURCE REPOSITORY:** `../overlord-game`  
 > **STATUS:** TRACKING ACTIVE VS STANDBY IMPORTS (`Active` only when imported in `lib/`)
 
@@ -41,7 +41,7 @@
 | **Theme System** | [`lib/core/app_theme.dart`](../lib/core/app_theme.dart) | `lib/utils/app_theme.dart` | **Active** | Terminal typography (`'monospace'`), CRT greens, tier & modal colors. |
 | **Bunker State** | [`lib/engine/bunker_manager.dart`](../lib/engine/bunker_manager.dart) | `lib/engine/game_manager.dart` | **Active** | Caps treasury, starter selection, challenge unlocks, Medbay synthesis. |
 | **Domain Models** | [`lib/domain/vault_models.dart`](../lib/domain/vault_models.dart) | `lib/models/game_models.dart` | **Active** | `Item`, `Scavenger`, `VaultFacility`, `GameConfig`, `toEquipmentItem()`. |
-| **Item Database** | [`lib/data/vault_archive/item_database.dart`](../lib/data/vault_archive/item_database.dart) | `lib/content/item_database.dart` | **Active** | Imported by `bunker_manager.dart`. |
+| **Item Database** | [`lib/data/vault_archive/item_database.dart`](../lib/data/vault_archive/item_database.dart) | `lib/content/item_database.dart` | **Active** | Imported by `bunker_manager.dart` and `bunker_medbay.dart` via `ItemDatabase.findById`. |
 | **Terminal Container** | [`lib/presentation/widgets/terminal/terminal_container.dart`](../lib/presentation/widgets/terminal/terminal_container.dart) | `lib/widgets/terminal_container.dart` | **Active** | Retro CRT bounding boxes for panels and modals. |
 | **Terminal Button** | [`lib/presentation/widgets/terminal/terminal_button.dart`](../lib/presentation/widgets/terminal/terminal_button.dart) | `lib/widgets/terminal_button.dart` | **Active** | Monospace terminal buttons with disabled handling. |
 | **Item Grid Card** | [`lib/presentation/widgets/terminal/item_grid_card.dart`](../lib/presentation/widgets/terminal/item_grid_card.dart) | `lib/widgets/item_grid_card.dart` | **Active** | Tier-colored inventory cards displaying sprite and stats. |
@@ -68,5 +68,5 @@ All assets are registered in [`pubspec.yaml`](../pubspec.yaml) and rendered with
 | `can_food.png` | [`assets/images/items/can_food.png`](../assets/images/items/can_food.png) | Field Rations icon |
 | `overseer.webp` | [`assets/images/char/overseer.webp`](../assets/images/char/overseer.webp) | Overseer & Sentry Bot portrait |
 | `jonny.webp` | [`assets/images/char/jonny.webp`](../assets/images/char/jonny.webp) | Shina & Drifter portrait |
-| `hero.png` | [`assets/images/hero.png`](../assets/images/hero.png) | Scout sprite & Vance / Alley Cat portrait |
+| `hero.png` | [`assets/images/hero.png`](../assets/images/hero.png) | 5-part scout rig (with per-scout uniform tints) & Vance / Alley Cat portrait |
 | `enemy.png` | [`assets/images/enemy.png`](../assets/images/enemy.png) | Hostile & Boss sprite |

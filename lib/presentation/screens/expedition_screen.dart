@@ -11,6 +11,7 @@ import '../widgets/backpack_sheet.dart';
 import '../widgets/building_viewport.dart';
 import '../widgets/expedition_defeat_view.dart';
 import '../widgets/expedition_overlay_hud.dart';
+import '../widgets/room/building_layout_metrics.dart';
 import '../widgets/terminal/event_modal.dart';
 
 class ExpeditionScreen extends StatefulWidget {
@@ -126,51 +127,20 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
     final f = _controller.currentFloorIndex;
     final r = _controller.currentRoomIndex;
     if (f < 0 || f >= floors.length) return;
-    final rooms = floors[f].rooms;
-    if (r < 0 || r >= rooms.length) return;
+    if (r < 0 || r >= floors[f].rooms.length) return;
 
     final isFirstFrame = _lastCamFloor == null;
-    final prevFloor = _lastCamFloor;
-    final prevRoom = _lastCamRoom;
     _lastCamFloor = f;
     _lastCamRoom = r;
 
-    double roomX = 12.0 + 52.0;
-    for (int i = 0; i < r; i++) {
-      roomX += rooms[i].isElevator ? 108.0 : 368.0;
-    }
-    final activeW = rooms[r].isElevator ? 108.0 : 368.0;
-
-    final maxScaleForTapGap = (_viewportSize.width * 0.72) / 368.0;
-    final defaultZoom = (_viewportSize.height * 0.78 / 198.0)
-        .clamp(1.25, maxScaleForTapGap.clamp(1.25, 1.75));
-    final scale = isFirstFrame
-        ? defaultZoom
-        : _transformController.value.getMaxScaleOnAxis().clamp(0.6, 2.0);
-
-    // Directional lead: leave ~38%+ open space toward the next room
-    final bool lookRight;
-    if (r == 0) {
-      lookRight = true;
-    } else if (r == rooms.length - 1 || rooms[r].isElevator) {
-      lookRight = false;
-    } else if (prevFloor == f && prevRoom != null && r < prevRoom) {
-      lookRight = false;
-    } else {
-      lookRight = true;
-    }
-
-    final tx = lookRight
-        ? 12.0 - roomX * scale
-        : _viewportSize.width - 12.0 - (roomX + activeW) * scale;
-
-    final visualRow = (floors.length - 1) - f;
-    final floorBottomY = 6.0 + (visualRow + 1) * 198.0;
-    final bottomPadding = f == 0 ? 6.0 : 16.0;
-    final ty = _viewportSize.height - bottomPadding - floorBottomY * scale;
-
-    final targetMatrix = Matrix4.diagonal3Values(scale, scale, 1.0)
-      ..setTranslationRaw(tx, ty, 0.0);
+    final targetMatrix = BuildingLayoutMetrics.computeCameraMatrix(
+      building: _controller.building,
+      floorIndex: f,
+      roomIndex: r,
+      viewportSize: _viewportSize,
+      currentTransform: _transformController.value,
+      isFirstFrame: isFirstFrame,
+    );
 
     if (!animate) {
       _cameraAnimController.stop();
@@ -213,95 +183,7 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
     );
   }
 
-  void _openRoomEventModal() {
-    final room = _controller.currentRoom;
-    if (!room.hasUnresolvedEvent) return;
-
-    if (room.eventType == RoomEventType.extractionBeacon ||
-        room.eventType == RoomEventType.rescueTarget ||
-        room.eventType == RoomEventType.scavengeCache) {
-      final (title, msg, btn, color) = switch (room.eventType) {
-        RoomEventType.extractionBeacon => (
-            'SIGNAL BEACON',
-            'Rooftop relay intact. Pop the extraction flare to unlock immediate evacuation (+40 Gold).',
-            'POP FLARE & EXTRACT',
-            PixelTheme.neonGreen,
-          ),
-        RoomEventType.rescueTarget => (
-            'STRANDED SURVIVOR',
-            'A bruised Vault scout is tied to the desk. Untie them and escort them out (+50 Gold).',
-            'RESCUE SURVIVOR',
-            PixelTheme.neonGreen,
-          ),
-        _ => (
-            'MAIN SUPPLY CACHE',
-            'Sealed pre-war supply crate! Crack it open for guaranteed gear, Medkit & +25 Gold.',
-            'LOOT CACHE',
-            PixelTheme.chestGold,
-          ),
-      };
-      showDialog(
-        context: context,
-        builder: (ctx) => EventModal(
-          title: title,
-          message: msg,
-          confirmText: btn,
-          cancelText: 'WAIT',
-          accentColor: color,
-          onConfirm: () {
-            Navigator.of(ctx).pop();
-            _controller.resolveRoomEvent();
-          },
-          onCancel: () => Navigator.of(ctx).pop(),
-        ),
-      );
-      return;
-    }
-
-    if (room.eventType == RoomEventType.medCabinet) {
-      showDialog(
-        context: context,
-        builder: (ctx) => EventModal(
-          title: 'MEDICAL CABINET',
-          message: 'An intact pre-war trauma cabinet hangs on the wall.',
-          confirmText: 'SCAVENGE CABINET',
-          cancelText: 'LEAVE',
-          accentColor: PixelTheme.elevatorCyan,
-          onConfirm: () {
-            Navigator.of(ctx).pop();
-            _controller.resolveRoomEvent();
-          },
-          onCancel: () => Navigator.of(ctx).pop(),
-        ),
-      );
-    } else if (room.eventType == RoomEventType.lockedSafe) {
-      final hasKey = _controller.player.keys > 0;
-      showDialog(
-        context: context,
-        builder: (ctx) => EventModal(
-          title: 'SEALED FLOOR SAFE',
-          message: hasKey
-              ? 'Heavy steel safe. Use 1 Master Key for guaranteed Tier 2-3 salvage, or force it open at your own risk.'
-              : 'Heavy steel safe. No Master Keys left—you can try forcing the latch open (50% trap risk).',
-          confirmText: hasKey
-              ? 'USE MASTER KEY (${_controller.player.keys})'
-              : 'FORCE LOCK (RISKY)',
-          cancelText: hasKey ? 'FORCE LOCK (RISKY)' : 'LEAVE',
-          accentColor: PixelTheme.warningAmber,
-          onConfirm: () {
-            Navigator.of(ctx).pop();
-            _controller.resolveRoomEvent(useKey: hasKey);
-          },
-          onCancel: () {
-            Navigator.of(ctx).pop();
-            if (hasKey) {
-              _controller.resolveRoomEvent(useKey: false);
-            }
-          },
-        ),
-      );
-    }
-  }
+  void _openRoomEventModal() => EventModal.showRoomEvent(context, _controller);
 
   void _restart() {
     _controller.removeListener(_onControllerUpdate);

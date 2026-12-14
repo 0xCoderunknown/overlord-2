@@ -64,33 +64,13 @@ class RicketyElevatorView extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (isActive && eventLog != null && eventLog!.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: PixelTheme.roomVoid.withValues(alpha: 0.9),
-                      border: Border.all(color: PixelTheme.borderPixel, width: 1),
-                    ),
-                    child: Text(
-                      eventLog!,
-                      style: PixelTheme.pixelStyle(
-                        fontSize: 6,
-                        color: PixelTheme.textLight,
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
 
-          // Rickety Elevator Cabin & Scout
+          // Rickety Elevator Cabin & Scout (plate top aligned to 18px floor slab)
           Positioned(
-            bottom: 8,
+            bottom: 4,
             left: 6,
             right: 6,
             child: Column(

@@ -1,7 +1,7 @@
 # OVERLORD 2 // Game Design Blueprint
 
 > **DOCUMENT ID:** `OV2-GDD-001`  
-> **DATE:** 06-12-2026  
+> **DATE:** 14-12-2026  
 > **STATUS:** ACTIVE DEVELOPMENT (LANDSCAPE ANDROID & CHROME WEB)
 
 ---
@@ -11,15 +11,15 @@
 **Overlord 2** is a **Landscape 2D Side-Cutaway Building Dungeon Crawler**, fusing the quest loop of *Fallout Shelter* with the 2D pixel aesthetic and room progression of *Dead Cells*.
 
 * **Premise ("Broke Overseer"):** The Overseer blew the budget on the sequel, so Vault 42 has no fancy armory or free Medkit handouts—scouts deploy with makeshift junk, eat questionable wasteland rations to survive, and risk back-alley Medbay injections between runs.
-* **Landscape Presentation:** Fullscreen landscape on wide desktop/Chrome (with `860×420` fallback for narrow windows) and landscape Android orientation, using `BuildingViewport` (`360×190` rooms, `~1.65×` directional-lead zoom) and floating corner pills (`ExpeditionOverlayHud`) so the active room and next room are visible and tappable side-by-side.
+* **Landscape Presentation:** Fullscreen landscape on wide desktop/Chrome (with `860×420` fallback for narrow windows) and landscape Android orientation, using `BuildingViewport` (`360×190` rooms, `368×198` strides in `BuildingLayoutMetrics`, center-aligned `1.25×–1.55×` zoom) and floating corner pills (`ExpeditionOverlayHud`) so the active room and both adjacent rooms are visible and tappable side-by-side.
 
 ```
-   ┌───────────┬─────────┬──────────┬────────┐  [ROOF / BOSS]
+   ┌───────────┬─────────┬──────────┬────────┐  [G+1 / OBJECTIVE]
    │ [★ BOSS ★]│  Room   │  Room    │ [ELEV] │
-   ├───────────┼─────────┼──────────┼────────┤  [FLOOR 2]
+   ├───────────┼─────────┼──────────┼────────┤  [G0: ENTRANCE]
+   │[▶ ENTRANCE]│[OUTLINE]│ [HIDDEN] │ [ELEV] │
+   ├───────────┼─────────┼──────────┼────────┤  [G-1: BASEMENT]
    │   Room    │  Room   │  Room    │ [ELEV] │
-   ├───────────┼─────────┼──────────┼────────┤  [FLOOR 1: GROUND]
-   │[▶ AIRLOCK]│[OUTLINE]│ [HIDDEN] │ [ELEV] │
    └───────────┴─────────┴──────────┴────────┘
 ```
 
@@ -28,13 +28,13 @@
 ## 🔁 2. Core Exploration & Bunker Loop
 
 1. **Quest Board & Scout Selection**:
-   - `OverseerScreen` (2-column landscape Command Deck) opens `MissionScreen` (**Quest Board**) to pick a location (`Abandoned Clinic`, `Industrial Depot`, `Haunted Home`, `Black-Site Bunker`) with vague threat intel, then pick an available scout and drop into Floor 1's empty Airlock.
-   - **Target Building Scale:** `5 floors × 3 rooms` (`15` rooms) for beginner runs up to `8 floors × 3 rooms` (`24` rooms) for longest endgame raids (mixing above-ground and subterranean floors).
+   - `OverseerScreen` (2-column landscape Command Deck) opens `MissionScreen` (**Quest Board**) to pick a location (`Abandoned Clinic`, `Industrial Depot`, `Haunted Home`, `Black-Site Bunker`), then pick an available scout and drop into `G0`'s Entrance.
+   - **Building Scale:** `2–5` random floors × `4` rooms per floor (`8–20` rooms, mixing `0–2` subterranean `G-1`/`G-2` floors with above-ground levels) decoupled from contract difficulty.
    - **Default-Gear Deployment:** Scouts deploy with their default weapon & armor; extra weapons, Medkits, and tools (`Master Key`, `Crowbar`, `Stealthboy`) are scavenged during the mission.
 2. **Room Encounters, Objectives & Scarce Survival**:
-   - **Primary Objective & Push-Your-Luck Extraction:** Each mission spawns 1 objective (e.g., *Hostage Rescue* on an upper or basement floor). Completing it lets you extract safely—or push deeper for extra XP and salvage, risking death (`0%` loot, `50%` XP).
-   - **Hostiles & Drops:** 1v1 auto-battler with 1.0s pre-strike cadence, sequential two-way banter (`BanterEngine`), 3-stage knockdown, and searchable scrap piles (some enemies drop nothing; rare junk piles can be trapped). Dialogue lines auto-clear after `4s`, and `60s` of idle time triggers 4th-wall banter.
-   - **Prying vs. Keys (`pry_open` / `booby_trap`):** Using a **Key** opens safes/chests safely (`0%` trap risk). **Prying open** rolls success + `booby_trap` trigger chance, scaled by Scout Level.
+   - **Primary Objective & Push-Your-Luck Extraction:** Each mission spawns 1 of 4 random objectives (*Apex Boss*, *Extraction Beacon*, *Survivor Rescue*, or *Supply Cache*). Completing it lets you extract safely—or push deeper for extra kills and salvage, risking flatlining (`0%` loot banked).
+   - **Hostiles & Drops:** 1v1 auto-battler with `1.0s` pre-strike cadence, sequential two-way banter (`BanterEngine`), 5-part modular collapse, and searchable scrap piles (superior weapons/armor auto-equip; empty junk shows a quip). Dialogue lines auto-clear after `4s`, and `60s` of idle time triggers 4th-wall banter.
+   - **Prying vs. Keys:** Using a **Master Key** opens safes cleanly (`0%` trap risk). **Prying open** rolls a flat `50%` success vs `4–7` snap-back damage.
    - **Scarce Medkits & Rations:** Eating sketchy wasteland rations (*Rad-Radish*, *Dirty Water*, *Spoiled Canned Meat*) can trigger food poisoning (`caughtSickness`).
    - **Events & Lore:** Empty rooms seed indoor lore plus interactive Floor Safes, Medical Cabinets, and Tripwire Traps (`EventModal`).
 3. **5-Part Modular Rig (*Dead Cells*-Inspired Movement)**:
@@ -50,12 +50,12 @@
 ## 💰 3. Progression, Locations & Stats
 
 - **Per-Character Progression (`CharacterStats`)**:
-  - Each scout tracks explicit **XP**, **Level**, **Runs**, **Kills**, and **Condition** (`healthy`, `injured`, `sick`, `dead`) independently. Extracting grants `100%` XP + all loot; flatlining awards `50%` XP and `0%` loot. Higher Levels improve `pry_open` success and trap avoidance.
-- **Locations & Purpose**:
-  - `ABANDONED CLINIC` (Tier 1, 2 Floors) — Medbay scrap & syringes.
-  - `INDUSTRIAL DEPOT` (Tier 2, 3 Floors) — Balanced weapons, armor & XP.
-  - `HAUNTED HOME` (Tier 2, 3 Floors) — Haunted lore & **Burial Cloth** drops.
-  - `BLACK-SITE BUNKER` (Tier 3, 4 Floors) — `2×` Coins & Apex Bosses.
+  - Each scout tracks **Runs**, **Kills**, **Level** (`1 + kills ~/ 5`), and **Condition** (`healthy`, `injured`, `sick`, `dead`) independently. Extracting banks Caps, consumables, and unused Medkits; flatlining banks `0%` loot.
+- **Locations & Purpose** (all `2–5` random floors):
+  - `ABANDONED CLINIC` (Tier 1, `30%` hostiles / `40%` scrap) — Medbay scrap & syringes.
+  - `INDUSTRIAL DEPOT` (Tier 2, `45%` hostiles / `28%` scrap) — Balanced weapons, armor & kills.
+  - `HAUNTED HOME` (Tier 2, `45%` hostiles / `30%` scrap) — Haunted lore & **Burial Cloth** drops.
+  - `BLACK-SITE BUNKER` (Tier 3, `60%` hostiles / `20%` scrap) — `2×` Coins & Apex Bosses.
 - **Challenges**:
   - Permanent milestones (`ChallengesScreen`) unlock loot (`Nail-Studded Bat`) and scouts (`Alley Cat`).
 
@@ -66,7 +66,7 @@
 Each sub-step is scoped for 1–2 sessions with unit/widget test verification between steps:
 
 ### Stage 1: Local Save & Persistence
-- [ ] **1.1 State Serialization:** `toJson()` / `fromJson()` for `BunkerManager` (Caps, Roster, `CharacterStats`, Medbay beds, Challenges, Unlocks) + deterministic unit tests.
+- [x] **1.1 State Serialization:** `toJson()` / `fromJson()` for `BunkerManager` & `CharacterStats` (Caps, Stash, `CharacterStats`, Medbay beds, Challenges, Unlocks) + deterministic unit tests.
 - [ ] **1.2 Offline Storage Adapter:** Local persistence (file/localStorage, zero network) with auto-save on expedition end, Medbay actions, and unlocks + round-trip tests.
 - [ ] **1.3 Save Reset & Corruption Guard:** Safe fallback to starter bunker on bad data + "Wipe Vault Save" option.
 

@@ -31,12 +31,19 @@ class TerminalButton extends StatelessWidget {
         elevation: 0,
       ),
       onPressed: onPressed,
-      child: Text(
-        text,
-        style: AppTheme.retroText(
-          color: textColor ?? AppTheme.green,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            maxLines: 1,
+            style: AppTheme.retroText(
+              color: textColor ?? AppTheme.green,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1,
+            ),
+          ),
         ),
       ),
     );

@@ -2,10 +2,10 @@ name: overlord_2
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 0.0.7+7
+version: 0.0.8+8
 
 environment:
-  sdk: ^3.14.2
+  sdk: ^3.14.3
 
 dependencies:
   flutter:

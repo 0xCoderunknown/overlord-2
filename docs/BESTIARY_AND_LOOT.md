@@ -1,7 +1,7 @@
 # OVERLORD 2 // Bestiary & Equipment Field Compendium
 
 > **DOCUMENT ID:** `OV2-DB-001`  
-> **DATE:** 27-11-2026  
+> **DATE:** 14-12-2026  
 > **CLEARANCE:** INFILTRATION SQUAD READY  
 
 ---
@@ -10,19 +10,19 @@
 
 Enemies spawn dynamically based on the facility floor level, escalating towards an **Apex Boss** on the pinnacle floor.
 
-### Tier 1: Pests & Scav-Hounds (Floor 1: Ground)
+### Tier 1: Pests & Scav-Hounds (Ground / Early Floors)
 | Name | HP | Damage | Bounty | Flavor Profile |
 |---|---|---|---|---|
 | **Mutated Rat** | 22 | 5 – 9 | 8 Gold | Ankle-biters the size of a bulldog. Ravenous and quick. |
 | **Feral Hound** | 28 | 7 – 11 | 12 Gold | Fast, erratic, snaps straight for unarmored limbs. |
 
-### Tier 2: Wasteland Enforcers (Floor 2: Intermediate)
+### Tier 2: Wasteland Enforcers (Mid Floors)
 | Name | HP | Damage | Bounty | Flavor Profile |
 |---|---|---|---|---|
 | **Desperate Scrapper** | 36 | 9 – 14 | 16 Gold | Swinging heavy lead pipes. Desperation makes them reckless. |
 | **Raider Enforcer** | 44 | 11 – 16 | 22 Gold | Carries a crude shotgun. Solid armor required to mitigate blast. |
 
-### Tier 3: Lethal Constructs & Mutants (Floor 3: Upper Sectors)
+### Tier 3: Lethal Constructs & Mutants (Deep / Upper Sectors)
 | Name | HP | Damage | Bounty | Flavor Profile |
 |---|---|---|---|---|
 | **Security Drone** | 52 | 13 – 19 | 30 Gold | Pre-war automated patrol drone. Cold and laser-accurate. |

@@ -8,30 +8,38 @@ Dates strictly use the Indian numerical date format (`DD-MM-YYYY`).
 
 ## [Unreleased]
 
-### 🏢 Random Building Depth & Underground Basements
-- **Difficulty-Decoupled Floor Counts (`ExpeditionContract`, `BuildingGenerator`):**
-  - Every contract now rolls `2–5` random floors independently of difficulty, with Tier 1 favoring more scrap (`40%`) and fewer hostiles (`30%`, Tier 1 loot cap) and Tier 3 favoring lethal encounters (`60%` hostiles, `2×` bounty).
-- **Underground Floors (`G-1`, `G-2`) & `G0` Airlock (`Building`, `ExplorationController`):**
-  - Added `0–2` random underground basement floors (`G-1`, `G-2`), with scouts starting at `G0` and elevators connecting both above-ground and subterranean levels.
+---
 
-### 🎯 Dynamic Mission Endings & Archetype Death Animations
-- **Random Mission Endings (`BuildingGenerator`, `ExplorationController`, `RoomInteriorContent`):**
-  - Missions now randomly roll one of 4 primary objectives: **Apex Boss Fight**, **Extraction Beacon** (`+40G`), **Survivor Rescue** (`+50G`), or **Supply Cache** (`Gear + Medkit + 25G`), placed on the roof or subterranean basement floors.
-- **5-Part Modular Collapse & Archetype Deaths (`ScoutRigView`, `RoomEnemyView`, `RoomHeroView`):**
-  - Replaced the stiff `90°` rectangle tip-over with a 5-part modular collapse (legs buckle, weapon arm drops, torso/head tip onto the floor) paired with archetype spark/dust bursts (cyan electric sparks for Robots/Mechs, crimson bursts for Beasts/Ghouls, amber shockwaves & golden `BOSS CACHE` drops for Apex Bosses).
+## [0.0.8] - 14-12-2026
 
-### 🚶 Cross-Room Walking, Suspense Reveal & Physical Elevator Ride
-- **Full Room-to-Room Walking (`BuildingViewport`, `ScoutRigView`, `ExplorationController`):**
-  - Replaced room-to-room teleportation with a constant-speed (`250 px/s`, `Curves.linear`) cross-room walk featuring split-leg stride, arm counter-swing, forward lean, and step bounce.
-  - Camera and room reveal now wait until the scout physically reaches the doorway of the new room before panning in and exposing its contents.
-- **Physical Vertical Elevator Ride (`RicketyElevatorView`, `BuildingViewport`):**
-  - Removed the duplicate static elevator scout so the real scout walks onto the lift platform and physically rides the lift car up and down the shaft (`900ms` per floor) between levels.
+### 🏢 Random Building Depth, Basements & Objectives
+- **Difficulty-Decoupled Floors & Underground Basements (`G-2` to `G+3`):**
+  - Every contract now rolls `2–5` random floors independently of difficulty (`0–2` subterranean `G-1`/`G-2` floors + above-ground levels), with scouts starting at `G0` and Tier 1 favoring more scrap (`40%`) while Tier 3 favors lethal hostiles (`60%`) and `2×` bounty.
+- **4 Random Mission Endings:**
+  - Missions roll one of 4 primary objectives—**Apex Boss Fight**, **Extraction Beacon** (`+40G`), **Survivor Rescue** (`+50G`), or **Supply Cache** (`Gear + Medkit + 25G`)—placed on the roof or subterranean basement floors.
 
-### 🎨 5-Part Modular Sprite Rigs & Landscape Backpack
-- **5-Part Animated Scout & Enemy Rigs (`ScoutRigView`, `RoomHeroView`, `RoomEnemyView`):**
-  - Replaced static `hero.png` and `enemy.png` sprites with 5-part sliced rigs (`Head`, `Torso`, `Back Arm`, `Front Arm + Weapon`, `Legs`) with idle breathing, hit flinch, and tankier enemy/boss proportions (`62×66` / `76×82`).
-- **Full-Height Landscape Backpack (`BackpackSheet`, `ExpeditionScreen`):**
-  - Enabled `isScrollControlled: true` (`88%` height) with a 4-column landscape grid and explicit `EAT` / `USE` / `EQUIP` badges.
+### 🚶 Cross-Room Walking, Physical Elevator & Centered Camera
+- **Stepwise Cross-Room Walking & Lift Transit:**
+  - Replaced room-to-room teleportation with smooth `Curves.linear` cross-room walking and blocked overlapping room taps while walking or riding so scouts never cut diagonally.
+  - Camera panning and room reveals wait until the scout physically reaches the doorway of the new room.
+- **Physical Vertical Elevator Ride:**
+  - Scouts walk onto the centered `80px` lift car (aligned with the `18px` floor slab) and ride between floors (`900ms` per floor), with banter and idle quips silenced inside shafts.
+- **Centered Camera Framing:**
+  - Center-aligned the active room (`1.25×–1.55×` zoom) so both left and right neighboring rooms peek in cleanly.
+
+### 🎨 5-Part Modular Rigs, Archetype Deaths & Scout Tints
+- **5-Part Animated Scout & Enemy Rigs:**
+  - Replaced static `hero.png` and `enemy.png` sprites with 5-part sliced rigs (`Head`, `Torso`, `Back Arm`, `Front Arm + Weapon`, `Legs`) featuring idle breathing, stride, hit flinch, tankier enemy/boss proportions (`62×66` / `76×82`), and subtle per-scout uniform tints.
+- **5-Part Collapse & Archetype Death Bursts:**
+  - Replaced the stiff `90°` tip-over with a 5-part modular collapse paired with cyan sparks (Robots/Mechs), crimson bursts (Beasts/Ghouls), and amber shockwaves + golden `BOSS CACHE` drops (Apex Bosses).
+
+### 🧰 Loot Anchoring, Auto-Equip & Landscape Backpack
+- **Anchored Room Interiors & Unified Gear Auto-Equip:**
+  - Fixed adjacent room loot piles and interiors flipping horizontally on entry when the scout stood on the right side of the previous room.
+  - Scavenging scrap piles, locked safes, and supply caches now auto-equips superior weapons or armor (comparing `(min + max) / 2` average stat with max-stat tiebreaker) and moves replaced gear into the backpack.
+- **Full-Height Landscape Backpack & Safe Modal Fit:**
+  - Expanded `BackpackSheet` (`88%` height) with a 4-column landscape grid and explicit `EAT` / `USE` / `EQUIP` badges.
+  - Widened `EventModal` (`380px`) and scaled `TerminalButton` labels so locked-safe buttons never wrap across lines.
 
 ---
 
@@ -83,7 +91,7 @@ Dates strictly use the Indian numerical date format (`DD-MM-YYYY`).
 
 ### 💬 Call-and-Response Banter, Boss Taunts & Indoor Lore
 - **Sequential Combat Banter:**
-  - Updated combat banter to play sequentially (`2.0s` enemy taunt $\rightarrow$ `1.4s` scout reply) without a 3-round cap, keeping banter visible even when Stealthboys or Emergency Heal are active.
+  - Updated combat banter to play sequentially (`2.0s` enemy taunt → `1.4s` scout reply) without a 3-round cap, keeping banter visible even when Stealthboys or Emergency Heal are active.
   - Added breathing space after room entry (`450ms`), during enemy knockdowns, and before post-fight scrap quips.
 - **Enemy-Matched & Boss Dialogue:**
   - Added *Bad Boys II*-style absurd random-word confusion lines for mutated animals & Turkey, feral ghoul rasps, robotic `Pre-War Battlemech` lines, and *Borderlands 1* Sledge-inspired Apex Boss taunts (timed cleanly after the boss intro overlay).
@@ -158,7 +166,7 @@ Dates strictly use the Indian numerical date format (`DD-MM-YYYY`).
 ### 💀 Realistic Death Sequence & Combat Polish
 - **Three-Stage Death Cadence:**
   - Upon reaching 0 HP, defeated combatants freeze upright for 0.5 seconds of fatal impact shock.
-  - Defeated units collapse and lie prostrate on the room floor for 1.0 second with directional rotation ($90^\circ$ clockwise if facing left, $90^\circ$ counter-clockwise if facing right).
+  - Defeated units collapse and lie prostrate on the room floor for 1.0 second with directional rotation (`90°` clockwise if facing left, `90°` counter-clockwise if facing right).
   - After 1.0 second, the fallen body dissolves cleanly into a searchable `[SCRAP PILE]`.
 - **Emergency Heal Gating:**
   - Emergency Medkit triage is strictly locked until Scout HP drops to 25% or lower.
@@ -183,7 +191,7 @@ Dates strictly use the Indian numerical date format (`DD-MM-YYYY`).
 
 ### ⚔️ Combat Cadence, Aggro Animation & Dynamic Turn Flow
 - **Pre-Strike Turn Anticipation:**
-  - Combat announcements precede attacks by 1.0s (`[PLAYER'S TURN]` $\rightarrow$ pause $\rightarrow$ strike $\rightarrow$ `[ENEMY'S TURN]` $\rightarrow$ pause $\rightarrow$ counter-strike) for clear tactical readability.
+  - Combat announcements precede attacks by 1.0s (`[PLAYER'S TURN]` → pause → strike → `[ENEMY'S TURN]` → pause → counter-strike) for clear tactical readability.
 - **Animated Hostile Aggro Step:**
   - Enemies recognize player entry into the room by smoothly stepping 12–15px towards the scout upon breach.
 - **Dynamic In-Room Combat Banner:**
@@ -198,12 +206,12 @@ Dates strictly use the Indian numerical date format (`DD-MM-YYYY`).
   - Cleared sectors unlock free tap-to-return navigation with glowing borders and `[RETURN]` header prompts.
   - Rickety elevators display interactive `[BOARD]` prompts when adjacent, enabling return transit across floors.
 - **Dynamic 1v1 Facing Correction:**
-  - Scout and adversaries dynamically face one another based on door entry direction (entering left $\rightarrow$ scout faces right, enemy faces left; entering right $\rightarrow$ scout faces left, enemy faces right).
+  - Scout and adversaries dynamically face one another based on door entry direction (entering left → scout faces right, enemy faces left; entering right → scout faces left, enemy faces right).
   - Scout inside narrow elevator shaft consistently faces inward toward the floor.
 
 ### 📐 Viewport Optimization & Render Quality
 - **Room Dimension Expansion:**
-  - Expanded room bounds to $290\text{px} \times 190\text{px}$, preventing render clipping and expanding combat spacing.
+  - Expanded room bounds to `290px × 190px`, preventing render clipping and expanding combat spacing.
   - Compact in-room combat HUD with shrink-wrapped emergency heal controls.
 
 ---
@@ -247,7 +255,7 @@ Dates strictly use the Indian numerical date format (`DD-MM-YYYY`).
 - **Salvage Modal:**
   - Stat comparison against currently equipped items with instant `[EQUIP]` or `[SCRAP]` options.
 - **Emergency Medkit Gating:**
-  - Medkits locked until Scout HP reaches critical threshold ($\le 25\%$).
+  - Medkits locked until Scout HP reaches critical threshold (`≤ 25%`).
 
 ### 📚 Content Compendium
 - **4-Tier Bestiary:**

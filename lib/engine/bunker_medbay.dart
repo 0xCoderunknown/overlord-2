@@ -1,0 +1,140 @@
+part of 'bunker_manager.dart';
+
+extension BunkerMedbayExtension on BunkerManager {
+  List<String> get medbayOccupantIds => characterStats.entries
+      .where((e) => e.value.occupiesMedbayBed)
+      .map((e) => e.key)
+      .toList();
+
+  int get occupiedMedbayBeds => medbayOccupantIds.length;
+
+  bool get hasFreeMedbayBed => occupiedMedbayBeds < BunkerManager.maxMedbayBeds;
+
+  int get totalCookingMaterialsCount => BunkerManager._cookingMaterialIds.fold(
+    0,
+    (sum, id) => sum + getStashItemCount(id),
+  );
+
+  bool treatScoutInMedbay(String starterId) {
+    final stats = statsFor(starterId);
+    if (stats.condition != ScoutCondition.injured &&
+        stats.condition != ScoutCondition.sick) {
+      return false;
+    }
+    if (getStashItemCount('c_medkit') <= 0) return false;
+    _consumeStashItem('c_medkit', 1);
+    stats.condition = ScoutCondition.healthy;
+    stats.recoveryRunsLeft = 0;
+    _notify();
+    return true;
+  }
+
+  /// Cooks 1 wasteland material into a mystery injection: Heal (60%), Poison (25%), or Fatal (15%).
+  MysteryShotOutcome? cookMysteryInjection(String starterId) {
+    final stats = statsFor(starterId);
+    if (stats.condition != ScoutCondition.injured &&
+        stats.condition != ScoutCondition.sick) {
+      return null;
+    }
+    String? matId;
+    for (final id in BunkerManager._cookingMaterialIds) {
+      if (getStashItemCount(id) > 0) {
+        matId = id;
+        break;
+      }
+    }
+    if (matId == null) return null;
+    _consumeStashItem(matId, 1);
+
+    final roll = _rng.nextInt(100);
+    final MysteryShotOutcome outcome;
+    if (roll < 60) {
+      outcome = MysteryShotOutcome.heal;
+      stats.condition = ScoutCondition.healthy;
+      stats.recoveryRunsLeft = 0;
+      lastDebrief = 'MEDBAY SHOT WORKED! SCOUT CLEARED FOR DUTY.';
+    } else if (roll < 85) {
+      outcome = MysteryShotOutcome.poison;
+      stats.condition = ScoutCondition.sick;
+      stats.recoveryRunsLeft += 2;
+      lastDebrief = 'BOTCHED MIX! SCOUT POISONED (+2 RECOVERY RUNS).';
+    } else {
+      outcome = MysteryShotOutcome.fatal;
+      stats.condition = ScoutCondition.dead;
+      stats.recoveryRunsLeft = 0;
+      stats.isBuried = false;
+      lastDebrief = 'FATAL OVERDOSE IN MEDBAY. BURIAL CLOTH REQUIRED.';
+    }
+
+    _ensureAtLeastOneAvailableScout();
+    _notify();
+    return outcome;
+  }
+
+  /// Wraps a fallen scout in Burial Cloth to free their Medbay bed.
+  bool buryScoutWithCloth(String starterId) {
+    final stats = statsFor(starterId);
+    if (stats.condition != ScoutCondition.dead || stats.isBuried) {
+      return false;
+    }
+    if (getStashItemCount(GameDatabase.burialCloth.id) <= 0) return false;
+    _consumeStashItem(GameDatabase.burialCloth.id, 1);
+    stats.isBuried = true;
+    lastDebrief = 'FALLEN SCOUT WRAPPED & DISPOSED. MEDBAY BED CLEARED.';
+    _notify();
+    return true;
+  }
+
+  bool unlockMedbay() {
+    if (caps < GameConfig.medbayUnlockCost) return false;
+    caps -= GameConfig.medbayUnlockCost;
+    medbay.isUnlocked = true;
+    _notify();
+    return true;
+  }
+
+  bool canCraftMedbay() {
+    return getStashItemCount('med_syringe') >= 1 &&
+        getStashItemCount('med_herb') >= 2 &&
+        getStashItemCount('chem_expired') >= 1;
+  }
+
+  void addCraftingMaterials({int syringe = 1, int herb = 2, int chem = 1}) {
+    final sData = ItemDatabase.findById('med_syringe');
+    final hData = ItemDatabase.findById('med_herb');
+    final cData = ItemDatabase.findById('chem_expired');
+    if (sData != null) addItemToStash(Item.fromDatabase(sData, quantity: syringe));
+    if (hData != null) addItemToStash(Item.fromDatabase(hData, quantity: herb));
+    if (cData != null) addItemToStash(Item.fromDatabase(cData, quantity: chem));
+  }
+
+  void startMedbayCrafting() {
+    if (!medbay.isUnlocked || medbay.isCrafting) return;
+    if (canCraftMedbay()) {
+      _consumeStashItem('med_syringe', 1);
+      _consumeStashItem('med_herb', 2);
+      _consumeStashItem('chem_expired', 1);
+    }
+    medbay.isCrafting = true;
+    medbay.minutesRemaining = GameConfig.medbayCraftingTime;
+    _notify();
+  }
+
+  void completeMedbayCrafting() {
+    if (!medbay.isCrafting) return;
+    medbay.minutesRemaining = 0;
+    medbay.isCrafting = false;
+    medbay.outputReady = true;
+    _notify();
+  }
+
+  void claimMedbay() {
+    final medkitData = ItemDatabase.findById('c_medkit');
+    if (medkitData != null) {
+      addItemToStash(Item.fromDatabase(medkitData, quantity: 2));
+    }
+    medbay.isCrafting = false;
+    medbay.outputReady = false;
+    _notify();
+  }
+}

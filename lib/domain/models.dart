@@ -396,4 +396,29 @@ class CharacterStats {
     this.kills += kills;
     level = 1 + (this.kills ~/ 5);
   }
+
+  Map<String, dynamic> toJson() => {
+    'runs': runs,
+    'kills': kills,
+    'level': level,
+    'condition': condition.name,
+    'recoveryRunsLeft': recoveryRunsLeft,
+    'isBuried': isBuried,
+  };
+
+  factory CharacterStats.fromJson(Map<String, dynamic> json) {
+    final condName = json['condition'] as String?;
+    final cond = ScoutCondition.values.firstWhere(
+      (c) => c.name == condName,
+      orElse: () => ScoutCondition.healthy,
+    );
+    return CharacterStats(
+      runs: json['runs'] as int? ?? 0,
+      kills: json['kills'] as int? ?? 0,
+      level: json['level'] as int? ?? 1,
+      condition: cond,
+      recoveryRunsLeft: json['recoveryRunsLeft'] as int? ?? 0,
+      isBuried: json['isBuried'] as bool? ?? false,
+    );
+  }
 }

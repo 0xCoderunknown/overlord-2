@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:overlord_2/engine/bunker_manager.dart';
 import 'package:overlord_2/main.dart';
+import 'package:overlord_2/presentation/bunker/facility_screen.dart';
 import 'package:overlord_2/presentation/bunker/overseer_screen.dart';
+import 'package:overlord_2/presentation/bunker/widgets/medbay_beds_panel.dart';
 import 'package:overlord_2/presentation/screens/expedition_screen.dart';
 
 void main() {
@@ -43,5 +47,26 @@ void main() {
     expect(find.text('SHINA'), findsOneWidget);
     expect(find.textContaining('BACKPACK (0)'), findsOneWidget);
     expect(find.text('G0'), findsOneWidget);
+
+    // Open Backpack sheet and verify gear section renders
+    await tester.tap(find.textContaining('BACKPACK (0)'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('EQUIPMENT & BACKPACK'), findsOneWidget);
+  });
+
+  testWidgets('FacilityScreen renders Medbay beds and crafting materials', (
+    WidgetTester tester,
+  ) async {
+    final bunker = BunkerManager();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FacilityScreen(bunkerManager: bunker),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('MEDICAL BAY'), findsOneWidget);
+    expect(find.byType(MedbayBedsPanel), findsOneWidget);
   });
 }

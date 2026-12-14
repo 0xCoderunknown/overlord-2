@@ -24,11 +24,11 @@
 
 - **Fog of War & Backtracking:** Unexplored rooms stay blacked out; clearing reveals adjacent outlines and unlocks free backtracking to elevators.
 - **Vertical Transit & Boss:** Elevators connect floors; Apex Boss Chamber spawns on the top floor furthest from the elevator.
-- **Auto-Battler & Death Cadence:** 1v1 duels auto-resolve with 1.0s pre-strike announcements; defeated units freeze 0.5s at 0 HP, rotate $90^\circ$ for 1.0s, then become searchable scrap piles.
+- **Auto-Battler & Death Cadence:** 1v1 duels auto-resolve with 1.0s pre-strike announcements; defeated units freeze 0.5s at 0 HP, collapse via 5-part modular rig (`1.0s`), then become searchable scrap piles.
 - **Combat Banter:** `BanterEngine` + `BanterDatabase` drive round-scaled exchanges (no 3-round cap); animals speak `"....."`.
 - **Emergency Heal & Stealthboy:** Medkit healing locks until Scout HP $\le 25\%$ max vitality. Stealthboys bypass non-boss hostile rooms.
 - **Direct Scavenging:** Scrap piles add loot directly to `ScoutCharacter.backpack` (no keep/scrap prompt); empty junk shows a quip + `EMPTY JUNK`.
-- **HUD, Viewport & Bunker:** `ExpeditionOverlayHud` (floating corner pills: `← SCOUT • C • K`, `BACKPACK`, conditional `MED` / `EXTRACT`) + `BuildingViewport` (`360×190` rooms, `~1.65×` directional-lead zoom) drive the expedition UI; `OverseerScreen` opens `MissionScreen` and the 2×2 hub (`CharactersScreen`, `WeaponsScreen`, `ChallengesScreen`, `FacilityScreen`). Web runs wrap in an `860×420` landscape frame with auto-follow camera.
+- **HUD, Viewport & Bunker:** `ExpeditionOverlayHud` (floating corner pills: `← SCOUT • C • K`, `BACKPACK`, conditional `MED` / `EXTRACT`) + `BuildingViewport` (`360×190` rooms, `368×198` strides in `BuildingLayoutMetrics`, center-aligned `1.25×–1.55×` zoom) drive the expedition UI; `OverseerScreen` opens `MissionScreen` and the 2×2 hub (`CharactersScreen`, `WeaponsScreen`, `ChallengesScreen`, `FacilityScreen`). Web runs wrap in an `860×420` landscape frame with auto-follow camera.
 
 ---
 
@@ -36,8 +36,8 @@
 
 - **`domain/` (`models.dart`, `vault_models.dart`):** Pure Dart only (`dart:*` + `domain/`). Never import Flutter, `engine/`, `data/`, or `presentation/`.
 - **`data/` (`game_database.dart`, `banter_database.dart`, `vault_archive/`):** Static datasets (`dart:*` + `domain/`). Never hardcode large content pools in `engine/` or `presentation/`.
-- **`engine/`:** Pure engines (`BanterEngine`, `BuildingGenerator`, `CombatEngine`) use `dart:*`, `domain/`, `data/` only. Reactive controllers (`ExplorationController`, `BunkerManager`) may import `package:flutter/foundation.dart` solely for `ChangeNotifier`. Never import `presentation/` or `material_ui`.
-- **`presentation/` (`bunker/`, `screens/`, `widgets/` including `room/`, `terminal/`, `expedition_overlay_hud.dart`, `building_viewport.dart`, `backpack_sheet.dart`):** Keep files modular (`< 400` lines target).
+- **`engine/`:** Pure engines (`BanterEngine`, `BuildingGenerator`, `CombatEngine`) use `dart:*`, `domain/`, `data/` only. Reactive controllers (`ExplorationController` + `exploration_combat.dart` / `exploration_inventory.dart`, `BunkerManager` + `bunker_medbay.dart`) may import `package:flutter/foundation.dart` solely for `ChangeNotifier`. Never import `presentation/` or `material_ui`.
+- **`presentation/` (`bunker/`, `screens/`, `widgets/` including `room/` with `BuildingLayoutMetrics`, `terminal/`, `expedition_overlay_hud.dart`, `building_viewport.dart`, `backpack_sheet.dart`):** Keep files modular (`< 400` lines target).
 
 ---
 

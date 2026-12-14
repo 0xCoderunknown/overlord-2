@@ -1,4 +1,13 @@
 class ItemDatabase {
+  static Map<String, dynamic>? findById(String id) {
+    for (final pool in [consumables, scrap, weapons, armor]) {
+      for (final entry in pool) {
+        if (entry['id'] == id) return entry;
+      }
+    }
+    return null;
+  }
+
   static const List<Map<String, dynamic>> consumables = [
     {
       'id': 'c_medkit',

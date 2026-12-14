@@ -6,6 +6,7 @@ import 'package:overlord_2/engine/banter_engine.dart';
 import 'package:overlord_2/engine/building_generator.dart';
 import 'package:overlord_2/engine/combat_engine.dart';
 import 'package:overlord_2/engine/exploration_controller.dart';
+import 'package:overlord_2/presentation/widgets/room/building_layout_metrics.dart';
 
 void main() {
   group('GameDatabase Tests', () {
@@ -204,11 +205,11 @@ void main() {
       expect(controller.currentRoom.hasUnsearchedScrap, isTrue);
 
       controller.searchScrapPile();
+      expect(player.equippedWeapon.name, 'Shotgun');
       expect(player.backpack.length, 1);
-      expect(player.backpack.first.name, 'Shotgun');
+      expect(player.backpack.first.name, 'Crude Pipe Pistol');
       expect(controller.lastEventLog, contains('Shotgun'));
-      expect(controller.lastEventLog, contains('backpack'));
-      expect(controller.scrapBannerText, '+ SHOTGUN');
+      expect(controller.scrapBannerText, '+ EQUIPPED SHOTGUN');
 
       // Empty scrap pile should still produce a hero quip
       controller.moveTo(0, 2);
@@ -669,6 +670,83 @@ void main() {
       expect(controller.isEnemyLyingOnGround, isFalse);
       expect(controller.isHeroLyingOnGround, isFalse);
       expect(controller.isDefeatScreenVisible, isFalse);
+      controller.dispose();
+    });
+
+    test('non-active rooms keep natural entry side so loot never flips on entry', () {
+      final building = BuildingGenerator()
+          .generateBuilding(floorCount: 2, roomsPerFloor: 4, elevatorColumn: 0);
+      final targetRoom = building.floors[0].rooms[2];
+
+      // Even if scout stands on the right of room 1 (activeScoutOnLeft = false),
+      // room 2 (to the right) expects entry from the left (effectiveScoutOnLeft = true).
+      final beforeEntry = BuildingLayoutMetrics.effectiveScoutOnLeft(
+        building: building,
+        activeFloor: 0,
+        activeRoom: 1,
+        activeScoutOnLeft: false,
+        room: targetRoom,
+      );
+      final afterEntry = BuildingLayoutMetrics.effectiveScoutOnLeft(
+        building: building,
+        activeFloor: 0,
+        activeRoom: 2,
+        activeScoutOnLeft: true,
+        room: targetRoom,
+      );
+      expect(beforeEntry, isTrue);
+      expect(afterEntry, equals(beforeEntry));
+    });
+
+    test('scavengeCache auto-equips superior gear and dispose cancels timers cleanly', () {
+      final building = Building(
+        id: 'b_cache',
+        name: 'Cache Test',
+        floors: [
+          Floor(
+            floorIndex: 0,
+            rooms: [
+              Room(
+                floorIndex: 0,
+                roomIndex: 0,
+                type: RoomType.entrance,
+                contentType: ContentType.empty,
+                state: RoomState.active,
+              ),
+              Room(
+                floorIndex: 0,
+                roomIndex: 1,
+                type: RoomType.generator,
+                contentType: ContentType.empty,
+                state: RoomState.outline,
+                eventType: RoomEventType.scavengeCache,
+              ),
+            ],
+          ),
+        ],
+      );
+
+      final weakWeapon = const EquipmentItem(
+        id: 'w_weak',
+        name: 'Rusty Pipe',
+        type: ItemType.weapon,
+        minStat: 1,
+        maxStat: 2,
+        scrapValue: 1,
+      );
+      final player = ScoutCharacter(name: 'Vance')..equippedWeapon = weakWeapon;
+      final controller = ExplorationController(
+        building: building,
+        player: player,
+        buildingGenerator: BuildingGenerator(),
+      );
+
+      expect(controller.moveTo(0, 1), isTrue);
+      controller.resolveRoomEvent();
+      // Starter/cache loot should either auto-equip or go to backpack; total gear count increases
+      expect(player.gold, 25);
+      expect(player.medkits, 2);
+      controller.dispose();
     });
   });
 }

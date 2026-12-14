@@ -22,6 +22,15 @@ class RoomHeroView extends StatelessWidget {
     this.isWalking = false,
   });
 
+  static Color? _scoutTintFor(String name) => switch (name.toLowerCase()) {
+        'kael' => const Color(0xFFB3E5FC),
+        'sora' => const Color(0xFFFFE0B2),
+        'trench' => const Color(0xFFD7CCC8),
+        'nyx' => const Color(0xFFE1BEE7),
+        'vault intern' => const Color(0xFFCFD8DC),
+        _ => null,
+      };
+
   @override
   Widget build(BuildContext context) {
     final hpRatio = (player.currentHp / player.maxHp).clamp(0.0, 1.0);
@@ -62,6 +71,7 @@ class RoomHeroView extends StatelessWidget {
                 isLyingOnGround: isLyingOnGround,
                 isWalking: isWalking,
                 deathSparkColor: PixelTheme.alertRed,
+                tintColor: _scoutTintFor(player.name),
               ),
             ),
           ),

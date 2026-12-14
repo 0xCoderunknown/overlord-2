@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import '../data/game_database.dart';
 import '../data/vault_archive/item_database.dart';
 import '../domain/models.dart';
 import '../domain/vault_models.dart';
+
+part 'bunker_medbay.dart';
 
 class BunkerManager extends ChangeNotifier {
   static const int maxMedbayBeds = 3;
@@ -65,89 +68,7 @@ class BunkerManager extends ChangeNotifier {
   CharacterStats statsFor(String starterId) =>
       characterStats.putIfAbsent(starterId, () => CharacterStats());
 
-  List<String> get medbayOccupantIds => characterStats.entries
-      .where((e) => e.value.occupiesMedbayBed)
-      .map((e) => e.key)
-      .toList();
-
-  int get occupiedMedbayBeds => medbayOccupantIds.length;
-
-  bool get hasFreeMedbayBed => occupiedMedbayBeds < maxMedbayBeds;
-
-  int get totalCookingMaterialsCount => _cookingMaterialIds.fold(
-    0,
-    (sum, id) => sum + getStashItemCount(id),
-  );
-
-  bool treatScoutInMedbay(String starterId) {
-    final stats = statsFor(starterId);
-    if (stats.condition != ScoutCondition.injured &&
-        stats.condition != ScoutCondition.sick) {
-      return false;
-    }
-    if (getStashItemCount('c_medkit') <= 0) return false;
-    _consumeStashItem('c_medkit', 1);
-    stats.condition = ScoutCondition.healthy;
-    stats.recoveryRunsLeft = 0;
-    notifyListeners();
-    return true;
-  }
-
-  /// Cooks 1 wasteland material into a mystery injection: Heal (60%), Poison (25%), or Fatal (15%).
-  MysteryShotOutcome? cookMysteryInjection(String starterId) {
-    final stats = statsFor(starterId);
-    if (stats.condition != ScoutCondition.injured &&
-        stats.condition != ScoutCondition.sick) {
-      return null;
-    }
-    String? matId;
-    for (final id in _cookingMaterialIds) {
-      if (getStashItemCount(id) > 0) {
-        matId = id;
-        break;
-      }
-    }
-    if (matId == null) return null;
-    _consumeStashItem(matId, 1);
-
-    final roll = _rng.nextInt(100);
-    final MysteryShotOutcome outcome;
-    if (roll < 60) {
-      outcome = MysteryShotOutcome.heal;
-      stats.condition = ScoutCondition.healthy;
-      stats.recoveryRunsLeft = 0;
-      lastDebrief = 'MEDBAY SHOT WORKED! SCOUT CLEARED FOR DUTY.';
-    } else if (roll < 85) {
-      outcome = MysteryShotOutcome.poison;
-      stats.condition = ScoutCondition.sick;
-      stats.recoveryRunsLeft += 2;
-      lastDebrief = 'BOTCHED MIX! SCOUT POISONED (+2 RECOVERY RUNS).';
-    } else {
-      outcome = MysteryShotOutcome.fatal;
-      stats.condition = ScoutCondition.dead;
-      stats.recoveryRunsLeft = 0;
-      stats.isBuried = false;
-      lastDebrief = 'FATAL OVERDOSE IN MEDBAY. BURIAL CLOTH REQUIRED.';
-    }
-
-    _ensureAtLeastOneAvailableScout();
-    notifyListeners();
-    return outcome;
-  }
-
-  /// Wraps a fallen scout in Burial Cloth to free their Medbay bed.
-  bool buryScoutWithCloth(String starterId) {
-    final stats = statsFor(starterId);
-    if (stats.condition != ScoutCondition.dead || stats.isBuried) {
-      return false;
-    }
-    if (getStashItemCount(GameDatabase.burialCloth.id) <= 0) return false;
-    _consumeStashItem(GameDatabase.burialCloth.id, 1);
-    stats.isBuried = true;
-    lastDebrief = 'FALLEN SCOUT WRAPPED & DISPOSED. MEDBAY BED CLEARED.';
-    notifyListeners();
-    return true;
-  }
+  void _notify() => notifyListeners();
 
   void addItemToStash(Item item) {
     if (item.isStackable) {
@@ -162,57 +83,9 @@ class BunkerManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool unlockMedbay() {
-    if (caps < GameConfig.medbayUnlockCost) return false;
-    caps -= GameConfig.medbayUnlockCost;
-    medbay.isUnlocked = true;
-    notifyListeners();
-    return true;
-  }
-
   int getStashItemCount(String itemId) {
     final item = globalStash.where((i) => i.id == itemId).firstOrNull;
     return item?.quantity ?? 0;
-  }
-
-  bool canCraftMedbay() {
-    return getStashItemCount('med_syringe') >= 1 &&
-        getStashItemCount('med_herb') >= 2 &&
-        getStashItemCount('chem_expired') >= 1;
-  }
-
-  void addCraftingMaterials({int syringe = 1, int herb = 2, int chem = 1}) {
-    final sData = ItemDatabase.consumables.firstWhere((c) => c['id'] == 'med_syringe', orElse: () => {
-      'id': 'med_syringe',
-      'name': 'Used Syringe',
-      'type': 'material',
-      'tier': 1,
-      'value': 10,
-      'isStackable': true,
-      'description': 'Plastic syringe with a dull needle.',
-    });
-    final hData = ItemDatabase.consumables.firstWhere((c) => c['id'] == 'med_herb', orElse: () => {
-      'id': 'med_herb',
-      'name': 'Irradiated Herb',
-      'type': 'material',
-      'tier': 1,
-      'value': 15,
-      'isStackable': true,
-      'description': 'Medicinal wild flora glowing with faint isotopes.',
-    });
-    final cData = ItemDatabase.consumables.firstWhere((c) => c['id'] == 'chem_expired', orElse: () => {
-      'id': 'chem_expired',
-      'name': 'Expired Chemicals',
-      'type': 'material',
-      'tier': 2,
-      'value': 25,
-      'isStackable': true,
-      'description': 'Pre-war industrial disinfectant and reagents.',
-    });
-
-    addItemToStash(Item.fromDatabase(sData, quantity: syringe));
-    addItemToStash(Item.fromDatabase(hData, quantity: herb));
-    addItemToStash(Item.fromDatabase(cData, quantity: chem));
   }
 
   void _consumeStashItem(String itemId, int qty) {
@@ -223,34 +96,6 @@ class BunkerManager extends ChangeNotifier {
         globalStash.removeAt(idx);
       }
     }
-  }
-
-  void startMedbayCrafting() {
-    if (!medbay.isUnlocked || medbay.isCrafting) return;
-    if (canCraftMedbay()) {
-      _consumeStashItem('med_syringe', 1);
-      _consumeStashItem('med_herb', 2);
-      _consumeStashItem('chem_expired', 1);
-    }
-    medbay.isCrafting = true;
-    medbay.minutesRemaining = GameConfig.medbayCraftingTime;
-    notifyListeners();
-  }
-
-  void completeMedbayCrafting() {
-    if (!medbay.isCrafting) return;
-    medbay.minutesRemaining = 0;
-    medbay.isCrafting = false;
-    medbay.outputReady = true;
-    notifyListeners();
-  }
-
-  void claimMedbay() {
-    final medkitData = ItemDatabase.consumables.firstWhere((c) => c['id'] == 'c_medkit');
-    addItemToStash(Item.fromDatabase(medkitData, quantity: 2));
-    medbay.isCrafting = false;
-    medbay.outputReady = false;
-    notifyListeners();
   }
 
   ScoutStarter get selectedStarter {
@@ -433,5 +278,80 @@ class BunkerManager extends ChangeNotifier {
         selectedStarterId = fallback.first.id;
       }
     }
+  }
+
+  Map<String, dynamic> toJson() => {
+    'caps': caps,
+    'expeditionCount': expeditionCount,
+    'totalKills': totalKills,
+    'ratsKilled': ratsKilled,
+    'bossesKilled': bossesKilled,
+    'selectedStarterId': selectedStarterId,
+    'lastDebrief': lastDebrief,
+    'unlockedIds': unlockedIds.toList(),
+    'medbay': medbay.toJson(),
+    'globalStash': globalStash.map((i) => i.toJson()).toList(),
+    'characterStats': characterStats.map(
+      (k, v) => MapEntry(k, v.toJson()),
+    ),
+  };
+
+  String toJsonString() => jsonEncode(toJson());
+
+  void loadFromJson(Map<String, dynamic> json) {
+    caps = json['caps'] as int? ?? caps;
+    expeditionCount = json['expeditionCount'] as int? ?? 0;
+    totalKills = json['totalKills'] as int? ?? 0;
+    ratsKilled = json['ratsKilled'] as int? ?? 0;
+    bossesKilled = json['bossesKilled'] as int? ?? 0;
+    selectedStarterId =
+        json['selectedStarterId'] as String? ?? selectedStarterId;
+    lastDebrief = json['lastDebrief'] as String?;
+
+    unlockedIds
+      ..clear()
+      ..addAll(
+        (json['unlockedIds'] as List<dynamic>? ?? const [])
+            .whereType<String>(),
+      );
+
+    final medbayJson = json['medbay'];
+    if (medbayJson is Map<String, dynamic>) {
+      medbay = VaultFacility.fromJson(medbayJson);
+    }
+
+    final stashJson = json['globalStash'];
+    if (stashJson is List<dynamic>) {
+      globalStash = stashJson
+          .whereType<Map<String, dynamic>>()
+          .map(Item.fromJson)
+          .toList();
+    }
+
+    final statsJson = json['characterStats'];
+    if (statsJson is Map<String, dynamic>) {
+      characterStats.clear();
+      for (final entry in statsJson.entries) {
+        if (entry.value is Map<String, dynamic>) {
+          characterStats[entry.key] =
+              CharacterStats.fromJson(entry.value as Map<String, dynamic>);
+        }
+      }
+    }
+    _ensureAtLeastOneAvailableScout();
+    notifyListeners();
+  }
+
+  bool loadFromJsonString(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        loadFromJson(decoded);
+        return true;
+      }
+    } catch (_) {
+      // Ignore corrupt save payloads safely
+    }
+    return false;
   }
 }

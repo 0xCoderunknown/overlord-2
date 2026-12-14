@@ -14,7 +14,7 @@
 [![Target: Chrome](https://img.shields.io/badge/Web-Google%20Chrome-4285F4?logo=googlechrome)](https://www.google.com/chrome/)
 [![Target: Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android)](https://www.android.com)
 [![Privacy](https://img.shields.io/badge/100%25%20Offline-Zero%20Trackers-brightgreen)](#-100-offline--zero-bloat)
-[![Changelog](https://img.shields.io/badge/Changelog-0.0.7-green.svg)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/Changelog-0.0.8-green.svg)](CHANGELOG.md)
 
 **Overlord 2** is a gritty 2D side-cutaway pixel-art dungeon crawler inspired by *Fallout Shelter* and *Dead Cells*.
 
@@ -22,11 +22,11 @@ You're the Overseer of Vault Bunker 42. Pick a mission contract, choose your sco
 
 ```
                   ┌──────────────┬──────────────┬──────────────┬────────┐
-  FLOOR 3 (ROOF)  │ [★ BOSS ★]   │  Corridor    │  Generator   │ [ELEV] │
+  FLOOR G+1 (TOP) │ [★ BOSS ★]   │  Corridor    │  Generator   │ [ELEV] │
                   ├──────────────┼──────────────┼──────────────┼────────┤
-  FLOOR 2 (MID)   │  Clinic      │  Office      │  Storage     │ [ELEV] │
+  FLOOR G0 (ENTRY)│ [▶ ENTRANCE] │ [OUTLINE]    │ [UNEXPLORED] │ [ELEV] │
                   ├──────────────┼──────────────┼──────────────┼────────┤
-  FLOOR 1 (GROUND)│ [▶ AIRLOCK]  │ [OUTLINE]    │ [UNEXPLORED] │ [ELEV] │
+  FLOOR G-1 (BSMT)│  Clinic      │  Office      │  Storage     │ [ELEV] │
                   └──────────────┴──────────────┴──────────────┴────────┘
 ```
 
@@ -43,10 +43,10 @@ No split minimaps or detached battle arenas. Everything happens right inside the
 ### ⚔️ Snappy 1v1 Room Duels
 * **Aggro & Impact:** Enemies step forward when they spot your scout. Every strike shakes the target, flashes on impact, and pops floating numbers straight off the fighter—amber/red damage (`-14`), cyan armor blocks (`BLOCKED`), or green medkit heals (`+50`).
 * **No Walls of Math:** No cluttered turn banners or combat spreadsheets—just crisp animations and two-way combat banter.
-* **Dramatic Knockdowns:** Defeated fighters freeze at `0 HP`, tip `90°` flat onto the steel floor, and dissolve into a searchable scrap pile.
+* **Dramatic Knockdowns:** Defeated fighters freeze at `0 HP`, collapse in a 5-part modular animation with archetype spark/dust bursts, and dissolve into a searchable scrap pile.
 
 ### 🧰 Direct Scavenging, Rations & 25% Critical Triage
-* **Direct-to-Backpack Loot:** Tap `[SCRAP PILE]` drops to scavenge. Empty piles flash `EMPTY JUNK` and fade away; lucky finds (`30%` chance) go straight into your floating **Backpack**, where you can inspect items, eat wasteland rations out of combat, or tap to auto-equip best gear.
+* **Direct-to-Backpack & Auto-Equip Loot:** Tap `[SCRAP PILE]` drops to scavenge. Empty piles flash `EMPTY JUNK` and fade away; superior weapons or armor auto-equip immediately (moving replaced gear into your floating **Backpack**), where you can also inspect items, eat wasteland rations out of combat, or tap to swap gear.
 * **Stealthboy Bypass & Events:** Use Stealthboys to slip past non-boss hostile rooms, and breach sealed Floor Safes, Med Cabinets, and Tripwire Traps.
 * **Emergency Medkits:** Trauma Medkits stay locked until your scout drops to **25% HP or lower**—pop one at the brink of death to swing a losing duel.
 
@@ -93,8 +93,8 @@ flutter test
 ### Project Layout
 * `lib/domain/` — Pure Dart models (`models.dart`, `vault_models.dart`)
 * `lib/data/` — Bestiary, gear tables, and Vault archive datasets
-* `lib/engine/` — Procedural building generator, combat math, bunker manager, and exploration controller
-* `lib/presentation/` — Bunker screens, cutaway expedition viewport, and pixel room widgets
+* `lib/engine/` — Procedural building generator, combat math, bunker manager (`bunker_manager.dart`, `bunker_medbay.dart`), and exploration controller (`exploration_controller.dart`, `exploration_combat.dart`, `exploration_inventory.dart`)
+* `lib/presentation/` — Bunker screens, cutaway expedition viewport (`BuildingLayoutMetrics`), and pixel room widgets
 * `test/` — Engine, bunker economy, and widget tests
 
 ---

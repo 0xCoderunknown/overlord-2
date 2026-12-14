@@ -1,0 +1,313 @@
+part of 'exploration_controller.dart';
+
+extension ExplorationInventoryExtension on ExplorationController {
+  // --------------------------------------------------------------------------
+  // SCRAP, ROOM EVENTS, CONSUMABLES & INVENTORY
+  // --------------------------------------------------------------------------
+  void searchScrapPile() {
+    if (!currentRoom.hasUnsearchedScrap) return;
+    final scrap = currentRoom.scrapPile!;
+    scrap.isSearched = true;
+    if (scrap.containedItem != null) {
+      _collectLootItem(scrap.containedItem!);
+    } else {
+      _setTransientEventLog(
+        BanterEngine.emptyScrapQuip(currentFloorIndex * 5 + currentRoomIndex),
+      );
+      _showTransientScrapBanner('EMPTY JUNK');
+    }
+    _resetIdleTimer();
+    _notify();
+  }
+
+  void _showTransientScrapBanner(String text) {
+    final roomEpoch = _roomEpoch;
+    scrapBannerText = text;
+    _wait(const Duration(milliseconds: 1500), roomEpoch: roomEpoch).then((ok) {
+      if (ok && scrapBannerText == text) {
+        scrapBannerText = null;
+        _notify();
+      }
+    });
+  }
+
+  void _triggerHeroShake() {
+    final roomEpoch = _roomEpoch;
+    isShakingHero = true;
+    _wait(const Duration(milliseconds: 400), roomEpoch: roomEpoch).then((ok) {
+      if (ok) {
+        isShakingHero = false;
+        _notify();
+      }
+    });
+  }
+
+  bool get canUseStealthboy =>
+      player.stealthboys > 0 &&
+      activeCombat != null &&
+      activeCombat!.status == CombatStatus.inProgress &&
+      !activeCombat!.enemy.isBoss;
+
+  void useStealthboy() {
+    if (!canUseStealthboy) return;
+    final enemyName = activeCombat!.enemy.name;
+    player.stealthboys--;
+    _combatEpoch++;
+    isAutoCombatActive = false;
+    isEnemyAggroed = false;
+    isShakingEnemy = false;
+    activeCombat = null;
+    currentRoom.isBypassed = true;
+    currentRoom.state = RoomState.cleared;
+    _revealAdjacentRooms(currentFloorIndex, currentRoomIndex);
+    lastEventLog = '"Stealthboy engaged! Slipped right past the $enemyName."';
+    _notify();
+  }
+
+  void useMedkit() {
+    if (!player.canEmergencyHeal) return;
+    player.medkits--;
+    player.heal(50);
+    heroDamagePopup = '+50';
+    lastEventLog = '"Stings like rad-burns, but I\'m still breathing."';
+    _notify();
+  }
+
+  void activatePsycho() {
+    if (player.psychoActive) return;
+    player.psychoActive = true;
+    lastEventLog = 'Injected Combat Psycho (+6 DMG).';
+    _notify();
+  }
+
+  void _triggerTripwire() {
+    currentRoom.isEventResolved = true;
+    final raw = 4 + generator.rng.nextInt(4); // 4-7 dmg
+    final dr = player.rollArmorReduction(generator.rng);
+    final dmg = (raw - dr).clamp(1, 99);
+    player.currentHp = (player.currentHp - dmg).clamp(0, player.maxHp);
+    heroDamagePopup = '-$dmg';
+    lastEventLog = '"[TRAP] Tripped a rusted wire! Shrapnel hit for $dmg DMG."';
+    _triggerHeroShake();
+
+    if (player.isDead) {
+      _playHeroDeathSequence(roomEpoch: _roomEpoch);
+    }
+  }
+
+  void resolveRoomEvent({bool useKey = false}) {
+    if (!currentRoom.hasUnresolvedEvent) return;
+    final type = currentRoom.eventType;
+    currentRoom.isEventResolved = true;
+
+    if (type == RoomEventType.extractionBeacon) {
+      player.gold += 40;
+      lastEventLog = '"Flare popped! Extraction chopper inbound—+40 Gold bounty!"';
+      _showTransientScrapBanner('EXTRACT UNLOCKED');
+      _notify();
+      return;
+    }
+
+    if (type == RoomEventType.rescueTarget) {
+      player.gold += 50;
+      lastEventLog = '"Survivor secured! They\'re clear—+50 Gold rescue bonus!"';
+      _showTransientScrapBanner('RESCUED! +50G');
+      _notify();
+      return;
+    }
+
+    if (type == RoomEventType.scavengeCache) {
+      final item = generator.rollSafeLoot(currentFloorIndex + 1);
+      final equipped = _collectLootItem(
+        item,
+        fallbackLog:
+            '"Cracked the main cache! Packed ${item.name}, +1 Medkit & +25 Gold!"',
+        fallbackBanner: '+ ${item.name.toUpperCase()}',
+      );
+      player.medkits++;
+      player.gold += 25;
+      if (equipped) {
+        _setTransientEventLog(
+          '"Cracked the cache! Equipped ${item.name}, +1 Medkit & +25 Gold!"',
+        );
+      }
+      _notify();
+      return;
+    }
+
+    if (type == RoomEventType.medCabinet) {
+      player.medkits++;
+      final mat = generator.rollCraftingMaterial();
+      player.backpack.add(mat);
+      lastEventLog = '"Found a Medkit and ${mat.name} inside the cabinet!"';
+      _showTransientScrapBanner('+1 MED / ${mat.name.toUpperCase()}');
+      _notify();
+      return;
+    }
+
+    if (type == RoomEventType.lockedSafe) {
+      if (useKey && player.keys > 0) {
+        player.keys--;
+        final item = generator.rollSafeLoot(currentFloorIndex);
+        final equipped = _collectLootItem(
+          item,
+          fallbackLog:
+              '"Key worked! Packed ${item.name} and +15 Gold into my bag."',
+          fallbackBanner: '+ ${item.name.toUpperCase()}',
+        );
+        player.gold += 15;
+        if (equipped) {
+          _setTransientEventLog(
+            '"Key worked! Equipped ${item.name} and +15 Gold."',
+          );
+        }
+      } else {
+        final success = generator.rng.nextBool();
+        if (success) {
+          final item = generator.rollSafeLoot(currentFloorIndex);
+          final equipped = _collectLootItem(
+            item,
+            fallbackLog: '"Pried it open! Packed ${item.name} and +8 Gold."',
+            fallbackBanner: '+ ${item.name.toUpperCase()}',
+          );
+          player.gold += 8;
+          if (equipped) {
+            _setTransientEventLog(
+              '"Pried it open! Equipped ${item.name} and +8 Gold."',
+            );
+          }
+        } else {
+          final dmg = 4 + generator.rng.nextInt(4);
+          player.currentHp = (player.currentHp - dmg).clamp(0, player.maxHp);
+          heroDamagePopup = '-$dmg';
+          lastEventLog = '"Safe latch snapped back! Sliced my hand for $dmg DMG."';
+          _triggerHeroShake();
+        }
+      }
+      _notify();
+    }
+  }
+
+  void equipFromBackpack(int index) {
+    if (index < 0 || index >= player.backpack.length) return;
+    final item = player.backpack.removeAt(index);
+
+    if (item.isWeapon) {
+      final old = player.equippedWeapon;
+      player.equippedWeapon = item;
+      player.backpack.add(old);
+      lastEventLog = '"Swapped to ${item.name}."';
+    } else if (item.isArmor) {
+      final old = player.equippedArmor;
+      player.equippedArmor = item;
+      player.backpack.add(old);
+      lastEventLog = '"Equipped ${item.name}."';
+    } else if (item.isConsumable) {
+      switch (item.consumableEffect) {
+        case ConsumableEffect.heal:
+          player.medkits++;
+          lastEventLog = '"Strapped Medkit to utility belt."';
+          break;
+        case ConsumableEffect.psycho:
+          player.psychoActive = true;
+          lastEventLog = '"Injected Combat Psycho (+6 DMG)!"';
+          break;
+        case ConsumableEffect.stealth:
+          player.stealthboys++;
+          lastEventLog = '"Pocketed Stealthboy Cloak."';
+          break;
+        case ConsumableEffect.key:
+          player.keys++;
+          lastEventLog = '"Pocketed Master Key."';
+          break;
+        case ConsumableEffect.food:
+          if (activeCombat?.status == CombatStatus.inProgress) {
+            player.backpack.insert(index, item);
+            lastEventLog = '"Not while something\'s swinging at me!"';
+            _notify();
+            return;
+          }
+          _consumeFood(item);
+          break;
+        default:
+          break;
+      }
+    }
+    _notify();
+  }
+
+  void _consumeFood(EquipmentItem food) {
+    final poisonRisk = food.maxStat;
+    if (poisonRisk > 0 && generator.rng.nextInt(100) < poisonRisk) {
+      final dmg = 4 + generator.rng.nextInt(4);
+      player.currentHp = (player.currentHp - dmg).clamp(1, player.maxHp);
+      player.caughtSickness = true;
+      heroDamagePopup = '-$dmg';
+      lastEventLog = '"Ugh... ${food.name} was a terrible idea. (-$dmg HP)"';
+      _triggerHeroShake();
+    } else {
+      final healAmt = food.minStat;
+      player.heal(healAmt);
+      heroDamagePopup = '+$healAmt';
+      lastEventLog = '"Downed ${food.name}. Feels good enough. (+$healAmt HP)"';
+    }
+  }
+
+  void autoEquipBest() {
+    bool changed = false;
+    for (int i = player.backpack.length - 1; i >= 0; i--) {
+      final item = player.backpack[i];
+      if (item.isWeapon && _isBetterGear(item, player.equippedWeapon)) {
+        final old = player.equippedWeapon;
+        player.equippedWeapon = item;
+        player.backpack[i] = old;
+        changed = true;
+      } else if (item.isArmor && _isBetterGear(item, player.equippedArmor)) {
+        final old = player.equippedArmor;
+        player.equippedArmor = item;
+        player.backpack[i] = old;
+        changed = true;
+      }
+    }
+    if (changed) {
+      lastEventLog = '"Equipped best gear from my pack."';
+      _notify();
+    }
+  }
+
+  bool _collectLootItem(
+    EquipmentItem item, {
+    String? fallbackLog,
+    String? fallbackBanner,
+  }) {
+    if (item.isWeapon && _isBetterGear(item, player.equippedWeapon)) {
+      player.backpack.add(player.equippedWeapon);
+      player.equippedWeapon = item;
+      _setTransientEventLog('"Found & equipped ${item.name}!"');
+      _showTransientScrapBanner('+ EQUIPPED ${item.name.toUpperCase()}');
+      return true;
+    }
+    if (item.isArmor && _isBetterGear(item, player.equippedArmor)) {
+      player.backpack.add(player.equippedArmor);
+      player.equippedArmor = item;
+      _setTransientEventLog('"Found & equipped ${item.name}!"');
+      _showTransientScrapBanner('+ EQUIPPED ${item.name.toUpperCase()}');
+      return true;
+    }
+    player.backpack.add(item);
+    _setTransientEventLog(
+      fallbackLog ?? '"Found ${item.name}! Stuffed it into my backpack."',
+    );
+    _showTransientScrapBanner(
+      fallbackBanner ?? '+ ${item.name.toUpperCase()}',
+    );
+    return false;
+  }
+
+  bool _isBetterGear(EquipmentItem candidate, EquipmentItem current) {
+    final newAvg = (candidate.minStat + candidate.maxStat) / 2.0;
+    final curAvg = (current.minStat + current.maxStat) / 2.0;
+    return newAvg > curAvg ||
+        (newAvg == curAvg && candidate.maxStat > current.maxStat);
+  }
+}

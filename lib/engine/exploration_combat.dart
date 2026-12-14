@@ -1,0 +1,306 @@
+part of 'exploration_controller.dart';
+
+extension ExplorationCombatExtension on ExplorationController {
+  // --------------------------------------------------------------------------
+  // AUTO-BATTLER ENGINE & CADENCE WITH DEATH ANIMATIONS
+  // --------------------------------------------------------------------------
+  void startAutoCombat() {
+    if (activeCombat == null ||
+        activeCombat!.status != CombatStatus.inProgress) {
+      return;
+    }
+    if (isAutoCombatActive) return;
+    isAutoCombatActive = true;
+    _runAutoCombatLoop();
+    _notify();
+  }
+
+  void pauseAutoCombat() {
+    isAutoCombatActive = false;
+    _combatEpoch++;
+    _notify();
+  }
+
+  void toggleAutoCombat() {
+    if (isAutoCombatActive) {
+      pauseAutoCombat();
+    } else {
+      startAutoCombat();
+    }
+  }
+
+  Future<void> _playBanterCallAndResponse(
+    BanterExchange exchange, {
+    required int roomEpoch,
+    required int combatEpoch,
+  }) async {
+    activeBanter = exchange;
+    isHeroReplyingToBanter = false;
+    _notify();
+
+    if (!await _wait(
+      const Duration(milliseconds: 2000),
+      roomEpoch: roomEpoch,
+      combatEpoch: combatEpoch,
+    )) {
+      return;
+    }
+    if (activeBanter != exchange) return;
+    isHeroReplyingToBanter = true;
+    _notify();
+
+    await _wait(
+      const Duration(milliseconds: 1400),
+      roomEpoch: roomEpoch,
+      combatEpoch: combatEpoch,
+    );
+  }
+
+  Future<void> _playHeroDeathSequence({required int roomEpoch}) async {
+    if (!await _wait(
+      const Duration(milliseconds: 500),
+      roomEpoch: roomEpoch,
+    )) {
+      return;
+    }
+    isHeroLyingOnGround = true;
+    _notify();
+
+    if (!await _wait(
+      const Duration(milliseconds: 1000),
+      roomEpoch: roomEpoch,
+    )) {
+      return;
+    }
+    isDefeatScreenVisible = true;
+    _notify();
+  }
+
+  Future<void> _runAutoCombatLoop() async {
+    final roomEpoch = _roomEpoch;
+    final combatEpoch = _combatEpoch;
+
+    bool combatStillValid() =>
+        !_disposed &&
+        roomEpoch == _roomEpoch &&
+        combatEpoch == _combatEpoch &&
+        activeCombat != null &&
+        activeCombat!.status == CombatStatus.inProgress;
+
+    // Wait for cross-room walk-in before enemy aggros
+    if (isScoutWalking) {
+      if (!await _wait(
+            Duration(milliseconds: walkDurationMs),
+            roomEpoch: roomEpoch,
+            combatEpoch: combatEpoch,
+          ) ||
+          !combatStillValid()) {
+        return;
+      }
+    }
+
+    isEnemyAggroed = true;
+    _notify();
+
+    // Wait for boss intro banner (1250ms) or brief room breathing space (450ms)
+    final entryDelay = activeCombat!.enemy.isBoss ? 1250 : 450;
+    if (!await _wait(
+          Duration(milliseconds: entryDelay),
+          roomEpoch: roomEpoch,
+          combatEpoch: combatEpoch,
+        ) ||
+        !combatStillValid()) {
+      return;
+    }
+
+    await _playBanterCallAndResponse(
+      BanterEngine.buildExchange(
+        enemy: activeCombat!.enemy,
+        round: 1,
+        isLowHp: player.currentHp <= (player.maxHp * 0.25).ceil(),
+        seed: currentFloorIndex * 7 + currentRoomIndex,
+      ),
+      roomEpoch: roomEpoch,
+      combatEpoch: combatEpoch,
+    );
+    if (!combatStillValid()) return;
+
+    while (isAutoCombatActive && combatStillValid()) {
+      if (_isProcessingRound) return;
+      _isProcessingRound = true;
+
+      final nextRound = activeCombat!.roundCount + 1;
+      if (nextRound >= 2) {
+        await _playBanterCallAndResponse(
+          BanterEngine.buildExchange(
+            enemy: activeCombat!.enemy,
+            round: nextRound,
+            isLowHp: player.currentHp <= (player.maxHp * 0.25).ceil(),
+            seed: currentFloorIndex * 7 + currentRoomIndex,
+          ),
+          roomEpoch: roomEpoch,
+          combatEpoch: combatEpoch,
+        );
+        if (!combatStillValid()) {
+          _isProcessingRound = false;
+          return;
+        }
+      } else {
+        // Phase 1: Player's Turn anticipation
+        if (!await _wait(
+              const Duration(milliseconds: 1000),
+              roomEpoch: roomEpoch,
+              combatEpoch: combatEpoch,
+            ) ||
+            !combatStillValid()) {
+          _isProcessingRound = false;
+          return;
+        }
+      }
+
+      final pDmg = activeCombat!.executePlayerStrike();
+
+      // Check if enemy reached 0 HP: 0.5s standing -> 1.0s lying on ground -> scrap
+      if (activeCombat!.enemy.isDead) {
+        _isProcessingRound = false;
+        isAutoCombatActive = false;
+        isShakingEnemy = true;
+        enemyDamagePopup = '-$pDmg';
+        _notify();
+
+        if (!await _wait(
+          const Duration(milliseconds: 500),
+          roomEpoch: roomEpoch,
+          combatEpoch: combatEpoch,
+        )) {
+          return;
+        }
+        isShakingEnemy = false;
+        activeBanter = null;
+        isHeroReplyingToBanter = false;
+        lastEventLog = null;
+        isEnemyLyingOnGround = true;
+        _notify();
+
+        if (!await _wait(
+          const Duration(milliseconds: 1000),
+          roomEpoch: roomEpoch,
+          combatEpoch: combatEpoch,
+        )) {
+          return;
+        }
+        isEnemyLyingOnGround = false;
+
+        await _handleCombatVictory(pDmg);
+        return;
+      }
+
+      isShakingEnemy = true;
+      enemyDamagePopup = '-$pDmg';
+      _notify();
+
+      if (!await _wait(
+        const Duration(milliseconds: 400),
+        roomEpoch: roomEpoch,
+        combatEpoch: combatEpoch,
+      )) {
+        _isProcessingRound = false;
+        return;
+      }
+      isShakingEnemy = false;
+      _notify();
+
+      // 3-second tactical gap before Enemy's turn
+      _isProcessingRound = false;
+      if (!await _wait(
+            const Duration(seconds: 3),
+            roomEpoch: roomEpoch,
+            combatEpoch: combatEpoch,
+          ) ||
+          !combatStillValid()) {
+        return;
+      }
+      _isProcessingRound = true;
+
+      // Phase 2: Enemy's Turn anticipation
+      if (!await _wait(
+            const Duration(milliseconds: 1000),
+            roomEpoch: roomEpoch,
+            combatEpoch: combatEpoch,
+          ) ||
+          !combatStillValid()) {
+        _isProcessingRound = false;
+        return;
+      }
+
+      final result = activeCombat!.executeEnemyStrike(pDmg);
+      isShakingHero = true;
+      heroDamagePopup = result.enemyDamageDealt > 0
+          ? '-${result.enemyDamageDealt}'
+          : 'BLOCKED';
+      _notify();
+
+      if (!await _wait(
+        const Duration(milliseconds: 400),
+        roomEpoch: roomEpoch,
+        combatEpoch: combatEpoch,
+      )) {
+        _isProcessingRound = false;
+        return;
+      }
+      isShakingHero = false;
+      _notify();
+
+      // Check if hero reached 0 HP: 0.5s standing -> 1.0s lying on ground -> defeat
+      if (result.status == CombatStatus.defeat) {
+        _isProcessingRound = false;
+        isAutoCombatActive = false;
+        _notify();
+        await _playHeroDeathSequence(roomEpoch: roomEpoch);
+        return;
+      }
+
+      // 3-second tactical gap before Player's next turn
+      _isProcessingRound = false;
+      if (!await _wait(
+        const Duration(seconds: 3),
+        roomEpoch: roomEpoch,
+        combatEpoch: combatEpoch,
+      )) {
+        return;
+      }
+    }
+  }
+
+  Future<void> _handleCombatVictory(int pDmg) async {
+    final targetRoom = currentRoom;
+    isAutoCombatActive = false;
+    isEnemyAggroed = false;
+    isShakingEnemy = false;
+    activeBanter = null;
+    isHeroReplyingToBanter = false;
+
+    final slain = targetRoom.enemy;
+    if (slain != null) {
+      sessionKills++;
+      if (slain.name.toLowerCase().contains('rat')) sessionRatsKilled++;
+      if (slain.isBoss) sessionBossesKilled++;
+    }
+
+    targetRoom.scrapPile = generator.generateScrapPile(currentFloorIndex);
+    targetRoom.state = RoomState.cleared;
+    _revealAdjacentRooms(currentFloorIndex, currentRoomIndex);
+    _resetIdleTimer();
+    _notify();
+  }
+
+  void executeCombatRound() {
+    if (activeCombat == null) return;
+    final result = activeCombat!.executeRound();
+    lastEventLog = result.narrative;
+    if (result.status == CombatStatus.victory) {
+      _handleCombatVictory(result.playerDamageDealt);
+    }
+    _notify();
+  }
+}
