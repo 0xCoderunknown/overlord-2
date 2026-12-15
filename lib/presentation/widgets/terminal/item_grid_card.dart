@@ -5,7 +5,7 @@ import 'terminal_container.dart';
 
 class ItemGridCard extends StatelessWidget {
   final Item item;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool isEquipped;
   final String? actionLabel;
   final Color? actionColor;
@@ -27,7 +27,7 @@ class ItemGridCard extends StatelessWidget {
     if (type == 'key') return Icons.vpn_key;
     if (type == 'armor') return Icons.security;
     if (type == 'scrap') return Icons.recycling;
-    if (type == 'material') return Icons.science;
+    if (type == 'material' || type == 'burial') return Icons.science;
     return Icons.handyman;
   }
 
@@ -53,7 +53,7 @@ class ItemGridCard extends StatelessWidget {
       statText = "DR: ${item.minStat}-${item.maxStat ?? item.minStat}";
     } else if (item.type == 'scrap') {
       statText = "VALUE: ${item.value}";
-    } else if (item.type == 'material') {
+    } else if (item.type == 'material' || item.type == 'burial') {
       statText = "BUNKER LOOT";
     }
 
@@ -102,7 +102,7 @@ class ItemGridCard extends StatelessWidget {
                       },
                     ),
                   ),
-                  if (item.isStackable && item.quantity > 0)
+                  if (item.isStackable && item.quantity > 1)
                     Positioned(
                       top: 0,
                       right: 0,
@@ -163,6 +163,7 @@ class ItemGridCard extends StatelessWidget {
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
               ),
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),

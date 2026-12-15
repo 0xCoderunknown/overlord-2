@@ -2,11 +2,14 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:overlord_2/data/game_database.dart';
 import 'package:overlord_2/domain/models.dart';
+import 'package:overlord_2/domain/vault_models.dart';
 import 'package:overlord_2/engine/banter_engine.dart';
 import 'package:overlord_2/engine/building_generator.dart';
+import 'package:overlord_2/engine/bunker_manager.dart';
 import 'package:overlord_2/engine/combat_engine.dart';
 import 'package:overlord_2/engine/exploration_controller.dart';
 import 'package:overlord_2/presentation/widgets/room/building_layout_metrics.dart';
+import 'package:overlord_2/presentation/widgets/room/sprite_rig_engine.dart';
 
 void main() {
   group('GameDatabase Tests', () {
@@ -753,6 +756,101 @@ void main() {
       controller.equipFromBackpack(beforeLen - 1);
       expect(player.backpack.length, equals(beforeLen));
       expect(player.backpack.last.id, equals(GameDatabase.burialCloth.id));
+
+      controller.dispose();
+    });
+
+    test('RigBlueprint partitions hero and enemy sprites into 6 disjoint parts', () {
+      for (final blueprint in [RigBlueprint.hero, RigBlueprint.enemy]) {
+        final seen = <RigPartId>{};
+        int totalSamples = 0;
+        for (int y = 0; y < 50; y++) {
+          for (int x = 0; x < 50; x++) {
+            final part = blueprint.classifyPixel(x / 50.0, y / 50.0);
+            seen.add(part);
+            totalSamples++;
+          }
+        }
+        expect(totalSamples, 2500);
+        expect(seen, containsAll(RigPartId.values));
+      }
+
+      // Rifle barrel & receiver belong strictly to frontArm (never torso)
+      expect(RigBlueprint.hero.classifyPixel(0.75, 0.28), RigPartId.frontArm);
+      expect(RigBlueprint.hero.classifyPixel(0.45, 0.30), RigPartId.frontArm);
+      // Legs split cleanly into backLeg and frontLeg
+      expect(RigBlueprint.hero.classifyPixel(0.20, 0.75), RigPartId.backLeg);
+      expect(RigBlueprint.hero.classifyPixel(0.50, 0.75), RigPartId.frontLeg);
+    });
+
+    test('backpack guards duplicate psycho, banks pocketed gear, and tiers food by heal', () {
+      final building = Building(
+        id: 'b_pack',
+        name: 'Pack Test',
+        floors: [
+          Floor(
+            floorIndex: 0,
+            rooms: [
+              Room(
+                floorIndex: 0,
+                roomIndex: 0,
+                type: RoomType.entrance,
+                contentType: ContentType.empty,
+                state: RoomState.active,
+              ),
+            ],
+          ),
+        ],
+      );
+      final psycho = GameDatabase.consumables.firstWhere((c) => c.id == 'c_psycho');
+      final key = GameDatabase.consumables.firstWhere((c) => c.id == 'c_key');
+      final stealth =
+          GameDatabase.consumables.firstWhere((c) => c.id == 'c_stealthboy');
+      final player = ScoutCharacter(
+        name: 'Vance',
+        backpack: [psycho, psycho, key, stealth],
+      );
+      final controller = ExplorationController(building: building, player: player);
+
+      // First psycho activates; second psycho stays in backpack
+      controller.equipFromBackpack(0);
+      expect(player.psychoActive, isTrue);
+      expect(player.backpack.length, 3);
+
+      controller.equipFromBackpack(0);
+      expect(player.backpack.length, 3);
+      expect(player.backpack.first.id, 'c_psycho');
+
+      // Pocket key and stealthboy, then extract to bunker
+      controller.equipFromBackpack(1); // key
+      controller.equipFromBackpack(1); // stealthboy
+      expect(player.pocketedKeys, 1);
+      expect(player.stealthboys, 1);
+
+      final bunker = BunkerManager();
+      bunker.completeExpedition(
+        goldEarned: 0,
+        lootedItems: player.backpack,
+        unusedMedkits: 0,
+        unusedKeys: player.keys < player.pocketedKeys
+            ? player.keys
+            : player.pocketedKeys,
+        unusedStealthboys: player.stealthboys,
+        survived: true,
+      );
+      expect(bunker.getStashItemCount('c_key'), 1);
+      expect(bunker.getStashItemCount('c_stealthboy'), 1);
+
+      // Food tier reflects healing value (minStat), not poison risk (maxStat)
+      const toxicSnack = EquipmentItem(
+        id: 'f_toxic',
+        name: 'Toxic Ration',
+        type: ItemType.consumable,
+        consumableEffect: ConsumableEffect.food,
+        minStat: 10,
+        maxStat: 50,
+      );
+      expect(Item.fromEquipmentItem(toxicSnack).tier, 1);
 
       controller.dispose();
     });

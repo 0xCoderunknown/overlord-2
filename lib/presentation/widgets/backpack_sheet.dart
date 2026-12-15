@@ -46,6 +46,35 @@ class _BackpackSheetState extends State<BackpackSheet> {
     if (mounted) setState(() {});
   }
 
+  void _refreshIfUnbound() {
+    if (widget.listenable == null && mounted) setState(() {});
+  }
+
+  static bool _isBetter(EquipmentItem candidate, EquipmentItem current) {
+    final newAvg = (candidate.minStat + candidate.maxStat) / 2.0;
+    final curAvg = (current.minStat + current.maxStat) / 2.0;
+    return newAvg > curAvg ||
+        (newAvg == curAvg && candidate.maxStat > current.maxStat);
+  }
+
+  static List<_BackpackEntry> _groupItems(List<EquipmentItem> items) {
+    final entries = <_BackpackEntry>[];
+    final stackIndexById = <String, int>{};
+    for (int i = 0; i < items.length; i++) {
+      final eq = items[i];
+      if (eq.isConsumable) {
+        final existing = stackIndexById[eq.id];
+        if (existing != null) {
+          entries[existing].count++;
+          continue;
+        }
+        stackIndexById[eq.id] = entries.length;
+      }
+      entries.add(_BackpackEntry(item: eq, firstIndex: i, count: 1));
+    }
+    return entries;
+  }
+
   @override
   Widget build(BuildContext context) {
     final player = widget.player;
@@ -55,9 +84,8 @@ class _BackpackSheetState extends State<BackpackSheet> {
     final equippedWpn = Item.fromEquipmentItem(player.equippedWeapon);
     final equippedArm = Item.fromEquipmentItem(player.equippedArmor);
 
-    final isLandscape = MediaQuery.sizeOf(context).width >= 600;
     return Container(
-      height: MediaQuery.of(context).size.height * (isLandscape ? 0.88 : 0.82),
+      height: MediaQuery.sizeOf(context).height * 0.90,
       decoration: const BoxDecoration(
         color: AppTheme.bgDark,
         border: Border(
@@ -69,21 +97,39 @@ class _BackpackSheetState extends State<BackpackSheet> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   'EQUIPMENT & BACKPACK',
                   style: AppTheme.retroText(
                     color: AppTheme.green,
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    letterSpacing: 2,
+                    letterSpacing: 1.8,
                   ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'HP: ${player.currentHp}/${player.maxHp}  |  MED: ${player.medkits}  |  KEY: ${player.keys}  |  STEALTH: ${player.stealthboys}${player.psychoActive ? '  |  PSYCHO' : ''}',
+                      style: AppTheme.retroText(
+                        color: player.currentHp <= (player.maxHp * 0.25).ceil()
+                            ? AppTheme.alertRed
+                            : PixelTheme.warningAmber,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 IconButton(
-                  icon: const Icon(Icons.close, color: AppTheme.green, size: 20),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  icon: const Icon(Icons.close, color: AppTheme.green, size: 18),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -91,13 +137,14 @@ class _BackpackSheetState extends State<BackpackSheet> {
           ),
           const Divider(color: AppTheme.green, height: 1, thickness: 2),
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 1. Equipped Loadout Showcase (Adapted from Overlord 1 DwellerEquippedCard)
-                  Container(
-                    padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Left Pane: Equipped Loadout + Auto-Equip + Status Log
+                Expanded(
+                  flex: 36,
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
                     color: AppTheme.panelDark,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,195 +156,238 @@ class _BackpackSheetState extends State<BackpackSheet> {
                               '[ EQUIPPED ]',
                               style: AppTheme.retroText(
                                 color: AppTheme.green,
-                                fontSize: 13,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
+                            if (widget.onAutoEquip != null &&
+                                items.any(
+                                  (i) =>
+                                      (i.isWeapon &&
+                                          _isBetter(i, player.equippedWeapon)) ||
+                                      (i.isArmor &&
+                                          _isBetter(i, player.equippedArmor)),
+                                ))
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: PixelTheme.neonGreen,
+                                  shape: const RoundedRectangleBorder(),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () {
+                                  widget.onAutoEquip!();
+                                  _refreshIfUnbound();
+                                },
                                 child: Text(
-                                  'HP: ${player.currentHp}/${player.maxHp}  |  MED: ${player.medkits}  |  KEY: ${player.keys}  |  STEALTH: ${player.stealthboys}${player.psychoActive ? '  |  PSYCHO' : ''}',
-                                  style: AppTheme.retroText(
-                                    color:
-                                        player.currentHp <=
-                                            (player.maxHp * 0.25).ceil()
-                                        ? AppTheme.alertRed
-                                        : PixelTheme.warningAmber,
-                                    fontSize: 10.5,
+                                  'AUTO-EQUIP',
+                                  style: PixelTheme.pixelStyle(
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: PixelTheme.roomVoid,
                                   ),
                                 ),
                               ),
-                            ),
                           ],
                         ),
+                        const SizedBox(height: 8),
+                        Expanded(child: _EquippedSlotCard(item: equippedWpn)),
+                        const SizedBox(height: 8),
+                        Expanded(child: _EquippedSlotCard(item: equippedArm)),
                         if (logText != null && logText.isNotEmpty) ...[
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
-                              vertical: 4,
+                              vertical: 5,
                             ),
                             decoration: BoxDecoration(
                               color: AppTheme.bgBlack,
                               border: Border.all(
-                                color: AppTheme.terminalGreen.withValues(alpha: 0.6),
+                                color: AppTheme.terminalGreen.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                             ),
                             child: Text(
                               logText,
                               style: AppTheme.retroText(
                                 color: AppTheme.white,
-                                fontSize: 10.5,
+                                fontSize: 10,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
-                        if (!effectiveInCombat &&
-                            widget.onAutoEquip != null &&
-                            items.any((i) => i.isWeapon || i.isArmor)) ...[
-                          const SizedBox(height: 8),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: PixelTheme.neonGreen,
-                                shape: const RoundedRectangleBorder(),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              onPressed: () {
-                                widget.onAutoEquip!();
-                                setState(() {});
-                              },
+                      ],
+                    ),
+                  ),
+                ),
+                const VerticalDivider(
+                  color: AppTheme.green,
+                  width: 1,
+                  thickness: 2,
+                ),
+                // Right Pane: Scavenged Backpack Grid
+                Expanded(
+                  flex: 64,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Flexible(
                               child: Text(
-                                'AUTO-EQUIP BEST',
-                                style: PixelTheme.pixelStyle(
-                                  fontSize: 9,
+                                '[ BACKPACK — TAP ITEM ]',
+                                style: AppTheme.retroText(
+                                  color: AppTheme.green,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.bold,
-                                  color: PixelTheme.roomVoid,
                                 ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(child: _EquippedSlotCard(item: equippedWpn)),
-                            const SizedBox(width: 12),
-                            Expanded(child: _EquippedSlotCard(item: equippedArm)),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${items.length} PACKED',
+                              style: AppTheme.retroText(
+                                color: AppTheme.green,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  const Divider(color: AppTheme.green, height: 1, thickness: 2),
+                      ),
+                      Expanded(
+                        child: items.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'NO LOOT ACQUIRED YET.',
+                                  textAlign: TextAlign.center,
+                                  style: AppTheme.retroText(
+                                    color: AppTheme.grey,
+                                    fontSize: 13,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                              )
+                            : Builder(
+                                builder: (context) {
+                                  final entries = _groupItems(items);
+                                  return GridView.builder(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      12,
+                                      2,
+                                      12,
+                                      10,
+                                    ),
+                                    gridDelegate:
+                                        const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 3,
+                                      childAspectRatio: 1.05,
+                                      crossAxisSpacing: 8,
+                                      mainAxisSpacing: 8,
+                                    ),
+                                    itemCount: entries.length,
+                          itemBuilder: (context, index) {
+                            final entry = entries[index];
+                            final eq = entry.item;
+                            final vaultItem = Item.fromEquipmentItem(
+                              eq,
+                              quantity: entry.count,
+                            );
+                            final isMaterial = eq.isConsumable &&
+                                (eq.consumableEffect ==
+                                        ConsumableEffect.material ||
+                                    eq.consumableEffect == null);
+                            final isFood = eq.isConsumable &&
+                                eq.consumableEffect == ConsumableEffect.food;
+                            final isHeal = eq.isConsumable &&
+                                eq.consumableEffect == ConsumableEffect.heal;
+                            final isPsycho = eq.isConsumable &&
+                                eq.consumableEffect == ConsumableEffect.psycho;
+                            final isBeltGear = eq.isConsumable &&
+                                (eq.consumableEffect ==
+                                        ConsumableEffect.stealth ||
+                                    eq.consumableEffect ==
+                                        ConsumableEffect.key);
 
-                  // 2. Scavenged Backpack Grid (Adapted from Overlord 1 DwellerInventorySheet)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '[ BACKPACK — TAP TO EQUIP / USE ]',
-                          style: AppTheme.retroText(
-                            color: AppTheme.green,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          '${items.length} PACKED',
-                          style: AppTheme.retroText(
-                            color: AppTheme.green,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (items.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'NO LOOT ACQUIRED YET.',
-                        textAlign: TextAlign.center,
-                        style: AppTheme.retroText(
-                          color: AppTheme.grey,
-                          fontSize: 13,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    )
-                  else
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      gridDelegate:
-                          SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount:
-                                MediaQuery.sizeOf(context).width >= 600 ? 4 : 2,
-                            childAspectRatio:
-                                MediaQuery.sizeOf(context).width >= 600
-                                    ? 1.15
-                                    : 0.85,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                          ),
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        final eq = items[index];
-                        final vaultItem = Item.fromEquipmentItem(eq);
-                        final isMaterial = eq.isConsumable &&
-                            (eq.consumableEffect == ConsumableEffect.material ||
-                                eq.consumableEffect == null);
-                        final isFood =
-                            eq.isConsumable &&
-                            eq.consumableEffect == ConsumableEffect.food;
-                        final actionLabel = isMaterial
-                            ? 'LOOT'
-                            : (isFood
-                                  ? 'EAT'
-                                  : (eq.isConsumable ? 'USE' : 'EQUIP'));
-                        final actionColor = isMaterial
-                            ? PixelTheme.warningAmber
-                            : (isFood && effectiveInCombat
+                            final String actionLabel;
+                            final Color actionColor;
+                            if (isMaterial) {
+                              actionLabel = 'PASSIVE';
+                              actionColor = PixelTheme.warningAmber;
+                            } else if (isFood) {
+                              actionLabel = 'EAT';
+                              actionColor = effectiveInCombat
                                   ? AppTheme.grey
-                                  : PixelTheme.neonGreen);
-                        return ItemGridCard(
-                          item: vaultItem,
-                          actionLabel: actionLabel,
-                          actionColor: actionColor,
-                          onTap: () {
-                            widget.onUseOrEquip(index);
-                            setState(() {});
+                                  : PixelTheme.neonGreen;
+                            } else if (isHeal) {
+                              actionLabel =
+                                  player.canEmergencyHeal ? 'HEAL' : 'BELT';
+                              actionColor = player.canEmergencyHeal
+                                  ? PixelTheme.neonGreen
+                                  : PixelTheme.elevatorCyan;
+                            } else if (isPsycho) {
+                              actionLabel =
+                                  player.psychoActive ? 'ACTIVE' : 'INJECT';
+                              actionColor = player.psychoActive
+                                  ? AppTheme.grey
+                                  : PixelTheme.neonGreen;
+                            } else if (isBeltGear) {
+                              actionLabel = 'POCKET';
+                              actionColor = PixelTheme.elevatorCyan;
+                            } else {
+                              actionLabel = 'EQUIP';
+                              actionColor = PixelTheme.neonGreen;
+                            }
+
+                            return ItemGridCard(
+                              item: vaultItem,
+                              actionLabel: actionLabel,
+                              actionColor: actionColor,
+                              onTap: () {
+                                widget.onUseOrEquip(entry.firstIndex);
+                                _refreshIfUnbound();
+                              },
+                            );
                           },
-                        );
-                      },
-                    ),
-                ],
-              ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class _BackpackEntry {
+  final EquipmentItem item;
+  final int firstIndex;
+  int count;
+
+  _BackpackEntry({
+    required this.item,
+    required this.firstIndex,
+    required this.count,
+  });
 }
 
 class _EquippedSlotCard extends StatelessWidget {
@@ -314,47 +404,53 @@ class _EquippedSlotCard extends StatelessWidget {
     final imagePath = item.imagePath ?? 'assets/images/items/${item.id}.png';
 
     return Container(
-      height: 140,
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: AppTheme.bgBlack,
         border: Border.all(color: AppTheme.terminalGreen, width: 1),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Row(
         children: [
-          Text(
-            item.name.toUpperCase(),
-            style: AppTheme.retroText(
-              color: tierColor,
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(6.0),
-              child: Image.asset(
-                imagePath,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.none,
-                errorBuilder: (context, error, stackTrace) => Icon(
-                  item.type == 'weapon' ? Icons.handyman : Icons.security,
-                  color: tierColor.withValues(alpha: 0.8),
-                  size: 36,
-                ),
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: Image.asset(
+              imagePath,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.none,
+              errorBuilder: (context, error, stackTrace) => Icon(
+                item.type == 'weapon' ? Icons.handyman : Icons.security,
+                color: tierColor.withValues(alpha: 0.8),
+                size: 32,
               ),
             ),
           ),
-          Text(
-            statText,
-            style: AppTheme.retroText(
-              color: AppTheme.terminalGreen,
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name.toUpperCase(),
+                  style: AppTheme.retroText(
+                    color: tierColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  statText,
+                  style: AppTheme.retroText(
+                    color: AppTheme.terminalGreen,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

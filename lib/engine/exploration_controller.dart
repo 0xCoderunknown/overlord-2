@@ -142,7 +142,9 @@ class ExplorationController extends ChangeNotifier {
     if (!canMoveTo(targetFloor, targetRoom)) return false;
 
     final prevFloor = currentFloorIndex;
-    final prevWasElevator = currentRoom.isElevator;
+    final prevRoomIndex = currentRoomIndex;
+    final wasScoutOnLeft = isScoutOnLeft;
+    final prevLogicalX = _logicalXFor(prevFloor, prevRoomIndex, wasScoutOnLeft);
     currentRoom.state = RoomState.cleared;
     _roomEpoch++;
     _combatEpoch++;
@@ -165,8 +167,14 @@ class ExplorationController extends ChangeNotifier {
 
     _walkTimer?.cancel();
     if (targetFloor == prevFloor) {
-      // Logical walk duration (half speed): shorter when stepping out of/into an elevator
-      walkDurationMs = (prevWasElevator || currentRoom.isElevator) ? 1100 : 1800;
+      // Constant ~0.55 rooms/s (1800ms per full 1.0-room stride) across any distance
+      final nextLogicalX = _logicalXFor(
+        targetFloor,
+        targetRoom,
+        isScoutOnLeft,
+      );
+      final distance = (nextLogicalX - prevLogicalX).abs();
+      walkDurationMs = (distance * 1800).round().clamp(250, 2400);
       isScoutWalking = true;
       isRidingElevator = false;
       _walkTimer = Timer(Duration(milliseconds: walkDurationMs), () {
@@ -252,6 +260,16 @@ class ExplorationController extends ChangeNotifier {
 
     notifyListeners();
     return true;
+  }
+
+  double _logicalXFor(int floorIdx, int roomIdx, bool onLeft) {
+    final rooms = building.floors[floorIdx].rooms;
+    double x = 0.0;
+    for (int i = 0; i < roomIdx; i++) {
+      x += rooms[i].isElevator ? (108.0 / 368.0) : 1.0;
+    }
+    if (rooms[roomIdx].isElevator) return x + (4.0 / 368.0);
+    return x + (onLeft ? (18.0 / 368.0) : (298.0 / 368.0));
   }
 
   void _revealAdjacentRooms(int floorIdx, int roomIdx) {

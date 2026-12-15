@@ -117,9 +117,9 @@ class Item {
   }
 
   /// Converter from Overlord 2's EquipmentItem back into Vault Armory Item
-  factory Item.fromEquipmentItem(EquipmentItem eq) {
+  factory Item.fromEquipmentItem(EquipmentItem eq, {int quantity = 1}) {
     final String typeStr;
-    final String img;
+    final String? img;
     final bool stackable;
 
     if (eq.isWeapon) {
@@ -135,8 +135,8 @@ class Item {
           : 'assets/images/items/vest.png';
       stackable = false;
     } else if (eq.consumableEffect == ConsumableEffect.material) {
-      typeStr = 'material';
-      img = 'assets/images/items/medkit.png';
+      typeStr = eq.id == 'mat_burial_cloth' ? 'burial' : 'material';
+      img = null;
       stackable = true;
     } else if (eq.consumableEffect == ConsumableEffect.food) {
       typeStr = 'food';
@@ -144,15 +144,15 @@ class Item {
       stackable = true;
     } else if (eq.consumableEffect == ConsumableEffect.psycho) {
       typeStr = 'psycho';
-      img = 'assets/images/items/medkit.png';
+      img = null;
       stackable = true;
     } else if (eq.consumableEffect == ConsumableEffect.stealth) {
       typeStr = 'stealth';
-      img = 'assets/images/items/medkit.png';
+      img = null;
       stackable = true;
     } else if (eq.consumableEffect == ConsumableEffect.key) {
       typeStr = 'key';
-      img = 'assets/images/items/medkit.png';
+      img = null;
       stackable = true;
     } else {
       typeStr = 'consumable';
@@ -160,13 +160,26 @@ class Item {
       stackable = true;
     }
 
-    final int tierVal = eq.maxStat >= 20 ? 3 : (eq.maxStat >= 12 ? 2 : 1);
+    final int tierVal;
+    if (eq.isWeapon) {
+      tierVal = eq.maxStat >= 20 ? 3 : (eq.maxStat >= 12 ? 2 : 1);
+    } else if (eq.isArmor) {
+      tierVal = eq.maxStat >= 12 ? 3 : (eq.maxStat >= 7 ? 2 : 1);
+    } else if (eq.consumableEffect == ConsumableEffect.food) {
+      // Food overloads maxStat as poison risk; tier reflects healing value.
+      tierVal = eq.minStat >= 35 ? 3 : (eq.minStat >= 20 ? 2 : 1);
+    } else if (eq.id == 'mat_burial_cloth') {
+      tierVal = 3;
+    } else {
+      tierVal = eq.scrapValue >= 5 ? 3 : (eq.scrapValue >= 3 ? 2 : 1);
+    }
 
     return Item(
       id: eq.id,
       name: eq.name,
       value: max(10, eq.scrapValue * 10),
       isStackable: stackable,
+      quantity: quantity,
       type: typeStr,
       tier: tierVal,
       minStat: eq.minStat,

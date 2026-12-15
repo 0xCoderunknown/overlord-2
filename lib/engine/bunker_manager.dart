@@ -175,6 +175,8 @@ class BunkerManager extends ChangeNotifier {
     required int goldEarned,
     required List<EquipmentItem> lootedItems,
     required int unusedMedkits,
+    int unusedKeys = 0,
+    int unusedStealthboys = 0,
     required bool survived,
     bool caughtSickness = false,
     String? starterId,
@@ -223,21 +225,40 @@ class BunkerManager extends ChangeNotifier {
     }
 
     int bankedCount = 0;
+    int autoScrapCaps = 0;
     if (survived) {
       caps += goldEarned;
       for (final eq in lootedItems) {
         if (eq.isConsumable) {
           addItemToStash(Item.fromEquipmentItem(eq));
           bankedCount++;
+        } else if (eq.isWeapon || eq.isArmor) {
+          autoScrapCaps += eq.scrapValue;
         }
       }
+      caps += autoScrapCaps;
       if (unusedMedkits > 0) {
         final medkitData =
             ItemDatabase.consumables.firstWhere((c) => c['id'] == 'c_medkit');
         addItemToStash(Item.fromDatabase(medkitData, quantity: unusedMedkits));
       }
+      if (unusedStealthboys > 0) {
+        final stealthEq = GameDatabase.consumables
+            .firstWhere((c) => c.id == 'c_stealthboy');
+        addItemToStash(
+          Item.fromEquipmentItem(stealthEq, quantity: unusedStealthboys),
+        );
+        bankedCount += unusedStealthboys;
+      }
+      if (unusedKeys > 0) {
+        final keyEq =
+            GameDatabase.consumables.firstWhere((c) => c.id == 'c_key');
+        addItemToStash(Item.fromEquipmentItem(keyEq, quantity: unusedKeys));
+        bankedCount += unusedKeys;
+      }
+      final scrapNote = autoScrapCaps > 0 ? ' (+$autoScrapCaps SCRAP)' : '';
       lastDebrief =
-          'EXTRACTED +$goldEarned CAPS & $bankedCount SUPPLIES. +$kills KILLS.';
+          'EXTRACTED +$goldEarned$scrapNote CAPS & $bankedCount SUPPLIES. +$kills KILLS.';
     } else {
       lastDebrief =
           '${selectedStarter.name.toUpperCase()} FLATLINED. CLONE AUTO-REVIVED.';

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/pixel_theme.dart';
+import '../../domain/models.dart';
 import '../../engine/exploration_controller.dart';
 import 'room/building_layout_metrics.dart';
 import 'room/pixel_room_view.dart';
@@ -78,10 +79,29 @@ class BuildingViewport extends StatelessWidget {
                           final isActive =
                               room.floorIndex == controller.currentFloorIndex &&
                               room.roomIndex == controller.currentRoomIndex;
-                          final isMoveTarget = controller.canMoveTo(
-                            room.floorIndex,
-                            room.roomIndex,
-                          );
+                          final isInTransit =
+                              controller.isScoutWalking ||
+                              controller.isRidingElevator;
+                          final isMoveTarget =
+                              !isInTransit &&
+                              controller.canMoveTo(
+                                room.floorIndex,
+                                room.roomIndex,
+                              );
+                          final hidePendingReveal =
+                              isInTransit &&
+                              room.state == RoomState.outline &&
+                              ((room.floorIndex ==
+                                          controller.currentFloorIndex &&
+                                      (room.roomIndex -
+                                                  controller.currentRoomIndex)
+                                              .abs() ==
+                                          1) ||
+                                  (room.isElevator &&
+                                      (room.floorIndex -
+                                                  controller.currentFloorIndex)
+                                              .abs() ==
+                                          1));
 
                           final roomScoutOnLeft =
                               BuildingLayoutMetrics.effectiveScoutOnLeft(
@@ -121,6 +141,7 @@ class BuildingViewport extends StatelessWidget {
                             banter: isActive ? controller.activeBanter : null,
                             isHeroReplyingToBanter:
                                 isActive && controller.isHeroReplyingToBanter,
+                            hidePendingReveal: hidePendingReveal,
                             onTapRoom: () {
                               if (!controller.isScoutWalking &&
                                   !controller.isRidingElevator) {

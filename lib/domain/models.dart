@@ -209,6 +209,7 @@ class ScoutCharacter {
   int gold;
   int medkits;
   int keys;
+  int pocketedKeys;
   int stealthboys;
   bool psychoActive;
   bool caughtSickness;
@@ -223,6 +224,7 @@ class ScoutCharacter {
     this.gold = 0,
     this.medkits = 1,
     this.keys = 1,
+    this.pocketedKeys = 0,
     this.stealthboys = 0,
     this.psychoActive = false,
     this.caughtSickness = false,

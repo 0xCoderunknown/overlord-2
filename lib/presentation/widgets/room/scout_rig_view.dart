@@ -1,10 +1,11 @@
 import 'dart:math';
 import 'dart:ui' as ui;
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'sprite_rig_engine.dart';
 
-/// 5-part modular sprite rig sliced from [assetPath]
-/// (Head, Torso, Back Arm, Front Arm + Weapon, Split Legs) with idle breathing, walk stride & hit flinch.
+/// Articulated sprite rig powered by [SpriteRigCache], partitioning [assetPath]
+/// into 6 pixel-disjoint layers (`backLeg`, `frontLeg`, `backArm`, `torso`,
+/// `head`, `frontArm`) with idle breathing, walk stride, hit flinch & collapse.
 class ScoutRigView extends StatefulWidget {
   final String assetPath;
   final double width;
@@ -36,7 +37,7 @@ class _ScoutRigViewState extends State<ScoutRigView>
   late final AnimationController _idleController;
   late final AnimationController _walkController;
   late final AnimationController _deathController;
-  ui.Image? _heroImage;
+  PartitionedRig? _rig;
 
   @override
   void initState() {
@@ -55,12 +56,15 @@ class _ScoutRigViewState extends State<ScoutRigView>
     );
     if (widget.isWalking) _walkController.repeat();
     if (widget.isLyingOnGround) _deathController.value = 1.0;
-    _loadHeroImage();
+    _loadRig();
   }
 
   @override
   void didUpdateWidget(covariant ScoutRigView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.assetPath != oldWidget.assetPath) {
+      _loadRig();
+    }
     if (widget.isWalking && !oldWidget.isWalking) {
       _walkController.forward(from: 0.0);
       _walkController.repeat();
@@ -75,13 +79,11 @@ class _ScoutRigViewState extends State<ScoutRigView>
     }
   }
 
-  Future<void> _loadHeroImage() async {
+  Future<void> _loadRig() async {
     try {
-      final data = await rootBundle.load(widget.assetPath);
-      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-      final frame = await codec.getNextFrame();
+      final rig = await SpriteRigCache.load(widget.assetPath);
       if (mounted) {
-        setState(() => _heroImage = frame.image);
+        setState(() => _rig = rig);
       }
     } catch (_) {
       // Fallback handled in painter if asset is unavailable
@@ -116,7 +118,7 @@ class _ScoutRigViewState extends State<ScoutRigView>
               : 0.0;
           return CustomPaint(
             painter: _ScoutRigPainter(
-              image: _heroImage,
+              rig: _rig,
               breath: phase,
               stride: stride,
               deathProgress: widget.isLyingOnGround
@@ -135,7 +137,7 @@ class _ScoutRigViewState extends State<ScoutRigView>
 }
 
 class _ScoutRigPainter extends CustomPainter {
-  final ui.Image? image;
+  final PartitionedRig? rig;
   final double breath;
   final double stride;
   final double deathProgress;
@@ -145,7 +147,7 @@ class _ScoutRigPainter extends CustomPainter {
   final bool isHit;
 
   _ScoutRigPainter({
-    required this.image,
+    required this.rig,
     required this.breath,
     required this.stride,
     required this.deathProgress,
@@ -155,123 +157,124 @@ class _ScoutRigPainter extends CustomPainter {
     required this.isHit,
   });
 
+  void _drawPart(
+    Canvas canvas,
+    Size size,
+    PartitionedRig loadedRig,
+    RigPartId id,
+    Paint paint, {
+    Offset offset = Offset.zero,
+    double angle = 0.0,
+    double scaleY = 1.0,
+  }) {
+    final ui.Image? partImg = loadedRig.parts[id];
+    if (partImg == null) return;
+
+    final pivot = loadedRig.blueprint.pivotFor(id);
+    final px = pivot.dx * size.width;
+    final py = pivot.dy * size.height;
+
+    canvas.save();
+    canvas.translate(px + offset.dx, py + offset.dy);
+    if (angle != 0.0) canvas.rotate(angle);
+    if (scaleY != 1.0) canvas.scale(1.0, scaleY);
+    canvas.drawImageRect(
+      partImg,
+      Rect.fromLTWH(0, 0, partImg.width.toDouble(), partImg.height.toDouble()),
+      Rect.fromLTWH(-px, -py, size.width, size.height),
+      paint,
+    );
+    canvas.restore();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final img = image;
-    if (img == null) return;
+    final loadedRig = rig;
+    if (loadedRig == null) return;
 
-    final iw = img.width.toDouble();
-    final ih = img.height.toDouble();
     final dw = size.width;
     final dh = size.height;
-
-    final bobY = isWalking ? -stride.abs() * 3.0 : breath * 1.4;
+    final bobY = isWalking ? -stride.abs() * 2.5 : breath * 1.2;
     final armSwing = isWalking
-        ? stride * 0.28
-        : breath * 0.07 + (isHit ? -0.30 : 0.0);
-    final torsoTilt = isHit ? -0.12 : (isWalking ? 0.09 : breath * 0.02);
+        ? stride * 0.16
+        : breath * 0.05 + (isHit ? -0.25 : 0.0);
+    final torsoTilt = isHit ? -0.10 : (isWalking ? 0.06 : breath * 0.015);
     final collapseSink = deathProgress * dh * 0.28;
     final collapseTilt = -deathProgress * 1.15;
+
     final paint = Paint()..filterQuality = FilterQuality.none;
     if (tintColor != null) {
       paint.colorFilter = ColorFilter.mode(tintColor!, BlendMode.modulate);
     }
 
-    // 1. Legs (split swing when walking, buckled when collapsing, planted when idle)
-    if (isWalking) {
-      final legAngle = stride * 0.34;
-      // Back leg
-      canvas.save();
-      canvas.translate(dw * 0.36, dh * 0.60 + bobY * 0.4);
-      canvas.rotate(-legAngle);
-      canvas.drawImageRect(
-        img,
-        Rect.fromLTWH(0, ih * 0.60, iw * 0.50, ih * 0.40),
-        Rect.fromLTWH(-dw * 0.36, 0, dw * 0.50, dh * 0.40),
-        paint,
-      );
-      canvas.restore();
-
-      // Front leg
-      canvas.save();
-      canvas.translate(dw * 0.62, dh * 0.60 + bobY * 0.4);
-      canvas.rotate(legAngle);
-      canvas.drawImageRect(
-        img,
-        Rect.fromLTWH(iw * 0.50, ih * 0.60, iw * 0.50, ih * 0.40),
-        Rect.fromLTWH(-dw * 0.12, 0, dw * 0.50, dh * 0.40),
-        paint,
-      );
-      canvas.restore();
-    } else {
-      canvas.save();
-      canvas.translate(0, dh * 0.60 + deathProgress * dh * 0.18);
-      canvas.scale(1.0, 1.0 - deathProgress * 0.45);
-      canvas.drawImageRect(
-        img,
-        Rect.fromLTWH(0, ih * 0.60, iw, ih * 0.40),
-        Rect.fromLTWH(0, 0, dw, dh * 0.40),
-        paint,
-      );
-      canvas.restore();
-    }
-
-    // 2. Back Arm
-    canvas.save();
-    canvas.translate(
-      dw * 0.25 - deathProgress * 6.0,
-      dh * 0.34 + bobY + collapseSink,
-    );
-    canvas.rotate(-armSwing * 0.8 + collapseTilt * 0.7);
-    canvas.drawImageRect(
-      img,
-      Rect.fromLTWH(0, ih * 0.28, iw * 0.32, ih * 0.34),
-      Rect.fromLTWH(-dw * 0.25, -dh * 0.06, dw * 0.32, dh * 0.34),
+    // 1. Legs (disjoint backLeg & frontLeg)
+    final legAngle = isWalking ? stride * 0.30 : 0.0;
+    final legOffset = Offset(0, isWalking ? bobY * 0.35 : deathProgress * dh * 0.18);
+    final legScaleY = isWalking ? 1.0 : 1.0 - deathProgress * 0.45;
+    _drawPart(
+      canvas,
+      size,
+      loadedRig,
+      RigPartId.backLeg,
       paint,
+      offset: legOffset,
+      angle: -legAngle,
+      scaleY: legScaleY,
     );
-    canvas.restore();
+    _drawPart(
+      canvas,
+      size,
+      loadedRig,
+      RigPartId.frontLeg,
+      paint,
+      offset: legOffset,
+      angle: legAngle,
+      scaleY: legScaleY,
+    );
+
+    // 2. Back Arm / Backpack
+    _drawPart(
+      canvas,
+      size,
+      loadedRig,
+      RigPartId.backArm,
+      paint,
+      offset: Offset(-deathProgress * 6.0, bobY + collapseSink),
+      angle: -armSwing * 0.6 + collapseTilt * 0.7,
+    );
 
     // 3. Torso
-    canvas.save();
-    canvas.translate(dw * 0.50, dh * 0.46 + bobY + collapseSink);
-    canvas.rotate(torsoTilt + collapseTilt);
-    canvas.drawImageRect(
-      img,
-      Rect.fromLTWH(iw * 0.20, ih * 0.28, iw * 0.60, ih * 0.36),
-      Rect.fromLTWH(-dw * 0.30, -dh * 0.18, dw * 0.60, dh * 0.36),
+    _drawPart(
+      canvas,
+      size,
+      loadedRig,
+      RigPartId.torso,
       paint,
+      offset: Offset(0, bobY + collapseSink),
+      angle: torsoTilt + collapseTilt,
     );
-    canvas.restore();
 
     // 4. Head
-    canvas.save();
-    canvas.translate(
-      dw * 0.50 - deathProgress * 10.0,
-      dh * 0.24 + bobY * 1.15 + collapseSink * 1.35,
-    );
-    canvas.rotate(torsoTilt * 1.1 + collapseTilt * 1.1);
-    canvas.drawImageRect(
-      img,
-      Rect.fromLTWH(0, 0, iw, ih * 0.32),
-      Rect.fromLTWH(-dw * 0.50, -dh * 0.24, dw, dh * 0.32),
+    _drawPart(
+      canvas,
+      size,
+      loadedRig,
+      RigPartId.head,
       paint,
+      offset: Offset(-deathProgress * 10.0, bobY * 1.1 + collapseSink * 1.35),
+      angle: torsoTilt * 1.1 + collapseTilt * 1.1,
     );
-    canvas.restore();
 
-    // 5. Front Arm + Weapon (drops onto floor rail)
-    canvas.save();
-    canvas.translate(
-      dw * 0.60 + deathProgress * 4.0,
-      dh * 0.34 + bobY + collapseSink * 1.15,
-    );
-    canvas.rotate(armSwing + deathProgress * 0.75);
-    canvas.drawImageRect(
-      img,
-      Rect.fromLTWH(iw * 0.54, ih * 0.26, iw * 0.46, ih * 0.38),
-      Rect.fromLTWH(-dw * 0.06, -dh * 0.08, dw * 0.46, dh * 0.38),
+    // 5. Front Arm + Weapon
+    _drawPart(
+      canvas,
+      size,
+      loadedRig,
+      RigPartId.frontArm,
       paint,
+      offset: Offset(deathProgress * 4.0, bobY + collapseSink * 1.15),
+      angle: armSwing + deathProgress * 0.75,
     );
-    canvas.restore();
 
     // 6. Archetype Death Spark / Impact Particles
     if (deathProgress > 0 && deathProgress < 0.95 && deathSparkColor != null) {
@@ -283,14 +286,17 @@ class _ScoutRigPainter extends CustomPainter {
         final dist = 8.0 + deathProgress * 28.0;
         final sx = dw * 0.5 + cos(angle) * dist;
         final sy = dh * 0.55 + sin(angle) * dist * 0.7;
-        canvas.drawRect(Rect.fromCenter(center: Offset(sx, sy), width: 3, height: 3), sparkPaint);
+        canvas.drawRect(
+          Rect.fromCenter(center: Offset(sx, sy), width: 3, height: 3),
+          sparkPaint,
+        );
       }
     }
   }
 
   @override
   bool shouldRepaint(covariant _ScoutRigPainter oldDelegate) =>
-      oldDelegate.image != image ||
+      oldDelegate.rig != rig ||
       oldDelegate.breath != breath ||
       oldDelegate.stride != stride ||
       oldDelegate.deathProgress != deathProgress ||

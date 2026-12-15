@@ -28,6 +28,7 @@ class PixelRoomView extends StatelessWidget {
   final String? eventLog;
   final BanterExchange? banter;
   final bool isHeroReplyingToBanter;
+  final bool hidePendingReveal;
   final VoidCallback onTapRoom;
   final VoidCallback onHeal;
   final VoidCallback onSearchScrap;
@@ -55,6 +56,7 @@ class PixelRoomView extends StatelessWidget {
     this.eventLog,
     this.banter,
     this.isHeroReplyingToBanter = false,
+    this.hidePendingReveal = false,
     required this.onTapRoom,
     required this.onHeal,
     required this.onSearchScrap,
@@ -79,7 +81,7 @@ class PixelRoomView extends StatelessWidget {
       );
     }
 
-    if (room.state == RoomState.unrevealed) {
+    if (room.state == RoomState.unrevealed || hidePendingReveal) {
       return _buildUnrevealedRoom();
     }
     if (room.state == RoomState.outline || (isActive && isScoutWalking)) {

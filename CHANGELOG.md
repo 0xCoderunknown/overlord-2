@@ -8,7 +8,7 @@ Versioning adheres to `0.0.1`, `0.0.2`, `0.0.3`... format; dates strictly use `D
 ## [Unreleased]
 
 - **Half-Speed Movement Pacing:** Halved room-to-room walking and elevator ride speeds with a matching slower stride animation.
-- **Backpack Overhaul & Material Protection:** Stopped Bunker-only materials (`Burial Cloth`, crafting reagents) from being deleted when tapped (`LOOT` badge), fixed consumable/food/armor stat labels, and added live scout vitals (`HP`, `MED`, `KEY`, `STEALTH`, `PSYCHO`), in-sheet action feedback, combat-aware `EAT` badges, and `N PACKED` count.
+- **Backpack Overhaul & Material Protection:** Converted `BackpackSheet` to a full-width 2-pane landscape layout, stacked identical consumables, protected Bunker-only materials (`PASSIVE`) and active Psycho from accidental waste, banked unused pocketed Keys and Stealthboys on extraction, fixed food/item tier colors, and added live scout vitals (`HP`, `MED`, `KEY`, `STEALTH`, `PSYCHO`), in-sheet action feedback, clear action badges (`BELT`, `POCKET`, `INJECT`, combat-aware `EAT`), and `N PACKED` count.
 
 ---
 

@@ -215,10 +215,22 @@ extension ExplorationInventoryExtension on ExplorationController {
     } else if (item.isConsumable) {
       switch (item.consumableEffect) {
         case ConsumableEffect.heal:
-          player.medkits++;
-          lastEventLog = '"Strapped Medkit to utility belt."';
+          if (player.canEmergencyHeal) {
+            player.heal(50);
+            heroDamagePopup = '+50';
+            lastEventLog = '"Patched up with backpack Medkit (+50 HP)."';
+          } else {
+            player.medkits++;
+            lastEventLog = '"Strapped Medkit to utility belt."';
+          }
           break;
         case ConsumableEffect.psycho:
+          if (player.psychoActive) {
+            player.backpack.insert(index, item);
+            lastEventLog = '"Combat Psycho is already coursing through my veins."';
+            _notify();
+            return;
+          }
           player.psychoActive = true;
           lastEventLog = '"Injected Combat Psycho (+6 DMG)!"';
           break;
@@ -228,6 +240,7 @@ extension ExplorationInventoryExtension on ExplorationController {
           break;
         case ConsumableEffect.key:
           player.keys++;
+          player.pocketedKeys++;
           lastEventLog = '"Pocketed Master Key."';
           break;
         case ConsumableEffect.food:
@@ -244,6 +257,18 @@ extension ExplorationInventoryExtension on ExplorationController {
       }
     }
     _notify();
+  }
+
+  bool scrapFromBackpack(int index) {
+    if (index < 0 || index >= player.backpack.length) return false;
+    final item = player.backpack[index];
+    if (!item.isWeapon && !item.isArmor) return false;
+    player.backpack.removeAt(index);
+    player.gold += item.scrapValue;
+    lastEventLog =
+        '"Scrapped ${item.name} for +${item.scrapValue} Gold."';
+    _notify();
+    return true;
   }
 
   void _consumeFood(EquipmentItem food) {

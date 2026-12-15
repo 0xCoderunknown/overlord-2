@@ -98,6 +98,9 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
       goldEarned: player.gold,
       lootedItems: player.backpack,
       unusedMedkits: player.medkits,
+      unusedKeys:
+          player.keys < player.pocketedKeys ? player.keys : player.pocketedKeys,
+      unusedStealthboys: player.stealthboys,
       survived: true,
       caughtSickness: player.caughtSickness,
       kills: _controller.sessionKills,
@@ -173,6 +176,9 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.94,
+      ),
       backgroundColor: Colors.transparent,
       builder: (_) => BackpackSheet(
         player: _controller.player,
