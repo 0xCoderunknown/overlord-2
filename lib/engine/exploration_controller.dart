@@ -43,7 +43,7 @@ class ExplorationController extends ChangeNotifier {
   bool isScoutFacingRight = true;
   bool isScoutWalking = false;
   bool isRidingElevator = false;
-  int walkDurationMs = 850;
+  int walkDurationMs = 1800;
   bool isEnemyAggroed = false;
   String? scrapBannerText;
 
@@ -165,8 +165,8 @@ class ExplorationController extends ChangeNotifier {
 
     _walkTimer?.cancel();
     if (targetFloor == prevFloor) {
-      // Logical walk duration: shorter when stepping out of/into an elevator
-      walkDurationMs = (prevWasElevator || currentRoom.isElevator) ? 550 : 900;
+      // Logical walk duration (half speed): shorter when stepping out of/into an elevator
+      walkDurationMs = (prevWasElevator || currentRoom.isElevator) ? 1100 : 1800;
       isScoutWalking = true;
       isRidingElevator = false;
       _walkTimer = Timer(Duration(milliseconds: walkDurationMs), () {
@@ -178,7 +178,7 @@ class ExplorationController extends ChangeNotifier {
     } else {
       isScoutWalking = false;
       isRidingElevator = true;
-      walkDurationMs = 900;
+      walkDurationMs = 1800;
       _walkTimer = Timer(Duration(milliseconds: walkDurationMs), () {
         if (!_disposed && roomEpoch == _roomEpoch) {
           isRidingElevator = false;

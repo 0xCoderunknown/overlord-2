@@ -142,6 +142,18 @@ class Item {
       typeStr = 'food';
       img = 'assets/images/items/can_food.png';
       stackable = true;
+    } else if (eq.consumableEffect == ConsumableEffect.psycho) {
+      typeStr = 'psycho';
+      img = 'assets/images/items/medkit.png';
+      stackable = true;
+    } else if (eq.consumableEffect == ConsumableEffect.stealth) {
+      typeStr = 'stealth';
+      img = 'assets/images/items/medkit.png';
+      stackable = true;
+    } else if (eq.consumableEffect == ConsumableEffect.key) {
+      typeStr = 'key';
+      img = 'assets/images/items/medkit.png';
+      stackable = true;
     } else {
       typeStr = 'consumable';
       img = 'assets/images/items/medkit.png';

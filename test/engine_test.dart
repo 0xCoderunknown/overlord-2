@@ -746,6 +746,14 @@ void main() {
       // Starter/cache loot should either auto-equip or go to backpack; total gear count increases
       expect(player.gold, 25);
       expect(player.medkits, 2);
+
+      // Tapping Bunker-only materials (e.g. Burial Cloth) in backpack must NOT delete them
+      player.backpack.add(GameDatabase.burialCloth);
+      final beforeLen = player.backpack.length;
+      controller.equipFromBackpack(beforeLen - 1);
+      expect(player.backpack.length, equals(beforeLen));
+      expect(player.backpack.last.id, equals(GameDatabase.burialCloth.id));
+
       controller.dispose();
     });
   });

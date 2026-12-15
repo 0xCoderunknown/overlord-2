@@ -10,6 +10,9 @@ class BackpackSheet extends StatefulWidget {
   final void Function(int index) onUseOrEquip;
   final VoidCallback? onAutoEquip;
   final bool inCombat;
+  final Listenable? listenable;
+  final bool Function()? isInCombat;
+  final String? Function()? statusLog;
 
   const BackpackSheet({
     super.key,
@@ -17,6 +20,9 @@ class BackpackSheet extends StatefulWidget {
     required this.onUseOrEquip,
     this.onAutoEquip,
     this.inCombat = false,
+    this.listenable,
+    this.isInCombat,
+    this.statusLog,
   });
 
   @override
@@ -25,9 +31,27 @@ class BackpackSheet extends StatefulWidget {
 
 class _BackpackSheetState extends State<BackpackSheet> {
   @override
+  void initState() {
+    super.initState();
+    widget.listenable?.addListener(_onUpdate);
+  }
+
+  @override
+  void dispose() {
+    widget.listenable?.removeListener(_onUpdate);
+    super.dispose();
+  }
+
+  void _onUpdate() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
     final player = widget.player;
     final items = player.backpack;
+    final effectiveInCombat = widget.isInCombat?.call() ?? widget.inCombat;
+    final logText = widget.statusLog?.call();
     final equippedWpn = Item.fromEquipmentItem(player.equippedWeapon);
     final equippedArm = Item.fromEquipmentItem(player.equippedArmor);
 
@@ -89,16 +113,51 @@ class _BackpackSheetState extends State<BackpackSheet> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            Text(
-                              'KEYS: ${player.keys}  |  STEALTH: ${player.stealthboys}',
-                              style: AppTheme.retroText(
-                                color: PixelTheme.warningAmber,
-                                fontSize: 11,
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  'HP: ${player.currentHp}/${player.maxHp}  |  MED: ${player.medkits}  |  KEY: ${player.keys}  |  STEALTH: ${player.stealthboys}${player.psychoActive ? '  |  PSYCHO' : ''}',
+                                  style: AppTheme.retroText(
+                                    color:
+                                        player.currentHp <=
+                                            (player.maxHp * 0.25).ceil()
+                                        ? AppTheme.alertRed
+                                        : PixelTheme.warningAmber,
+                                    fontSize: 10.5,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
-                        if (!widget.inCombat &&
+                        if (logText != null && logText.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.bgBlack,
+                              border: Border.all(
+                                color: AppTheme.terminalGreen.withValues(alpha: 0.6),
+                              ),
+                            ),
+                            child: Text(
+                              logText,
+                              style: AppTheme.retroText(
+                                color: AppTheme.white,
+                                fontSize: 10.5,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                        if (!effectiveInCombat &&
                             widget.onAutoEquip != null &&
                             items.any((i) => i.isWeapon || i.isArmor)) ...[
                           const SizedBox(height: 8),
@@ -158,11 +217,9 @@ class _BackpackSheetState extends State<BackpackSheet> {
                           ),
                         ),
                         Text(
-                          '${items.length} / ${GameConfig.maxBackpackWeight}',
+                          '${items.length} PACKED',
                           style: AppTheme.retroText(
-                            color: items.length >= GameConfig.maxBackpackWeight
-                                ? AppTheme.alertRed
-                                : AppTheme.green,
+                            color: AppTheme.green,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -206,42 +263,30 @@ class _BackpackSheetState extends State<BackpackSheet> {
                       itemBuilder: (context, index) {
                         final eq = items[index];
                         final vaultItem = Item.fromEquipmentItem(eq);
-                        final actionLabel = eq.isConsumable
-                            ? (eq.consumableEffect == ConsumableEffect.food
+                        final isMaterial = eq.isConsumable &&
+                            (eq.consumableEffect == ConsumableEffect.material ||
+                                eq.consumableEffect == null);
+                        final isFood =
+                            eq.isConsumable &&
+                            eq.consumableEffect == ConsumableEffect.food;
+                        final actionLabel = isMaterial
+                            ? 'LOOT'
+                            : (isFood
                                   ? 'EAT'
-                                  : 'USE')
-                            : 'EQUIP';
-                        return Stack(
-                          children: [
-                            ItemGridCard(
-                              item: vaultItem,
-                              onTap: () {
-                                widget.onUseOrEquip(index);
-                                setState(() {});
-                              },
-                            ),
-                            Positioned(
-                              top: 4,
-                              right: 4,
-                              child: IgnorePointer(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 1,
-                                  ),
-                                  color: PixelTheme.neonGreen,
-                                  child: Text(
-                                    actionLabel,
-                                    style: PixelTheme.pixelStyle(
-                                      fontSize: 7.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: PixelTheme.roomVoid,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                                  : (eq.isConsumable ? 'USE' : 'EQUIP'));
+                        final actionColor = isMaterial
+                            ? PixelTheme.warningAmber
+                            : (isFood && effectiveInCombat
+                                  ? AppTheme.grey
+                                  : PixelTheme.neonGreen);
+                        return ItemGridCard(
+                          item: vaultItem,
+                          actionLabel: actionLabel,
+                          actionColor: actionColor,
+                          onTap: () {
+                            widget.onUseOrEquip(index);
+                            setState(() {});
+                          },
                         );
                       },
                     ),

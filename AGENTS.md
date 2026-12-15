@@ -15,7 +15,7 @@
 5. **Indian Date Format (`DD-MM-YYYY`):** All human-facing dates in UI, logs, `CHANGELOG.md`, and docs must use `DD-MM-YYYY` (or `DD-MM-YY`). Never `YYYY-MM-DD` or `MM/DD/YYYY`.
 6. **Git, Versioning & Changelog:**
    - Never autonomously `git commit`, `git push`, deploy, or bump versions in `pubspec.yaml`, `CHANGELOG.md`, or `README.md` unless explicitly commanded.
-   - Log player-facing gameplay/UI changes under `## [Unreleased]` in `CHANGELOG.md` (no internal refactors, line counts, or test runs).
+   - Log only significant player-facing gameplay/UI changes under `## [Unreleased]` in `CHANGELOG.md` (no internal refactors, line counts, or test runs). Merge minor fixes and tweaks into concise, high-signal bullets so critical changes stay prominent.
 7. **Creative Ownership:** Answer pure design questions cleanly first; otherwise prototype and iterate directly in the working tree while keeping offline purity, `flutter analyze`, and `flutter test` green.
 
 ---

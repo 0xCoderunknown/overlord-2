@@ -48,11 +48,13 @@ void main() {
     expect(find.textContaining('BACKPACK (0)'), findsOneWidget);
     expect(find.text('G0'), findsOneWidget);
 
-    // Open Backpack sheet and verify gear section renders
+    // Open Backpack sheet and verify gear, vitals, and packed counter render
     await tester.tap(find.textContaining('BACKPACK (0)'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('EQUIPMENT & BACKPACK'), findsOneWidget);
+    expect(find.textContaining('HP:'), findsOneWidget);
+    expect(find.text('0 PACKED'), findsOneWidget);
   });
 
   testWidgets('FacilityScreen renders Medbay beds and crafting materials', (

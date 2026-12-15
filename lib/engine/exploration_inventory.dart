@@ -190,6 +190,16 @@ extension ExplorationInventoryExtension on ExplorationController {
 
   void equipFromBackpack(int index) {
     if (index < 0 || index >= player.backpack.length) return;
+    final candidate = player.backpack[index];
+    if (candidate.isConsumable &&
+        (candidate.consumableEffect == ConsumableEffect.material ||
+            candidate.consumableEffect == null)) {
+      lastEventLog =
+          '"${candidate.name} is for the Bunker—keep it packed until extraction."';
+      _notify();
+      return;
+    }
+
     final item = player.backpack.removeAt(index);
 
     if (item.isWeapon) {

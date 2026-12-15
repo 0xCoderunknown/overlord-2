@@ -47,7 +47,7 @@ class _ScoutRigViewState extends State<ScoutRigView>
     )..repeat();
     _walkController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
+      duration: const Duration(milliseconds: 560),
     );
     _deathController = AnimationController(
       vsync: this,

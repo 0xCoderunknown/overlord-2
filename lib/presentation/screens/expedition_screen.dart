@@ -179,6 +179,10 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
         onUseOrEquip: (idx) => _controller.equipFromBackpack(idx),
         onAutoEquip: () => _controller.autoEquipBest(),
         inCombat: _controller.activeCombat?.status == CombatStatus.inProgress,
+        listenable: _controller,
+        isInCombat: () =>
+            _controller.activeCombat?.status == CombatStatus.inProgress,
+        statusLog: () => _controller.lastEventLog,
       ),
     );
   }

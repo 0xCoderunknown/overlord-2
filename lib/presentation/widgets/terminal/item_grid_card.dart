@@ -7,16 +7,24 @@ class ItemGridCard extends StatelessWidget {
   final Item item;
   final VoidCallback onTap;
   final bool isEquipped;
+  final String? actionLabel;
+  final Color? actionColor;
 
   const ItemGridCard({
     super.key,
     required this.item,
     required this.onTap,
     this.isEquipped = false,
+    this.actionLabel,
+    this.actionColor,
   });
 
   IconData _getIconForType(String? type) {
-    if (type == 'consumable' || type == 'food') return Icons.medical_services;
+    if (type == 'consumable' || type == 'food' || type == 'psycho') {
+      return Icons.medical_services;
+    }
+    if (type == 'stealth') return Icons.visibility_off;
+    if (type == 'key') return Icons.vpn_key;
     if (type == 'armor') return Icons.security;
     if (type == 'scrap') return Icons.recycling;
     if (type == 'material') return Icons.science;
@@ -27,17 +35,26 @@ class ItemGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     String statText = "";
     if (item.type == 'consumable') {
-      statText = "HEAL: 50%";
+      statText = "HEAL: +50 HP";
+    } else if (item.type == 'psycho') {
+      statText = "+6 DMG";
+    } else if (item.type == 'stealth') {
+      statText = "BYPASS";
+    } else if (item.type == 'key') {
+      statText = "UNLOCK SAFE";
     } else if (item.type == 'food') {
-      statText = "RANGE: ${item.minStat}/${item.maxStat}";
+      final risk = item.maxStat ?? 0;
+      statText = risk > 0
+          ? "+${item.minStat} HP ($risk% SICK)"
+          : "+${item.minStat} HP (SAFE)";
     } else if (item.type == 'weapon') {
       statText = "DMG: ${item.minStat}-${item.maxStat}";
     } else if (item.type == 'armor') {
-      statText = "DR: ${item.minStat}";
+      statText = "DR: ${item.minStat}-${item.maxStat ?? item.minStat}";
     } else if (item.type == 'scrap') {
       statText = "VALUE: ${item.value}";
     } else if (item.type == 'material') {
-      statText = "CRAFTING";
+      statText = "BUNKER LOOT";
     }
 
     String imagePath = item.imagePath ?? 'assets/images/items/${item.id}.png';
@@ -115,6 +132,23 @@ class ItemGridCard extends StatelessWidget {
                             color: AppTheme.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (!isEquipped && actionLabel != null)
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        color: actionColor ?? AppTheme.terminalGreen,
+                        child: Text(
+                          actionLabel!,
+                          style: AppTheme.retroText(
+                            color: AppTheme.bgBlack,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 9,
                           ),
                         ),
                       ),
