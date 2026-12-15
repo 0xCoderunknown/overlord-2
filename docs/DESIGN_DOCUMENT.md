@@ -1,7 +1,7 @@
 # OVERLORD 2 // Game Design Blueprint
 
 > **DOCUMENT ID:** `OV2-GDD-001`  
-> **DATE:** 14-12-2026  
+> **DATE:** 15-12-2026  
 > **STATUS:** ACTIVE DEVELOPMENT (LANDSCAPE ANDROID & CHROME WEB)
 
 ---
@@ -30,7 +30,7 @@
 1. **Quest Board & Scout Selection**:
    - `OverseerScreen` (2-column landscape Command Deck) opens `MissionScreen` (**Quest Board**) to pick a location (`Abandoned Clinic`, `Industrial Depot`, `Haunted Home`, `Black-Site Bunker`), then pick an available scout and drop into `G0`'s Entrance.
    - **Building Scale:** `2–5` random floors × `4` rooms per floor (`8–20` rooms, mixing `0–2` subterranean `G-1`/`G-2` floors with above-ground levels) decoupled from contract difficulty.
-   - **Default-Gear Deployment:** Scouts deploy with their default weapon & armor; extra weapons, Medkits, and tools (`Master Key`, `Crowbar`, `Stealthboy`) are scavenged during the mission.
+   - **Default-Gear Deployment:** Scouts deploy with their default weapon & armor; extra weapons, Medkits, and tools (`Master Key`, `Stealthboy`) are scavenged during the mission.
 2. **Room Encounters, Objectives & Scarce Survival**:
    - **Primary Objective & Push-Your-Luck Extraction:** Each mission spawns 1 of 4 random objectives (*Apex Boss*, *Extraction Beacon*, *Survivor Rescue*, or *Supply Cache*). Completing it lets you extract safely—or push deeper for extra kills and salvage, risking flatlining (`0%` loot banked).
    - **Hostiles & Drops:** 1v1 auto-battler with `1.0s` pre-strike cadence, sequential two-way banter (`BanterEngine`), 5-part modular collapse, and searchable scrap piles (superior weapons/armor auto-equip; empty junk shows a quip). Dialogue lines auto-clear after `4s`, and `60s` of idle time triggers 4th-wall banter.
@@ -38,7 +38,7 @@
    - **Scarce Medkits & Rations:** Eating sketchy wasteland rations (*Rad-Radish*, *Dirty Water*, *Spoiled Canned Meat*) can trigger food poisoning (`caughtSickness`).
    - **Events & Lore:** Empty rooms seed indoor lore plus interactive Floor Safes, Medical Cabinets, and Tripwire Traps (`EventModal`).
 3. **5-Part Modular Rig (*Dead Cells*-Inspired Movement)**:
-   - Replace instant room-to-room teleporting with smooth floor-slab walk transitions and a **5-part modular rig** (`2 legs`, `1 body`, `1 head`, `1 weapon arm`) animated via `Transform.rotate` and `Transform.translate`.
+   - Smooth floor-slab walk transitions and a **5-part modular rig** (`2 legs`, `1 body`, `1 head`, `1 weapon arm`) animated via `Transform.rotate` and `Transform.translate`.
 4. **3-Bed Medbay, Scrap Cooking & Permadeath**:
    - **Post-Run Recovery:** Flatlining benches a scout as `INJURED` (`2` runs); ration sickness benches them as `SICK` (`1` run), occupying 1 of **3 Medbay beds** (`maxMedbayBeds = 3`). Completing a run with another scout ticks down recovery by `1`.
    - **Instant Triage vs. Mystery Cooking:** Spend `1` Medkit for a guaranteed cure, OR cook `1` scavenged material (*Used Syringe*, *Irradiated Herb*, *Expired Chemicals*) for a roulette outcome: **Heal (`60%`)**, **Poison `+2R` (`25%`)**, or **Fatal Overdose (`15%`)**.
@@ -67,12 +67,12 @@ Each sub-step is scoped for 1–2 sessions with unit/widget test verification be
 
 ### Stage 1: Local Save & Persistence
 - [x] **1.1 State Serialization:** `toJson()` / `fromJson()` for `BunkerManager` & `CharacterStats` (Caps, Stash, `CharacterStats`, Medbay beds, Challenges, Unlocks) + deterministic unit tests.
-- [ ] **1.2 Offline Storage Adapter:** Local persistence (file/localStorage, zero network) with auto-save on expedition end, Medbay actions, and unlocks + round-trip tests.
-- [ ] **1.3 Save Reset & Corruption Guard:** Safe fallback to starter bunker on bad data + "Wipe Vault Save" option.
+- [x] **1.2 Offline Storage Adapter:** Local persistence (`shared_preferences`, zero network) with auto-save on Bunker mutations and load on startup + round-trip tests.
+- [ ] **1.3 Save Reset UI:** Add a "Wipe Vault Save" option in the Bunker (safe fallback to starter bunker on corrupt JSON is already active).
 
 ### Stage 2: Close the Economy Loop (Store & Extraction)
 - [ ] **2.1 Vault Store (`StoreScreen`):** Buy scarce Medkits, clean rations (*Purified Water*, *Canned Dog Food*), `Burial Cloth`, and re-clone buried scouts using extracted Coins + `BunkerManager` tests.
-- [ ] **2.2 Extract Auto-Scrap:** Convert spare unequipped backpack gear into bonus Coins on extraction + tests.
+- [x] **2.2 Extract Auto-Scrap:** Convert spare unequipped backpack gear into bonus Coins on extraction + tests.
 - [ ] **2.3 Pre-Launch Triage Warning:** Warn before launching with `0` Medkits or low/injured state.
 
 ### Stage 3: Location Identity & Room Depth
@@ -85,10 +85,8 @@ Each sub-step is scoped for 1–2 sessions with unit/widget test verification be
 - [ ] **4.2 Scout Sprites:** Distinct in-room sprites for `Vance`, `Shina`, `Drifter`, `Sentry Bot`, `Alley Cat`, and `Vault Intern`.
 - [ ] **4.3 Boss Signature Moves:** Telegraphed heavy charge or 50% HP phase shift on Apex Bosses.
 
-### Stage 5: Scout Traits & Codex
+### Stage 5: Scout Traits
 - [ ] **5.1 Scout Passive Traits:** Mechanical quirks per scout (e.g. *Sentry Bot* poison immunity, *Alley Cat* beast bonus, *Shina* dodge/crit) + `CombatEngine` tests.
-- [ ] **5.2 Field Upgrade Kits:** Rare T3 safe drops boosting equipped weapon/armor stats mid-run.
-- [ ] **5.3 Vault Codex:** Bestiary & item discovery logbook tracking encountered enemies and bosses.
 
 ### Stage 6: Audio, Haptics & `1.0` Release Polish
 - [ ] **6.1 Offline Retro SFX & Haptics:** Local 8-bit hit, block, elevator clank, safe-unlock, and flatline audio + mute toggle.

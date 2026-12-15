@@ -3,6 +3,7 @@ import '../../core/app_theme.dart';
 import '../../core/pixel_theme.dart';
 import '../../domain/models.dart';
 import '../../domain/vault_models.dart';
+import 'backpack_equipped_card.dart';
 import 'terminal/item_grid_card.dart';
 
 class BackpackSheet extends StatefulWidget {
@@ -196,9 +197,9 @@ class _BackpackSheetState extends State<BackpackSheet> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Expanded(child: _EquippedSlotCard(item: equippedWpn)),
+                        Expanded(child: BackpackEquippedCard(item: equippedWpn)),
                         const SizedBox(height: 8),
-                        Expanded(child: _EquippedSlotCard(item: equippedArm)),
+                        Expanded(child: BackpackEquippedCard(item: equippedArm)),
                         if (logText != null && logText.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Container(
@@ -388,73 +389,4 @@ class _BackpackEntry {
     required this.firstIndex,
     required this.count,
   });
-}
-
-class _EquippedSlotCard extends StatelessWidget {
-  final Item item;
-
-  const _EquippedSlotCard({required this.item});
-
-  @override
-  Widget build(BuildContext context) {
-    final tierColor = AppTheme.tierColor(item.tier);
-    final statText = item.type == 'weapon'
-        ? 'DMG: ${item.minStat}-${item.maxStat}'
-        : 'DR: ${item.minStat}-${item.maxStat}';
-    final imagePath = item.imagePath ?? 'assets/images/items/${item.id}.png';
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppTheme.bgBlack,
-        border: Border.all(color: AppTheme.terminalGreen, width: 1),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: Image.asset(
-              imagePath,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.none,
-              errorBuilder: (context, error, stackTrace) => Icon(
-                item.type == 'weapon' ? Icons.handyman : Icons.security,
-                color: tierColor.withValues(alpha: 0.8),
-                size: 32,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.name.toUpperCase(),
-                  style: AppTheme.retroText(
-                    color: tierColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  statText,
-                  style: AppTheme.retroText(
-                    color: AppTheme.terminalGreen,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

@@ -3,6 +3,7 @@ import '../../core/pixel_theme.dart';
 import '../../data/banter_database.dart';
 import '../../data/game_database.dart';
 import '../../engine/bunker_manager.dart';
+import '../../engine/bunker_storage.dart';
 import 'characters_screen.dart';
 import 'challenges_screen.dart';
 import 'facility_screen.dart';
@@ -25,7 +26,12 @@ class _OverseerScreenState extends State<OverseerScreen> {
   @override
   void initState() {
     super.initState();
-    _bunker = widget.bunkerManager ?? BunkerManager();
+    if (widget.bunkerManager != null) {
+      _bunker = widget.bunkerManager!;
+    } else {
+      _bunker = BunkerManager(onSave: BunkerStorage.save);
+      BunkerStorage.loadInto(_bunker);
+    }
     _bunker.addListener(_onUpdate);
   }
 

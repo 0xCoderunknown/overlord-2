@@ -102,7 +102,7 @@ void main() {
         bossKills: 1,
       );
 
-      expect(bunker.caps, equals(initialCaps + 125));
+      expect(bunker.caps, equals(initialCaps + 125 + 15));
       expect(bunker.getStashItemCount('c_medkit'), equals(1));
       // Consumables/materials bank; OP run weapons do not carry over
       expect(bunker.globalStash.any((i) => i.id == 'med_syringe'), isTrue);
@@ -305,6 +305,34 @@ void main() {
       expect(restored.getStashItemCount('med_syringe'), equals(2));
       expect(restored.getStashItemCount('med_herb'), equals(3));
       expect(restored.loadFromJsonString('not-valid-json'), isFalse);
+    });
+
+    test('onSave fires on mutations and is suppressed during loadFromJsonString', () {
+      String? savedPayload;
+      int saveCalls = 0;
+      final source = BunkerManager(
+        onSave: (json) {
+          savedPayload = json;
+          saveCalls++;
+        },
+      );
+
+      source.completeExpedition(
+        goldEarned: 75,
+        lootedItems: const [],
+        unusedMedkits: 0,
+        survived: true,
+        kills: 4,
+      );
+      expect(saveCalls, equals(1));
+      expect(savedPayload, isNotNull);
+
+      int restoredSaves = 0;
+      final target = BunkerManager(onSave: (_) => restoredSaves++);
+      expect(target.loadFromJsonString(savedPayload!), isTrue);
+      expect(restoredSaves, equals(0));
+      expect(target.caps, equals(575));
+      expect(target.totalKills, equals(4));
     });
   });
 }

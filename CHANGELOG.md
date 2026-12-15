@@ -7,6 +7,7 @@ Versioning adheres to `0.0.1`, `0.0.2`, `0.0.3`... format; dates strictly use `D
 
 ## [Unreleased]
 
+- **Local Save Persistence & Pixel Item Icons:** Wired automatic offline save persistence (`SharedPreferences`) for Caps, Stash, Medbay, Challenges, and Scout stats across restarts, and replaced Material fallback icons for Psycho, Stealthboy, Master Key, and crafting materials with custom `16×16` pixel-art sprites.
 - **Half-Speed Movement Pacing:** Halved room-to-room walking and elevator ride speeds with a matching slower stride animation.
 - **Backpack Overhaul & Material Protection:** Converted `BackpackSheet` to a full-width 2-pane landscape layout, stacked identical consumables, protected Bunker-only materials (`PASSIVE`) and active Psycho from accidental waste, banked unused pocketed Keys and Stealthboys on extraction, fixed food/item tier colors, and added live scout vitals (`HP`, `MED`, `KEY`, `STEALTH`, `PSYCHO`), in-sheet action feedback, clear action badges (`BELT`, `POCKET`, `INJECT`, combat-aware `EAT`), and `N PACKED` count.
 

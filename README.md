@@ -73,7 +73,7 @@ No split minimaps or detached battle arenas. Everything happens right inside the
 
 * **No Network Calls:** Zero `http`, `dio`, analytics, telemetry, or ads.
 * **System Monospace Font:** Built-in `'monospace'` only—no runtime Google Fonts downloads.
-* **Zero Internet Permissions:** Safe, self-contained local play.
+* **Zero Internet Permissions:** Safe, self-contained local play with automatic offline save persistence.
 
 ---
 
@@ -93,7 +93,7 @@ flutter test
 ### Project Layout
 * `lib/domain/` — Pure Dart models (`models.dart`, `vault_models.dart`)
 * `lib/data/` — Bestiary, gear tables, and Vault archive datasets
-* `lib/engine/` — Procedural building generator, combat math, bunker manager (`bunker_manager.dart`, `bunker_medbay.dart`), and exploration controller (`exploration_controller.dart`, `exploration_combat.dart`, `exploration_inventory.dart`)
+* `lib/engine/` — Procedural building generator, combat math, bunker manager (`bunker_manager.dart`, `bunker_medbay.dart`, `bunker_storage.dart`), and exploration controller (`exploration_controller.dart`, `exploration_combat.dart`, `exploration_inventory.dart`)
 * `lib/presentation/` — Bunker screens, cutaway expedition viewport (`BuildingLayoutMetrics`), and pixel room widgets
 * `test/` — Engine, bunker economy, and widget tests
 

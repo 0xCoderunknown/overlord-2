@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/app_theme.dart';
 import '../../../domain/vault_models.dart';
+import 'pixel_item_icon.dart';
 import 'terminal_container.dart';
 
 class ItemGridCard extends StatelessWidget {
@@ -94,6 +95,13 @@ class ItemGridCard extends StatelessWidget {
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.none,
                       errorBuilder: (context, error, stackTrace) {
+                        if (PixelItemIcon.supports(item.type)) {
+                          return PixelItemIcon(
+                            type: item.type,
+                            color: itemColor,
+                            size: 36,
+                          );
+                        }
                         return Icon(
                           _getIconForType(item.type),
                           color: itemColor.withValues(alpha: 0.8),

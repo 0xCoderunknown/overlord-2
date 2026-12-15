@@ -17,6 +17,8 @@ class BunkerManager extends ChangeNotifier {
   ];
 
   final Random _rng;
+  void Function(String json)? onSave;
+  bool _isLoading = false;
   int caps = 500;
   List<Item> globalStash = [];
   VaultFacility medbay = VaultFacility(id: 'fac_medbay');
@@ -32,7 +34,7 @@ class BunkerManager extends ChangeNotifier {
   String selectedStarterId = 'starter_vance';
   final Map<String, CharacterStats> characterStats = {};
 
-  BunkerManager({Random? random}) : _rng = random ?? Random() {
+  BunkerManager({Random? random, this.onSave}) : _rng = random ?? Random() {
     _initStarterBunker();
   }
 
@@ -67,6 +69,14 @@ class BunkerManager extends ChangeNotifier {
   /// Returns persistent runs/level/kills/recovery stats for a specific scout starter.
   CharacterStats statsFor(String starterId) =>
       characterStats.putIfAbsent(starterId, () => CharacterStats());
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    if (!_isLoading) {
+      onSave?.call(toJsonString());
+    }
+  }
 
   void _notify() => notifyListeners();
 
@@ -320,47 +330,52 @@ class BunkerManager extends ChangeNotifier {
   String toJsonString() => jsonEncode(toJson());
 
   void loadFromJson(Map<String, dynamic> json) {
-    caps = json['caps'] as int? ?? caps;
-    expeditionCount = json['expeditionCount'] as int? ?? 0;
-    totalKills = json['totalKills'] as int? ?? 0;
-    ratsKilled = json['ratsKilled'] as int? ?? 0;
-    bossesKilled = json['bossesKilled'] as int? ?? 0;
-    selectedStarterId =
-        json['selectedStarterId'] as String? ?? selectedStarterId;
-    lastDebrief = json['lastDebrief'] as String?;
+    _isLoading = true;
+    try {
+      caps = json['caps'] as int? ?? caps;
+      expeditionCount = json['expeditionCount'] as int? ?? 0;
+      totalKills = json['totalKills'] as int? ?? 0;
+      ratsKilled = json['ratsKilled'] as int? ?? 0;
+      bossesKilled = json['bossesKilled'] as int? ?? 0;
+      selectedStarterId =
+          json['selectedStarterId'] as String? ?? selectedStarterId;
+      lastDebrief = json['lastDebrief'] as String?;
 
-    unlockedIds
-      ..clear()
-      ..addAll(
-        (json['unlockedIds'] as List<dynamic>? ?? const [])
-            .whereType<String>(),
-      );
+      unlockedIds
+        ..clear()
+        ..addAll(
+          (json['unlockedIds'] as List<dynamic>? ?? const [])
+              .whereType<String>(),
+        );
 
-    final medbayJson = json['medbay'];
-    if (medbayJson is Map<String, dynamic>) {
-      medbay = VaultFacility.fromJson(medbayJson);
-    }
+      final medbayJson = json['medbay'];
+      if (medbayJson is Map<String, dynamic>) {
+        medbay = VaultFacility.fromJson(medbayJson);
+      }
 
-    final stashJson = json['globalStash'];
-    if (stashJson is List<dynamic>) {
-      globalStash = stashJson
-          .whereType<Map<String, dynamic>>()
-          .map(Item.fromJson)
-          .toList();
-    }
+      final stashJson = json['globalStash'];
+      if (stashJson is List<dynamic>) {
+        globalStash = stashJson
+            .whereType<Map<String, dynamic>>()
+            .map(Item.fromJson)
+            .toList();
+      }
 
-    final statsJson = json['characterStats'];
-    if (statsJson is Map<String, dynamic>) {
-      characterStats.clear();
-      for (final entry in statsJson.entries) {
-        if (entry.value is Map<String, dynamic>) {
-          characterStats[entry.key] =
-              CharacterStats.fromJson(entry.value as Map<String, dynamic>);
+      final statsJson = json['characterStats'];
+      if (statsJson is Map<String, dynamic>) {
+        characterStats.clear();
+        for (final entry in statsJson.entries) {
+          if (entry.value is Map<String, dynamic>) {
+            characterStats[entry.key] =
+                CharacterStats.fromJson(entry.value as Map<String, dynamic>);
+          }
         }
       }
+      _ensureAtLeastOneAvailableScout();
+      notifyListeners();
+    } finally {
+      _isLoading = false;
     }
-    _ensureAtLeastOneAvailableScout();
-    notifyListeners();
   }
 
   bool loadFromJsonString(String raw) {
