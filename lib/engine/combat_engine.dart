@@ -65,7 +65,6 @@ class CombatEngine {
 
     if (enemy.isDead) {
       player.gold += enemy.bountyGold;
-      player.psychoActive = false;
     }
     return pDmg;
   }
@@ -85,7 +84,13 @@ class CombatEngine {
 
     final rawEnemyDmg = enemy.rollDamage(rng);
     final armorDR = player.rollArmorReduction(rng);
-    final netDmg = max(0, rawEnemyDmg - armorDR);
+    int netDmg = max(0, rawEnemyDmg - armorDR);
+    if (netDmg > 0) {
+      double mult = 1.0;
+      if (player.vodkaActive) mult -= 0.30;
+      if (player.vodkaAddicted) mult += 0.10;
+      netDmg = max(1, (netDmg * mult).round());
+    }
     player.currentHp = max(0, player.currentHp - netDmg);
 
     if (player.isDead) {

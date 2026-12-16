@@ -1,16 +1,11 @@
 import 'dart:math';
 import 'models.dart';
 
-enum ScavState { idle, exploring, returning, waitingForInput, dead }
-
 class GameConfig {
-  static const int minutesPerDay = 1440;
-  static const int maxBackpackWeight = 10;
-  static const int minReviveCost = 20;
   static const int medbayUnlockCost = 10000;
   static const int medbayCraftingTime = 240;
-  static const int maxStashSize = 50;
-  static const int maxOfflineMinutes = 4320;
+  static const int maxStashQuantity = 25;
+  static const int maxLoadoutSlots = 5;
 }
 
 class Item {
@@ -146,6 +141,14 @@ class Item {
       typeStr = 'psycho';
       img = null;
       stackable = true;
+    } else if (eq.consumableEffect == ConsumableEffect.vodka) {
+      typeStr = 'vodka';
+      img = null;
+      stackable = true;
+    } else if (eq.consumableEffect == ConsumableEffect.buffout) {
+      typeStr = 'buffout';
+      img = null;
+      stackable = true;
     } else if (eq.consumableEffect == ConsumableEffect.stealth) {
       typeStr = 'stealth';
       img = null;
@@ -187,64 +190,6 @@ class Item {
       description: eq.description,
       imagePath: img,
     );
-  }
-}
-
-class Scavenger {
-  final String id;
-  String name;
-  String imagePath;
-  int hp;
-  int maxHp;
-  ScavState state;
-  String? pendingPoiId;
-  List<Item> backpack;
-  Item? equippedWeapon;
-  Item? equippedArmor;
-  int minutesExplored;
-  int minutesToReturn;
-  List<String> logs;
-  List<String> loreQueue;
-  int stress;
-  String? hiddenTrait;
-
-  Scavenger({
-    required this.id,
-    required this.name,
-    this.imagePath = 'assets/images/char/jonny.webp',
-    this.hp = 100,
-    this.maxHp = 100,
-    this.state = ScavState.idle,
-    this.pendingPoiId,
-    List<Item>? backpack,
-    this.equippedWeapon,
-    this.equippedArmor,
-    this.minutesExplored = 0,
-    this.minutesToReturn = 0,
-    this.stress = 0,
-    this.hiddenTrait,
-    List<String>? logs,
-    List<String>? loreQueue,
-  })  : backpack = backpack ?? [],
-        logs = logs ?? [],
-        loreQueue = loreQueue ?? [];
-
-  int get currentWeight => backpack.where((i) => i.id != 'loot_caps').length;
-
-  bool addItemToBackpack(Item newItem) {
-    if (newItem.isStackable) {
-      int existingIndex = backpack.indexWhere((i) => i.id == newItem.id);
-      if (existingIndex != -1) {
-        backpack[existingIndex].quantity += newItem.quantity;
-        return true;
-      }
-    }
-
-    if (currentWeight < GameConfig.maxBackpackWeight || newItem.id == 'loot_caps') {
-      backpack.add(newItem);
-      return true;
-    }
-    return false;
   }
 }
 

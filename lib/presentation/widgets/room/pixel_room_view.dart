@@ -23,6 +23,7 @@ class PixelRoomView extends StatelessWidget {
   final bool isScoutWalking;
   final bool isEnemyAggroed;
   final bool isEnemyLyingOnGround;
+  final bool isAttackingEnemy;
   final bool isHeroLyingOnGround;
   final String? scrapBannerText;
   final String? eventLog;
@@ -51,6 +52,7 @@ class PixelRoomView extends StatelessWidget {
     this.isScoutWalking = false,
     this.isEnemyAggroed = false,
     this.isEnemyLyingOnGround = false,
+    this.isAttackingEnemy = false,
     this.isHeroLyingOnGround = false,
     this.scrapBannerText,
     this.eventLog,
@@ -84,7 +86,7 @@ class PixelRoomView extends StatelessWidget {
     if (room.state == RoomState.unrevealed || hidePendingReveal) {
       return _buildUnrevealedRoom();
     }
-    if (room.state == RoomState.outline || (isActive && isScoutWalking)) {
+    if (room.state == RoomState.outline) {
       return _buildOutlineRoom();
     }
     return _buildRevealedRoom();
@@ -250,24 +252,27 @@ class PixelRoomView extends StatelessWidget {
               ),
             ),
 
-            // Combatants grounded on flat floor slab (bottom: 18)
+            // Combatants or fixed-position room props grounded on flat floor slab (bottom: 18)
             Positioned(
               bottom: 18,
               left: 14,
               right: 14,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: isScoutOnLeft
-                    ? [
-                        const SizedBox(width: 52),
-                        _buildRoomInteriorContent(enemyFacesLeft: true),
-                      ]
-                    : [
-                        _buildRoomInteriorContent(enemyFacesLeft: false),
-                        const SizedBox(width: 52),
-                      ],
-              ),
+              child: (room.scrapPile != null ||
+                      (room.enemy == null && room.hasUnresolvedEvent))
+                  ? Center(child: _buildRoomInteriorContent(enemyFacesLeft: true))
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: isScoutOnLeft
+                          ? [
+                              const SizedBox(width: 52),
+                              _buildRoomInteriorContent(enemyFacesLeft: true),
+                            ]
+                          : [
+                              _buildRoomInteriorContent(enemyFacesLeft: false),
+                              const SizedBox(width: 52),
+                            ],
+                    ),
             ),
 
             // In-Room Emergency Heal / Combat Banter OR Exploration Message
@@ -329,6 +334,7 @@ class PixelRoomView extends StatelessWidget {
       enemyDamagePopup: enemyDamagePopup,
       isEnemyAggroed: isEnemyAggroed,
       isEnemyLyingOnGround: isEnemyLyingOnGround,
+      isAttackingEnemy: isAttackingEnemy,
       scrapBannerText: scrapBannerText,
       onSearchScrap: onSearchScrap,
       onTriggerEvent: onTriggerEvent,

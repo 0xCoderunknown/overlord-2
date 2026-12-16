@@ -22,7 +22,6 @@ class BunkerManager extends ChangeNotifier {
   int caps = 500;
   List<Item> globalStash = [];
   VaultFacility medbay = VaultFacility(id: 'fac_medbay');
-  List<Scavenger> roster = [];
   String? lastDebrief;
   int expeditionCount = 0;
 
@@ -33,23 +32,13 @@ class BunkerManager extends ChangeNotifier {
   final Set<String> unlockedIds = {};
   String selectedStarterId = 'starter_vance';
   final Map<String, CharacterStats> characterStats = {};
+  final Map<String, Set<MysteryShotOutcome>> discoveredMixOutcomes = {};
 
   BunkerManager({Random? random, this.onSave}) : _rng = random ?? Random() {
     _initStarterBunker();
   }
 
   void _initStarterBunker() {
-    // Starting scout
-    final jonny = Scavenger(
-      id: 'scav_vance_01',
-      name: 'Vance',
-      imagePath: 'assets/images/char/jonny.webp',
-      hp: 100,
-      maxHp: 100,
-      state: ScavState.idle,
-    );
-    roster.add(jonny);
-
     // Populate initial starter stash
     for (final raw in ItemDatabase.weapons.take(2)) {
       globalStash.add(Item.fromDatabase(raw, generateUniqueId: true));
@@ -84,10 +73,14 @@ class BunkerManager extends ChangeNotifier {
     if (item.isStackable) {
       final existingIndex = globalStash.indexWhere((i) => i.id == item.id);
       if (existingIndex != -1) {
-        globalStash[existingIndex].quantity += item.quantity;
+        globalStash[existingIndex].quantity = min(
+          GameConfig.maxStashQuantity,
+          globalStash[existingIndex].quantity + item.quantity,
+        );
         notifyListeners();
         return;
       }
+      item.quantity = min(GameConfig.maxStashQuantity, item.quantity);
     }
     globalStash.add(item);
     notifyListeners();
@@ -154,27 +147,53 @@ class BunkerManager extends ChangeNotifier {
   );
 
   /// Deploys the selected starter (or an expendable Vault Intern if all scouts are down/dead).
-  ScoutCharacter deployExpeditionScout() {
+  /// Deducts up to [GameConfig.maxLoadoutSlots] packed supplies from Vault stock on launch.
+  ScoutCharacter deployExpeditionScout({
+    int? stimpaks,
+    int psychos = 0,
+    int vodkas = 0,
+  }) {
     final availableMeds = getStashItemCount('c_medkit');
-    final deployMeds = min(3, availableMeds);
+    final availablePsycho = getStashItemCount('c_psycho');
+    final availableVodka = getStashItemCount('c_vodka');
 
-    if (deployMeds > 0) {
-      _consumeStashItem('c_medkit', deployMeds);
-    }
+    int remaining = GameConfig.maxLoadoutSlots;
+    final desiredMeds = stimpaks ?? min(3, availableMeds);
+    final deployMeds = max(0, min(desiredMeds, min(availableMeds, remaining)));
+    remaining -= deployMeds;
+
+    final deployPsychos = max(0, min(psychos, min(availablePsycho, remaining)));
+    remaining -= deployPsychos;
+
+    final deployVodkas = max(0, min(vodkas, min(availableVodka, remaining)));
+
+    if (deployMeds > 0) _consumeStashItem('c_medkit', deployMeds);
+    if (deployPsychos > 0) _consumeStashItem('c_psycho', deployPsychos);
+    if (deployVodkas > 0) _consumeStashItem('c_vodka', deployVodkas);
 
     if (!hasAnyAvailableScout) {
       return ScoutCharacter(
         name: 'Vault Intern',
         maxHp: 70,
         medkits: deployMeds,
+        psychos: deployPsychos,
+        vodkas: deployVodkas,
       );
     }
 
-    final starter = selectedStarter;
+    var starter = selectedStarter;
+    if (!isStarterUnlocked(starter) || !statsFor(starter.id).isAvailable) {
+      starter = GameDatabase.starters.firstWhere(
+        (s) => isStarterUnlocked(s) && statsFor(s.id).isAvailable,
+      );
+      selectedStarterId = starter.id;
+    }
     return ScoutCharacter(
       name: starter.name,
       maxHp: starter.maxHp,
       medkits: deployMeds,
+      psychos: deployPsychos,
+      vodkas: deployVodkas,
       starterWeapon: starter.weapon,
       starterArmor: starter.armor,
     );
@@ -185,10 +204,13 @@ class BunkerManager extends ChangeNotifier {
     required int goldEarned,
     required List<EquipmentItem> lootedItems,
     required int unusedMedkits,
+    int unusedPsychos = 0,
+    int unusedVodkas = 0,
     int unusedKeys = 0,
     int unusedStealthboys = 0,
     required bool survived,
     bool caughtSickness = false,
+    bool becameAddicted = false,
     String? starterId,
     int kills = 0,
     int ratKills = 0,
@@ -213,10 +235,13 @@ class BunkerManager extends ChangeNotifier {
       }
     }
 
-    // Apply post-run trauma or ration sickness if a Medbay bed is open
+    // Apply post-run trauma, addiction, or ration sickness if a Medbay bed is open
     final activeStats = statsFor(activeId);
     if (!survived && hasFreeMedbayBed) {
       activeStats.condition = ScoutCondition.injured;
+      activeStats.recoveryRunsLeft = 2;
+    } else if (survived && becameAddicted && hasFreeMedbayBed) {
+      activeStats.condition = ScoutCondition.addicted;
       activeStats.recoveryRunsLeft = 2;
     } else if (survived && caughtSickness && hasFreeMedbayBed) {
       activeStats.condition = ScoutCondition.sick;
@@ -240,6 +265,8 @@ class BunkerManager extends ChangeNotifier {
       caps += goldEarned;
       for (final eq in lootedItems) {
         if (eq.isConsumable) {
+          // Rations (food) are mission-only and never carried back to the Vault.
+          if (eq.consumableEffect == ConsumableEffect.food) continue;
           addItemToStash(Item.fromEquipmentItem(eq));
           bankedCount++;
         } else if (eq.isWeapon || eq.isArmor) {
@@ -251,6 +278,22 @@ class BunkerManager extends ChangeNotifier {
         final medkitData =
             ItemDatabase.consumables.firstWhere((c) => c['id'] == 'c_medkit');
         addItemToStash(Item.fromDatabase(medkitData, quantity: unusedMedkits));
+      }
+      if (unusedPsychos > 0) {
+        final psychoEq =
+            GameDatabase.consumables.firstWhere((c) => c.id == 'c_psycho');
+        addItemToStash(
+          Item.fromEquipmentItem(psychoEq, quantity: unusedPsychos),
+        );
+        bankedCount += unusedPsychos;
+      }
+      if (unusedVodkas > 0) {
+        final vodkaEq =
+            GameDatabase.consumables.firstWhere((c) => c.id == 'c_vodka');
+        addItemToStash(
+          Item.fromEquipmentItem(vodkaEq, quantity: unusedVodkas),
+        );
+        bankedCount += unusedVodkas;
       }
       if (unusedStealthboys > 0) {
         final stealthEq = GameDatabase.consumables
@@ -325,6 +368,9 @@ class BunkerManager extends ChangeNotifier {
     'characterStats': characterStats.map(
       (k, v) => MapEntry(k, v.toJson()),
     ),
+    'discoveredMixOutcomes': discoveredMixOutcomes.map(
+      (k, v) => MapEntry(k, v.map((o) => o.name).toList()),
+    ),
   };
 
   String toJsonString() => jsonEncode(toJson());
@@ -368,6 +414,22 @@ class BunkerManager extends ChangeNotifier {
           if (entry.value is Map<String, dynamic>) {
             characterStats[entry.key] =
                 CharacterStats.fromJson(entry.value as Map<String, dynamic>);
+          }
+        }
+      }
+      final mixJson = json['discoveredMixOutcomes'];
+      if (mixJson is Map<String, dynamic>) {
+        discoveredMixOutcomes.clear();
+        for (final entry in mixJson.entries) {
+          if (entry.value is List<dynamic>) {
+            final set = <MysteryShotOutcome>{};
+            for (final rawName in entry.value as List<dynamic>) {
+              final match = MysteryShotOutcome.values
+                  .where((o) => o.name == rawName)
+                  .firstOrNull;
+              if (match != null) set.add(match);
+            }
+            discoveredMixOutcomes[entry.key] = set;
           }
         }
       }

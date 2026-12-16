@@ -38,7 +38,11 @@ class ItemGridCard extends StatelessWidget {
     if (item.type == 'consumable') {
       statText = "HEAL: +50 HP";
     } else if (item.type == 'psycho') {
-      statText = "+6 DMG";
+      statText = "+30% DMG (3R)";
+    } else if (item.type == 'vodka') {
+      statText = "+30% IMMUN (3R)";
+    } else if (item.type == 'buffout') {
+      statText = "CURE ADDICT";
     } else if (item.type == 'stealth') {
       statText = "BYPASS";
     } else if (item.type == 'key') {

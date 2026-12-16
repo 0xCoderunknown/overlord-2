@@ -70,9 +70,10 @@ $$\text{Net Damage Taken} = \max(0, \text{Enemy Roll} - \text{Armor DR Roll})$$
 ## 💊 4. Field Consumables, Rations & Crafting Materials
 
 ### Tactical Consumables
-* **Wasteland Trauma Medkit:** Restores $+50\text{ HP}$ during combat when Scout HP drops to $\le 25\%$.
-* **Combat Psycho Chem:** Adrenaline booster granting $+6\text{ DMG}$ in battle.
-* **Stealthboy Cloak Unit:** Light-bending field module allowing silent bypass of non-boss hostile rooms.
+* **Stimpak:** Restores $+50\text{ HP}$ during combat when Scout HP drops to $\le 25\%$. Max Vault stock: `25`.
+* **Combat Psycho Chem:** Pulsing aura + $+30\%\text{ DMG}$ for the next **3 room transitions**; carries a random addiction risk ($-10\%\text{ DMG}$).
+* **Wasteland Vodka:** $+30\%$ immunity ($-30\%$ incoming damage + food sickness block) for the next **3 room transitions**; carries a random addiction risk ($+10\%$ incoming damage).
+* **Buffout:** Bunker recovery chem that instantly cures **Psycho** or **Vodka** addiction in the Medbay.
 * **Security Master Key:** Heavy brass key used to breach reinforced vault safes.
 
 ### Wasteland Rations (Out-of-Combat Only)

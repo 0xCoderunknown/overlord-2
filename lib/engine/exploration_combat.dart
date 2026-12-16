@@ -100,6 +100,9 @@ extension ExplorationCombatExtension on ExplorationController {
     }
 
     isEnemyAggroed = true;
+    if (activeCombat!.enemy.isBoss) {
+      isBossIntroActive = true;
+    }
     _notify();
 
     // Wait for boss intro banner (1250ms) or brief room breathing space (450ms)
@@ -110,7 +113,12 @@ extension ExplorationCombatExtension on ExplorationController {
           combatEpoch: combatEpoch,
         ) ||
         !combatStillValid()) {
+      isBossIntroActive = false;
       return;
+    }
+    if (isBossIntroActive) {
+      isBossIntroActive = false;
+      _notify();
     }
 
     await _playBanterCallAndResponse(
@@ -164,6 +172,7 @@ extension ExplorationCombatExtension on ExplorationController {
       if (activeCombat!.enemy.isDead) {
         _isProcessingRound = false;
         isAutoCombatActive = false;
+        isAttackingHero = true;
         isShakingEnemy = true;
         enemyDamagePopup = '-$pDmg';
         _notify();
@@ -175,6 +184,7 @@ extension ExplorationCombatExtension on ExplorationController {
         )) {
           return;
         }
+        isAttackingHero = false;
         isShakingEnemy = false;
         activeBanter = null;
         isHeroReplyingToBanter = false;
@@ -195,6 +205,7 @@ extension ExplorationCombatExtension on ExplorationController {
         return;
       }
 
+      isAttackingHero = true;
       isShakingEnemy = true;
       enemyDamagePopup = '-$pDmg';
       _notify();
@@ -207,6 +218,7 @@ extension ExplorationCombatExtension on ExplorationController {
         _isProcessingRound = false;
         return;
       }
+      isAttackingHero = false;
       isShakingEnemy = false;
       _notify();
 
@@ -234,6 +246,7 @@ extension ExplorationCombatExtension on ExplorationController {
       }
 
       final result = activeCombat!.executeEnemyStrike(pDmg);
+      isAttackingEnemy = true;
       isShakingHero = true;
       heroDamagePopup = result.enemyDamageDealt > 0
           ? '-${result.enemyDamageDealt}'
@@ -248,6 +261,7 @@ extension ExplorationCombatExtension on ExplorationController {
         _isProcessingRound = false;
         return;
       }
+      isAttackingEnemy = false;
       isShakingHero = false;
       _notify();
 
@@ -277,6 +291,8 @@ extension ExplorationCombatExtension on ExplorationController {
     isAutoCombatActive = false;
     isEnemyAggroed = false;
     isShakingEnemy = false;
+    isAttackingHero = false;
+    isAttackingEnemy = false;
     activeBanter = null;
     isHeroReplyingToBanter = false;
 

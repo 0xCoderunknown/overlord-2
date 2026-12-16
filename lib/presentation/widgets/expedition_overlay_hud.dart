@@ -6,17 +6,27 @@ import '../../domain/models.dart';
 class ExpeditionOverlayHud extends StatelessWidget {
   final ScoutCharacter player;
   final bool canExtract;
+  final String? objectiveLabel;
+  final bool isObjectiveComplete;
+  final String? floorLabel;
   final VoidCallback? onBack;
   final VoidCallback onTapBackpack;
   final VoidCallback onTapMedkit;
+  final VoidCallback? onTapPsycho;
+  final VoidCallback? onTapVodka;
   final VoidCallback onTapExtract;
 
   const ExpeditionOverlayHud({
     super.key,
     required this.player,
     required this.canExtract,
+    this.objectiveLabel,
+    this.isObjectiveComplete = false,
+    this.floorLabel,
     required this.onTapBackpack,
     required this.onTapMedkit,
+    this.onTapPsycho,
+    this.onTapVodka,
     required this.onTapExtract,
     this.onBack,
   });
@@ -72,7 +82,43 @@ class ExpeditionOverlayHud extends StatelessWidget {
                     ),
                     color: PixelTheme.alertRed,
                     child: Text(
-                      'PSY',
+                      'PSY:${player.psychoRoomsLeft}',
+                      style: PixelTheme.pixelStyle(
+                        fontSize: 7.5,
+                        fontWeight: FontWeight.bold,
+                        color: PixelTheme.roomVoid,
+                      ),
+                    ),
+                  ),
+                ],
+                if (player.vodkaActive) ...[
+                  const SizedBox(width: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 3,
+                      vertical: 1,
+                    ),
+                    color: PixelTheme.elevatorCyan,
+                    child: Text(
+                      'VOD:${player.vodkaRoomsLeft}',
+                      style: PixelTheme.pixelStyle(
+                        fontSize: 7.5,
+                        fontWeight: FontWeight.bold,
+                        color: PixelTheme.roomVoid,
+                      ),
+                    ),
+                  ),
+                ],
+                if (player.isAddicted) ...[
+                  const SizedBox(width: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 3,
+                      vertical: 1,
+                    ),
+                    color: PixelTheme.warningAmber,
+                    child: Text(
+                      'ADDICT',
                       style: PixelTheme.pixelStyle(
                         fontSize: 7.5,
                         fontWeight: FontWeight.bold,
@@ -104,6 +150,53 @@ class ExpeditionOverlayHud extends StatelessWidget {
           ),
         ),
 
+        // Top-right: Mission Objective + Current Floor
+        if (objectiveLabel != null || floorLabel != null)
+          Positioned(
+            top: 8,
+            right: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: PixelTheme.pixelBox(
+                background: PixelTheme.roomVoid.withValues(alpha: 0.88),
+                borderColor: isObjectiveComplete
+                    ? PixelTheme.neonGreen
+                    : PixelTheme.borderPixel,
+                borderWidth: 1.5,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (objectiveLabel != null) ...[
+                    Text(
+                      isObjectiveComplete
+                          ? 'OBJ: COMPLETE'
+                          : 'OBJ: $objectiveLabel',
+                      style: PixelTheme.pixelStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: isObjectiveComplete
+                            ? PixelTheme.neonGreen
+                            : PixelTheme.warningAmber,
+                      ),
+                    ),
+                  ],
+                  if (objectiveLabel != null && floorLabel != null)
+                    const SizedBox(width: 8),
+                  if (floorLabel != null)
+                    Text(
+                      'FL: $floorLabel',
+                      style: PixelTheme.pixelStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: PixelTheme.elevatorCyan,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+
         // Bottom-right: Backpack + conditional Med + conditional Extract
         Positioned(
           bottom: 8,
@@ -114,10 +207,34 @@ class ExpeditionOverlayHud extends StatelessWidget {
               if (canHeal) ...[
                 _OverlayPillButton(
                   icon: Icons.medical_services,
-                  label: 'MED +50 (${player.medkits})',
+                  label: 'STIM +50 (${player.medkits})',
                   color: PixelTheme.elevatorCyan,
                   borderColor: PixelTheme.elevatorCyan,
                   onTap: onTapMedkit,
+                ),
+                const SizedBox(width: 6),
+              ],
+              if (player.psychos > 0 &&
+                  !player.psychoActive &&
+                  onTapPsycho != null) ...[
+                _OverlayPillButton(
+                  icon: Icons.bolt,
+                  label: 'PSY (${player.psychos})',
+                  color: PixelTheme.alertRed,
+                  borderColor: PixelTheme.alertRed,
+                  onTap: onTapPsycho!,
+                ),
+                const SizedBox(width: 6),
+              ],
+              if (player.vodkas > 0 &&
+                  !player.vodkaActive &&
+                  onTapVodka != null) ...[
+                _OverlayPillButton(
+                  icon: Icons.local_bar,
+                  label: 'VOD (${player.vodkas})',
+                  color: PixelTheme.elevatorCyan,
+                  borderColor: PixelTheme.elevatorCyan,
+                  onTap: onTapVodka!,
                 ),
                 const SizedBox(width: 6),
               ],

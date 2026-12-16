@@ -17,8 +17,18 @@ import '../widgets/terminal/event_modal.dart';
 class ExpeditionScreen extends StatefulWidget {
   final BunkerManager? bunkerManager;
   final ExpeditionContract? contract;
+  final int? packedStimpaks;
+  final int packedPsychos;
+  final int packedVodkas;
 
-  const ExpeditionScreen({super.key, this.bunkerManager, this.contract});
+  const ExpeditionScreen({
+    super.key,
+    this.bunkerManager,
+    this.contract,
+    this.packedStimpaks,
+    this.packedPsychos = 0,
+    this.packedVodkas = 0,
+  });
 
   @override
   State<ExpeditionScreen> createState() => _ExpeditionScreenState();
@@ -76,7 +86,12 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
       unlockedIds: widget.bunkerManager?.unlockedIds ?? const {},
       isHaunted: activeContract.id == 'contract_haunted',
     );
-    final player = widget.bunkerManager?.deployExpeditionScout() ??
+    final player =
+        widget.bunkerManager?.deployExpeditionScout(
+          stimpaks: widget.packedStimpaks,
+          psychos: widget.packedPsychos,
+          vodkas: widget.packedVodkas,
+        ) ??
         ScoutCharacter(name: 'Vance');
 
     _controller = ExplorationController(
@@ -98,11 +113,14 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
       goldEarned: player.gold,
       lootedItems: player.backpack,
       unusedMedkits: player.medkits,
+      unusedPsychos: player.psychos,
+      unusedVodkas: player.vodkas,
       unusedKeys:
           player.keys < player.pocketedKeys ? player.keys : player.pocketedKeys,
       unusedStealthboys: player.stealthboys,
       survived: true,
       caughtSickness: player.caughtSickness,
+      becameAddicted: player.isAddicted,
       kills: _controller.sessionKills,
       ratKills: _controller.sessionRatsKilled,
       bossKills: _controller.sessionBossesKilled,
@@ -172,6 +190,68 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
     super.dispose();
   }
 
+  String _objectiveLabel() {
+    switch (_controller.building.objectiveType) {
+      case MissionObjectiveType.boss:
+        return 'APEX BOSS';
+      case MissionObjectiveType.extraction:
+        return 'BEACON';
+      case MissionObjectiveType.rescue:
+        return 'RESCUE';
+      case MissionObjectiveType.scavenge:
+        return 'CACHE';
+    }
+  }
+
+  void _confirmAbandon() {
+    final p = _controller.player;
+    final hasPacked = p.medkits + p.psychos + p.vodkas > 0;
+    if (!hasPacked) {
+      Navigator.of(context).pop();
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: PixelTheme.roomVoid,
+        title: Text(
+          'ABANDON MISSION?',
+          style: PixelTheme.pixelStyle(
+            color: PixelTheme.alertRed,
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Text(
+          'Packed supplies and scavenged loot will be lost if you quit before extracting.',
+          style: PixelTheme.pixelStyle(
+            color: PixelTheme.textLight,
+            fontSize: 10.5,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'STAY',
+              style: PixelTheme.pixelStyle(color: PixelTheme.neonGreen),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              Navigator.of(context).pop();
+            },
+            child: Text(
+              'ABANDON',
+              style: PixelTheme.pixelStyle(color: PixelTheme.alertRed),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _openBackpack() {
     showModalBottomSheet(
       context: context,
@@ -238,11 +318,18 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
                         child: ExpeditionOverlayHud(
                           player: player,
                           canExtract: _controller.canExtract,
+                          objectiveLabel: _objectiveLabel(),
+                          isObjectiveComplete: _controller.isObjectiveComplete,
+                          floorLabel: _controller.building.floorLabel(
+                            _controller.currentFloorIndex,
+                          ),
                           onBack: Navigator.of(context).canPop()
-                              ? () => Navigator.of(context).pop()
+                              ? _confirmAbandon
                               : null,
                           onTapBackpack: _openBackpack,
                           onTapMedkit: () => _controller.useMedkit(),
+                          onTapPsycho: () => _controller.activatePsycho(),
+                          onTapVodka: () => _controller.activateVodka(),
                           onTapExtract: _extractToBunker,
                         ),
                       ),

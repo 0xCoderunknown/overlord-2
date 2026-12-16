@@ -56,6 +56,8 @@ extension ExplorationInventoryExtension on ExplorationController {
     isAutoCombatActive = false;
     isEnemyAggroed = false;
     isShakingEnemy = false;
+    isAttackingHero = false;
+    isAttackingEnemy = false;
     activeCombat = null;
     currentRoom.isBypassed = true;
     currentRoom.state = RoomState.cleared;
@@ -75,9 +77,45 @@ extension ExplorationInventoryExtension on ExplorationController {
 
   void activatePsycho() {
     if (player.psychoActive) return;
-    player.psychoActive = true;
-    lastEventLog = 'Injected Combat Psycho (+6 DMG).';
+    if (player.psychos > 0) {
+      player.psychos--;
+    }
+    _applyPsychoDose();
     _notify();
+  }
+
+  void activateVodka() {
+    if (player.vodkaActive) return;
+    if (player.vodkas <= 0) return;
+    player.vodkas--;
+    _applyVodkaDose();
+    _notify();
+  }
+
+  void _applyPsychoDose() {
+    player.psychoRoomsLeft = 3;
+    final addictedNow =
+        !player.psychoAddicted && generator.rng.nextInt(100) < 20;
+    if (addictedNow) {
+      player.psychoAddicted = true;
+      lastEventLog =
+          '"Injected Psycho (+30% DMG, 3 rooms)—ugh, hands shaking! ADDICTED (-10% DMG)."';
+    } else {
+      lastEventLog = '"Injected Combat Psycho (+30% DMG for 3 rooms)!"';
+    }
+  }
+
+  void _applyVodkaDose() {
+    player.vodkaRoomsLeft = 3;
+    final addictedNow =
+        !player.vodkaAddicted && generator.rng.nextInt(100) < 20;
+    if (addictedNow) {
+      player.vodkaAddicted = true;
+      lastEventLog =
+          '"Downed Vodka (+30% Immunity, 3 rooms)—craving another! ADDICTED."';
+    } else {
+      lastEventLog = '"Downed Vodka (+30% Immunity for 3 rooms)!"';
+    }
   }
 
   void _triggerTripwire() {
@@ -193,6 +231,7 @@ extension ExplorationInventoryExtension on ExplorationController {
     final candidate = player.backpack[index];
     if (candidate.isConsumable &&
         (candidate.consumableEffect == ConsumableEffect.material ||
+            candidate.consumableEffect == ConsumableEffect.buffout ||
             candidate.consumableEffect == null)) {
       lastEventLog =
           '"${candidate.name} is for the Bunker—keep it packed until extraction."';
@@ -231,8 +270,16 @@ extension ExplorationInventoryExtension on ExplorationController {
             _notify();
             return;
           }
-          player.psychoActive = true;
-          lastEventLog = '"Injected Combat Psycho (+6 DMG)!"';
+          _applyPsychoDose();
+          break;
+        case ConsumableEffect.vodka:
+          if (player.vodkaActive) {
+            player.backpack.insert(index, item);
+            lastEventLog = '"Vodka buzz is already active."';
+            _notify();
+            return;
+          }
+          _applyVodkaDose();
           break;
         case ConsumableEffect.stealth:
           player.stealthboys++;
@@ -259,20 +306,8 @@ extension ExplorationInventoryExtension on ExplorationController {
     _notify();
   }
 
-  bool scrapFromBackpack(int index) {
-    if (index < 0 || index >= player.backpack.length) return false;
-    final item = player.backpack[index];
-    if (!item.isWeapon && !item.isArmor) return false;
-    player.backpack.removeAt(index);
-    player.gold += item.scrapValue;
-    lastEventLog =
-        '"Scrapped ${item.name} for +${item.scrapValue} Gold."';
-    _notify();
-    return true;
-  }
-
   void _consumeFood(EquipmentItem food) {
-    final poisonRisk = food.maxStat;
+    final poisonRisk = player.vodkaActive ? 0 : food.maxStat;
     if (poisonRisk > 0 && generator.rng.nextInt(100) < poisonRisk) {
       final dmg = 4 + generator.rng.nextInt(4);
       player.currentHp = (player.currentHp - dmg).clamp(1, player.maxHp);

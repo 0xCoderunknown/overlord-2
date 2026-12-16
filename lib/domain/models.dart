@@ -52,6 +52,8 @@ enum ItemType {
 enum ConsumableEffect {
   heal,
   psycho,
+  vodka,
+  buffout,
   stealth,
   key,
   material,
@@ -208,10 +210,15 @@ class ScoutCharacter {
   int currentHp;
   int gold;
   int medkits;
+  int psychos;
+  int vodkas;
   int keys;
   int pocketedKeys;
   int stealthboys;
-  bool psychoActive;
+  int psychoRoomsLeft;
+  int vodkaRoomsLeft;
+  bool psychoAddicted;
+  bool vodkaAddicted;
   bool caughtSickness;
 
   EquipmentItem equippedWeapon;
@@ -223,10 +230,16 @@ class ScoutCharacter {
     this.maxHp = 100,
     this.gold = 0,
     this.medkits = 1,
+    this.psychos = 0,
+    this.vodkas = 0,
     this.keys = 1,
     this.pocketedKeys = 0,
     this.stealthboys = 0,
-    this.psychoActive = false,
+    this.psychoRoomsLeft = 0,
+    this.vodkaRoomsLeft = 0,
+    bool psychoActive = false,
+    this.psychoAddicted = false,
+    this.vodkaAddicted = false,
     this.caughtSickness = false,
     EquipmentItem? starterWeapon,
     EquipmentItem? starterArmor,
@@ -252,7 +265,17 @@ class ScoutCharacter {
               maxStat: 4,
               scrapValue: 2,
               description: 'Layers of yellow pages bound by duct tape.',
-            );
+            ) {
+    if (psychoActive && psychoRoomsLeft == 0) {
+      psychoRoomsLeft = 3;
+    }
+  }
+
+  bool get psychoActive => psychoRoomsLeft > 0;
+  set psychoActive(bool active) => psychoRoomsLeft = active ? 3 : 0;
+
+  bool get vodkaActive => vodkaRoomsLeft > 0;
+  bool get isAddicted => psychoAddicted || vodkaAddicted;
 
   bool get isDead => currentHp <= 0;
 
@@ -263,7 +286,10 @@ class ScoutCharacter {
   int rollDamage(Random rng) {
     final base = equippedWeapon.minStat +
         rng.nextInt(max(1, equippedWeapon.maxStat - equippedWeapon.minStat + 1));
-    return psychoActive ? base + 6 : base;
+    double mult = 1.0;
+    if (psychoActive) mult += 0.30;
+    if (psychoAddicted) mult -= 0.10;
+    return max(1, (base * mult).round());
   }
 
   int rollArmorReduction(Random rng) {
@@ -358,6 +384,7 @@ enum ScoutCondition {
   healthy,
   injured,
   sick,
+  addicted,
   dead,
 }
 
@@ -365,6 +392,26 @@ enum MysteryShotOutcome {
   heal,
   poison,
   fatal,
+}
+
+class MysteryMixDef {
+  final String id;
+  final String name;
+  final String ingredientId;
+  final int healWeight;
+  final int poisonWeight;
+  final int fatalWeight;
+  final String baseDescription;
+
+  const MysteryMixDef({
+    required this.id,
+    required this.name,
+    required this.ingredientId,
+    required this.healWeight,
+    required this.poisonWeight,
+    required this.fatalWeight,
+    required this.baseDescription,
+  });
 }
 
 /// Per-character expedition progression & Medbay recovery state.
@@ -391,6 +438,7 @@ class CharacterStats {
   bool get occupiesMedbayBed =>
       condition == ScoutCondition.injured ||
       condition == ScoutCondition.sick ||
+      condition == ScoutCondition.addicted ||
       (condition == ScoutCondition.dead && !isBuried);
 
   void recordRun({int kills = 0}) {

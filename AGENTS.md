@@ -44,6 +44,6 @@
 ## 4. Verification & Token Efficiency
 
 - **Token & Context Efficiency:**
-  - Search with `rg`/`grep` and read only needed line ranges. Do **not** inspect `../overlord-game` unless explicitly asked or updating `docs/OVERLORD_IMPORT_MANIFEST.md`.
+  - Search with `Select-String` / `rg` and read only needed line ranges. Do **not** inspect `../overlord-game` unless explicitly asked or updating `docs/OVERLORD_IMPORT_MANIFEST.md`.
   - Run targeted tests during iteration; run the full gate once after final code edits (skip Flutter runs on pure doc edits).
 - **Mandatory Gate (after code/test edits):** Support seeded RNG for deterministic engine tests; never use `skip:` or weaken assertions. Run `flutter analyze` (0 issues) and `flutter test` (100% passing).

@@ -133,6 +133,8 @@ class BuildingViewport extends StatelessWidget {
                                 isActive && controller.isEnemyAggroed,
                             isEnemyLyingOnGround:
                                 isActive && controller.isEnemyLyingOnGround,
+                            isAttackingEnemy:
+                                isActive && controller.isAttackingEnemy,
                             isHeroLyingOnGround:
                                 isActive && controller.isHeroLyingOnGround,
                             scrapBannerText:
@@ -206,6 +208,7 @@ class BuildingViewport extends StatelessWidget {
                   facesRight: controller.isScoutFacingRight,
                   isLyingOnGround: controller.isHeroLyingOnGround,
                   isWalking: controller.isScoutWalking,
+                  isAttacking: controller.isAttackingHero,
                 ),
                 if (controller.isRidingElevator)
                   Container(

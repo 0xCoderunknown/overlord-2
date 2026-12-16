@@ -12,6 +12,7 @@ class RoomEnemyView extends StatelessWidget {
   final bool facesLeft;
   final bool isAggroed;
   final bool isLyingOnGround;
+  final bool isAttacking;
 
   const RoomEnemyView({
     super.key,
@@ -21,6 +22,7 @@ class RoomEnemyView extends StatelessWidget {
     this.facesLeft = true,
     this.isAggroed = false,
     this.isLyingOnGround = false,
+    this.isAttacking = false,
   });
 
   @override
@@ -93,6 +95,7 @@ class RoomEnemyView extends StatelessWidget {
                   height: enemy.isBoss ? 82 : 66,
                   isShaking: isShaking,
                   isLyingOnGround: isLyingOnGround,
+                  isAttacking: isAttacking,
                   deathSparkColor: sparkColor,
                 ),
               ),

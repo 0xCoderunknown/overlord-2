@@ -26,12 +26,28 @@ class MissionScreen extends StatefulWidget {
 
 class _MissionScreenState extends State<MissionScreen> {
   ExpeditionContract? _selectedContract;
+  int _packedStimpaks = 0;
+  int _packedPsychos = 0;
+  int _packedVodkas = 0;
 
   @override
   void initState() {
     super.initState();
     _selectedContract = widget.initialContract;
+    _resetLoadoutFor(_selectedContract);
   }
+
+  void _resetLoadoutFor(ExpeditionContract? contract) {
+    if (contract == null) return;
+    final availableMeds = widget.bunkerManager.getStashItemCount('c_medkit');
+    _packedStimpaks = contract.hazardLevel >= 3
+        ? (availableMeds >= 2 ? 2 : availableMeds)
+        : (availableMeds >= 1 ? 1 : 0);
+    _packedPsychos = 0;
+    _packedVodkas = 0;
+  }
+
+  int get _totalPacked => _packedStimpaks + _packedPsychos + _packedVodkas;
 
   Color _hazardColor(int level) {
     if (level >= 3) return AppTheme.alertRed;
@@ -60,8 +76,10 @@ class _MissionScreenState extends State<MissionScreen> {
         child: isStep2
             ? _buildCharacterStep()
             : MissionContractBoard(
-                onSelectContract: (contract) =>
-                    setState(() => _selectedContract = contract),
+                onSelectContract: (contract) => setState(() {
+                  _selectedContract = contract;
+                  _resetLoadoutFor(contract);
+                }),
               ),
       ),
     );
@@ -70,7 +88,15 @@ class _MissionScreenState extends State<MissionScreen> {
   Widget _buildCharacterStep() {
     final bunker = widget.bunkerManager;
     final contract = _selectedContract!;
-    final selected = bunker.selectedStarter;
+    var selected = bunker.selectedStarter;
+    if (bunker.hasAnyAvailableScout &&
+        (!bunker.isStarterUnlocked(selected) ||
+            !bunker.statsFor(selected.id).isAvailable)) {
+      selected = GameDatabase.starters.firstWhere(
+        (s) => bunker.isStarterUnlocked(s) && bunker.statsFor(s.id).isAvailable,
+      );
+      bunker.selectedStarterId = selected.id;
+    }
     final isLandscape = MediaQuery.sizeOf(context).width >= 600;
 
     if (isLandscape) {
@@ -158,7 +184,9 @@ class _MissionScreenState extends State<MissionScreen> {
                             ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
+                  _buildLoadoutBar(bunker),
+                  const SizedBox(height: 6),
                   TerminalButton(
                     text: bunker.hasAnyAvailableScout
                         ? '>> DEPLOY ${selected.name.toUpperCase()} <<'
@@ -256,12 +284,166 @@ class _MissionScreenState extends State<MissionScreen> {
     );
   }
 
+  Widget _buildLoadoutBar(BunkerManager bunker) {
+    final stimStock = bunker.getStashItemCount('c_medkit');
+    final psyStock = bunker.getStashItemCount('c_psycho');
+    final vodStock = bunker.getStashItemCount('c_vodka');
+    final canAddMore = _totalPacked < 5;
+
+    Widget slotControl(
+      String label,
+      int count,
+      int stock,
+      Color color,
+      VoidCallback onDec,
+      VoidCallback onInc,
+    ) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          decoration: BoxDecoration(
+            color: AppTheme.bgBlack,
+            border: Border.all(
+              color: count > 0 ? color : PixelTheme.borderPixel,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: AppTheme.retroText(
+                      color: color,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    '$count/$stock',
+                    style: AppTheme.retroText(
+                      color: PixelTheme.textMuted,
+                      fontSize: 8,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: count > 0 ? onDec : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        '-',
+                        style: AppTheme.retroText(
+                          color: count > 0
+                              ? AppTheme.white
+                              : PixelTheme.borderPixel,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: (canAddMore && count < stock) ? onInc : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        '+',
+                        style: AppTheme.retroText(
+                          color: (canAddMore && count < stock)
+                              ? PixelTheme.neonGreen
+                              : PixelTheme.borderPixel,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'PACKED SUPPLIES (LOST IF QUIT/DEAD)',
+              style: AppTheme.retroText(
+                color: PixelTheme.warningAmber,
+                fontSize: 8.5,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              '$_totalPacked / 5',
+              style: AppTheme.retroText(
+                color: _totalPacked == 5
+                    ? PixelTheme.neonGreen
+                    : PixelTheme.elevatorCyan,
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            slotControl(
+              'STIM',
+              _packedStimpaks,
+              stimStock,
+              PixelTheme.neonGreen,
+              () => setState(() => _packedStimpaks--),
+              () => setState(() => _packedStimpaks++),
+            ),
+            const SizedBox(width: 6),
+            slotControl(
+              'PSY',
+              _packedPsychos,
+              psyStock,
+              PixelTheme.alertRed,
+              () => setState(() => _packedPsychos--),
+              () => setState(() => _packedPsychos++),
+            ),
+            const SizedBox(width: 6),
+            slotControl(
+              'VOD',
+              _packedVodkas,
+              vodStock,
+              PixelTheme.elevatorCyan,
+              () => setState(() => _packedVodkas--),
+              () => setState(() => _packedVodkas++),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   void _launchExpedition(BunkerManager bunker, ExpeditionContract contract) {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => ExpeditionScreen(
           bunkerManager: bunker,
           contract: contract,
+          packedStimpaks: _packedStimpaks,
+          packedPsychos: _packedPsychos,
+          packedVodkas: _packedVodkas,
         ),
       ),
     );

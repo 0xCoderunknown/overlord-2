@@ -17,28 +17,34 @@ class MissionContractBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLandscape = MediaQuery.sizeOf(context).width >= 600;
-    if (isLandscape) {
-      return GridView.builder(
-        padding: const EdgeInsets.all(12),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          childAspectRatio: 2.35,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-        ),
-        itemCount: GameDatabase.contracts.length,
-        itemBuilder: (context, idx) =>
-            _buildContractCard(GameDatabase.contracts[idx]),
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(12),
-      itemCount: GameDatabase.contracts.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, idx) =>
-          _buildContractCard(GameDatabase.contracts[idx]),
+    final contracts = GameDatabase.contracts;
+    return Padding(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        children: [
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _buildContractCard(contracts[0])),
+                const SizedBox(width: 10),
+                Expanded(child: _buildContractCard(contracts[1])),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _buildContractCard(contracts[2])),
+                const SizedBox(width: 10),
+                Expanded(child: _buildContractCard(contracts[3])),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -61,13 +67,26 @@ class MissionContractBoard extends StatelessWidget {
                 color: color.withValues(alpha: 0.14),
                 border: Border.all(color: color),
               ),
-              child: Text(
-                'T${contract.hazardLevel}',
-                style: AppTheme.retroText(
-                  color: color,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'T${contract.hazardLevel}',
+                    style: AppTheme.retroText(
+                      color: color,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    '★' * contract.hazardLevel,
+                    style: AppTheme.retroText(
+                      color: color,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 10),

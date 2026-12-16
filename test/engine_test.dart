@@ -854,5 +854,74 @@ void main() {
 
       controller.dispose();
     });
+
+    test('psycho and vodka last 3 room transitions, scale damage/immunity, and apply addiction', () {
+      final building = Building(
+        id: 'b_chems',
+        name: 'Chem Test',
+        floors: [
+          Floor(
+            floorIndex: 0,
+            rooms: [
+              for (int i = 0; i < 4; i++)
+                Room(
+                  floorIndex: 0,
+                  roomIndex: i,
+                  type: i == 0 ? RoomType.entrance : RoomType.corridor,
+                  contentType: ContentType.empty,
+                  state: i == 0 ? RoomState.active : RoomState.outline,
+                ),
+            ],
+          ),
+        ],
+      );
+      final player = ScoutCharacter(
+        name: 'Vance',
+        psychos: 1,
+        vodkas: 1,
+        starterWeapon: const EquipmentItem(
+          id: 'w_fixed',
+          name: 'Fixed Gun',
+          type: ItemType.weapon,
+          minStat: 10,
+          maxStat: 10,
+        ),
+        starterArmor: const EquipmentItem(
+          id: 'a_fixed',
+          name: 'Fixed Vest',
+          type: ItemType.armor,
+          minStat: 0,
+          maxStat: 0,
+        ),
+      );
+      final controller = ExplorationController(building: building, player: player);
+      controller.activatePsycho();
+      controller.activateVodka();
+      expect(player.psychoRoomsLeft, 3);
+      expect(player.vodkaRoomsLeft, 3);
+
+      // +30% DMG (10 -> 13) when not addicted, or +20% (10 -> 12) if addicted
+      final dmg = player.rollDamage(Random(0));
+      expect(dmg, player.psychoAddicted ? 12 : 13);
+
+      // -30% incoming DMG (10 -> 7) or -20% (8) if vodkaAddicted
+      final enemy = Enemy(name: 'Test', maxHp: 50, minDamage: 10, maxDamage: 10);
+      final combat = CombatEngine(player: player, enemy: enemy, random: Random(0));
+      final res = combat.executeEnemyStrike(0);
+      expect(res.enemyDamageDealt, player.vodkaAddicted ? 8 : 7);
+
+      // 3 room moves expire both buffs
+      controller.moveTo(0, 1);
+      expect(player.psychoRoomsLeft, 2);
+      controller.moveTo(0, 2);
+      expect(player.psychoRoomsLeft, 1);
+      controller.moveTo(0, 3);
+      expect(player.psychoRoomsLeft, 0);
+      expect(player.vodkaRoomsLeft, 0);
+      expect(player.psychoActive, isFalse);
+      expect(player.vodkaActive, isFalse);
+
+      controller.dispose();
+    });
   });
 }

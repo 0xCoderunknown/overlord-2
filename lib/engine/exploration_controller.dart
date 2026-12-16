@@ -26,6 +26,8 @@ class ExplorationController extends ChangeNotifier {
   bool isAutoCombatActive = false;
   bool isShakingHero = false;
   bool isShakingEnemy = false;
+  bool isAttackingHero = false;
+  bool isAttackingEnemy = false;
   String? heroDamagePopup;
   String? enemyDamagePopup;
   bool _isProcessingRound = false;
@@ -165,6 +167,9 @@ class ExplorationController extends ChangeNotifier {
     currentRoomIndex = targetRoom;
     currentRoom.state = RoomState.active;
 
+    if (player.psychoRoomsLeft > 0) player.psychoRoomsLeft--;
+    if (player.vodkaRoomsLeft > 0) player.vodkaRoomsLeft--;
+
     _walkTimer?.cancel();
     if (targetFloor == prevFloor) {
       // Constant ~0.55 rooms/s (1800ms per full 1.0-room stride) across any distance
@@ -199,28 +204,18 @@ class ExplorationController extends ChangeNotifier {
 
     isEnemyAggroed = false;
     isEnemyLyingOnGround = false;
+    isAttackingHero = false;
+    isAttackingEnemy = false;
     heroDamagePopup = null;
     enemyDamagePopup = null;
     scrapBannerText = null;
 
     if (currentRoom.hasUnresolvedEnemy) {
       activeCombat = CombatEngine(player: player, enemy: currentRoom.enemy!);
-      final enemy = currentRoom.enemy!;
       activeBanter = null;
       isHeroReplyingToBanter = false;
+      isBossIntroActive = false;
       lastEventLog = null;
-      if (enemy.isBoss) {
-        isBossIntroActive = true;
-        _wait(
-          const Duration(milliseconds: 1200),
-          roomEpoch: roomEpoch,
-        ).then((ok) {
-          if (ok) {
-            isBossIntroActive = false;
-            notifyListeners();
-          }
-        });
-      }
       startAutoCombat();
     } else {
       activeCombat = null;

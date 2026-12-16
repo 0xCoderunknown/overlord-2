@@ -116,7 +116,7 @@ class _BackpackSheetState extends State<BackpackSheet> {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
                     child: Text(
-                      'HP: ${player.currentHp}/${player.maxHp}  |  MED: ${player.medkits}  |  KEY: ${player.keys}  |  STEALTH: ${player.stealthboys}${player.psychoActive ? '  |  PSYCHO' : ''}',
+                      'HP: ${player.currentHp}/${player.maxHp}  |  STIM: ${player.medkits}  |  PSY: ${player.psychos}  |  VOD: ${player.vodkas}  |  KEY: ${player.keys}${player.psychoActive ? '  |  PSY(${player.psychoRoomsLeft}R)' : ''}${player.vodkaActive ? '  |  VOD(${player.vodkaRoomsLeft}R)' : ''}${player.isAddicted ? '  |  ADDICTED' : ''}',
                       style: AppTheme.retroText(
                         color: player.currentHp <= (player.maxHp * 0.25).ceil()
                             ? AppTheme.alertRed
@@ -310,6 +310,8 @@ class _BackpackSheetState extends State<BackpackSheet> {
                             final isMaterial = eq.isConsumable &&
                                 (eq.consumableEffect ==
                                         ConsumableEffect.material ||
+                                    eq.consumableEffect ==
+                                        ConsumableEffect.buffout ||
                                     eq.consumableEffect == null);
                             final isFood = eq.isConsumable &&
                                 eq.consumableEffect == ConsumableEffect.food;
@@ -317,6 +319,8 @@ class _BackpackSheetState extends State<BackpackSheet> {
                                 eq.consumableEffect == ConsumableEffect.heal;
                             final isPsycho = eq.isConsumable &&
                                 eq.consumableEffect == ConsumableEffect.psycho;
+                            final isVodka = eq.isConsumable &&
+                                eq.consumableEffect == ConsumableEffect.vodka;
                             final isBeltGear = eq.isConsumable &&
                                 (eq.consumableEffect ==
                                         ConsumableEffect.stealth ||
@@ -345,6 +349,12 @@ class _BackpackSheetState extends State<BackpackSheet> {
                               actionColor = player.psychoActive
                                   ? AppTheme.grey
                                   : PixelTheme.neonGreen;
+                            } else if (isVodka) {
+                              actionLabel =
+                                  player.vodkaActive ? 'ACTIVE' : 'DRINK';
+                              actionColor = player.vodkaActive
+                                  ? AppTheme.grey
+                                  : PixelTheme.elevatorCyan;
                             } else if (isBeltGear) {
                               actionLabel = 'POCKET';
                               actionColor = PixelTheme.elevatorCyan;

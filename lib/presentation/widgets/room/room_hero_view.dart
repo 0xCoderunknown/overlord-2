@@ -11,6 +11,7 @@ class RoomHeroView extends StatelessWidget {
   final bool facesRight;
   final bool isLyingOnGround;
   final bool isWalking;
+  final bool isAttacking;
 
   const RoomHeroView({
     super.key,
@@ -20,6 +21,7 @@ class RoomHeroView extends StatelessWidget {
     this.facesRight = true,
     this.isLyingOnGround = false,
     this.isWalking = false,
+    this.isAttacking = false,
   });
 
   static Color? _scoutTintFor(String name) => switch (name.toLowerCase()) {
@@ -70,8 +72,13 @@ class RoomHeroView extends StatelessWidget {
                 isShaking: isShaking,
                 isLyingOnGround: isLyingOnGround,
                 isWalking: isWalking,
+                isAttacking: isAttacking,
+                isRangedAttack: true,
                 deathSparkColor: PixelTheme.alertRed,
                 tintColor: _scoutTintFor(player.name),
+                auraColor: player.psychoActive
+                    ? PixelTheme.alertRed
+                    : (player.vodkaActive ? PixelTheme.elevatorCyan : null),
               ),
             ),
           ),

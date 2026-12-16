@@ -11,7 +11,7 @@ class ItemDatabase {
   static const List<Map<String, dynamic>> consumables = [
     {
       'id': 'c_medkit',
-      'name': 'Wasteland Medkit',
+      'name': 'Stimpak',
       'type': 'consumable',
       'value': 100,
       'isStackable': true,

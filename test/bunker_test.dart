@@ -16,8 +16,8 @@ void main() {
 
     test('initializes starter bunker with caps, scout Vance, and starter gear', () {
       expect(bunker.caps, equals(500));
-      expect(bunker.roster.length, equals(1));
-      expect(bunker.roster.first.name, equals('Vance'));
+      expect(bunker.selectedStarter.name, equals('Vance'));
+      expect(bunker.characterStats.length, equals(GameDatabase.starters.length));
       expect(bunker.globalStash.isNotEmpty, isTrue);
 
       final medkit = bunker.globalStash.where((i) => i.id == 'c_medkit').firstOrNull;
@@ -333,6 +333,72 @@ void main() {
       expect(restoredSaves, equals(0));
       expect(target.caps, equals(575));
       expect(target.totalKills, equals(4));
+    });
+
+    test('enforces 25 stash cap, 5-slot loadout, run-only food, Buffout cure, and Cook-to-Discover', () {
+      final medkitData = ItemDatabase.findById('c_medkit')!;
+      bunker.addItemToStash(Item.fromDatabase(medkitData, quantity: 30));
+      expect(bunker.getStashItemCount('c_medkit'), equals(25));
+
+      final psychoEq =
+          GameDatabase.consumables.firstWhere((c) => c.id == 'c_psycho');
+      final vodkaEq =
+          GameDatabase.consumables.firstWhere((c) => c.id == 'c_vodka');
+      final buffoutEq =
+          GameDatabase.consumables.firstWhere((c) => c.id == 'c_buffout');
+      bunker.addItemToStash(Item.fromEquipmentItem(psychoEq, quantity: 4));
+      bunker.addItemToStash(Item.fromEquipmentItem(vodkaEq, quantity: 4));
+      bunker.addItemToStash(Item.fromEquipmentItem(buffoutEq, quantity: 1));
+
+      // 5-slot cap: 2 Stimpaks + 2 Psychos + 3 Vodkas -> Vodkas clamped to 1
+      final scout = bunker.deployExpeditionScout(
+        stimpaks: 2,
+        psychos: 2,
+        vodkas: 3,
+      );
+      expect(scout.medkits, equals(2));
+      expect(scout.psychos, equals(2));
+      expect(scout.vodkas, equals(1));
+      expect(bunker.getStashItemCount('c_medkit'), equals(23));
+      expect(bunker.getStashItemCount('c_psycho'), equals(2));
+      expect(bunker.getStashItemCount('c_vodka'), equals(3));
+
+      // Failed run does not return packed supplies; food never banks on extraction
+      bunker.completeExpedition(
+        goldEarned: 10,
+        lootedItems: [GameDatabase.foods.first],
+        unusedMedkits: 1,
+        unusedPsychos: 1,
+        unusedVodkas: 1,
+        survived: true,
+        becameAddicted: true,
+      );
+      expect(bunker.getStashItemCount('f_purified_water'), equals(0));
+      expect(bunker.getStashItemCount('c_medkit'), equals(24));
+      expect(bunker.getStashItemCount('c_psycho'), equals(3));
+      expect(bunker.getStashItemCount('c_vodka'), equals(4));
+      expect(
+        bunker.statsFor('starter_vance').condition,
+        equals(ScoutCondition.addicted),
+      );
+
+      // Buffout cures addiction immediately
+      expect(bunker.cureAddictionWithBuffout('starter_vance'), isTrue);
+      expect(
+        bunker.statsFor('starter_vance').condition,
+        equals(ScoutCondition.healthy),
+      );
+      expect(bunker.getStashItemCount('c_buffout'), equals(0));
+
+      // Cook-to-Discover records witnessed outcome in mix description
+      final mix = GameDatabase.mysteryMixes.first;
+      bunker.addCraftingMaterials(syringe: 1, herb: 0, chem: 0);
+      bunker.statsFor('starter_vance').condition = ScoutCondition.injured;
+      bunker.statsFor('starter_vance').recoveryRunsLeft = 2;
+      final outcome = bunker.cookAndInjectMysteryMix(mix.id, 'starter_vance');
+      expect(outcome, isNotNull);
+      expect(bunker.discoveredMixOutcomes[mix.id], contains(outcome));
+      expect(bunker.describeMysteryMix(mix), isNot(equals(mix.baseDescription)));
     });
   });
 }

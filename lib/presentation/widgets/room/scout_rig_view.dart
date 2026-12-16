@@ -13,8 +13,11 @@ class ScoutRigView extends StatefulWidget {
   final bool isShaking;
   final bool isLyingOnGround;
   final bool isWalking;
+  final bool isAttacking;
+  final bool isRangedAttack;
   final Color? deathSparkColor;
   final Color? tintColor;
+  final Color? auraColor;
 
   const ScoutRigView({
     super.key,
@@ -24,8 +27,11 @@ class ScoutRigView extends StatefulWidget {
     this.isShaking = false,
     this.isLyingOnGround = false,
     this.isWalking = false,
+    this.isAttacking = false,
+    this.isRangedAttack = false,
     this.deathSparkColor,
     this.tintColor,
+    this.auraColor,
   });
 
   @override
@@ -37,6 +43,7 @@ class _ScoutRigViewState extends State<ScoutRigView>
   late final AnimationController _idleController;
   late final AnimationController _walkController;
   late final AnimationController _deathController;
+  late final AnimationController _attackController;
   PartitionedRig? _rig;
 
   @override
@@ -54,8 +61,13 @@ class _ScoutRigViewState extends State<ScoutRigView>
       vsync: this,
       duration: const Duration(milliseconds: 450),
     );
+    _attackController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+    );
     if (widget.isWalking) _walkController.repeat();
     if (widget.isLyingOnGround) _deathController.value = 1.0;
+    if (widget.isAttacking) _attackController.forward(from: 0.0);
     _loadRig();
   }
 
@@ -77,6 +89,9 @@ class _ScoutRigViewState extends State<ScoutRigView>
     } else if (!widget.isLyingOnGround && oldWidget.isLyingOnGround) {
       _deathController.value = 0.0;
     }
+    if (widget.isAttacking && !oldWidget.isAttacking) {
+      _attackController.forward(from: 0.0);
+    }
   }
 
   Future<void> _loadRig() async {
@@ -95,6 +110,7 @@ class _ScoutRigViewState extends State<ScoutRigView>
     _idleController.dispose();
     _walkController.dispose();
     _deathController.dispose();
+    _attackController.dispose();
     super.dispose();
   }
 
@@ -108,6 +124,7 @@ class _ScoutRigViewState extends State<ScoutRigView>
           _idleController,
           _walkController,
           _deathController,
+          _attackController,
         ]),
         builder: (context, _) {
           final phase = widget.isLyingOnGround
@@ -116,6 +133,10 @@ class _ScoutRigViewState extends State<ScoutRigView>
           final stride = widget.isWalking && !widget.isLyingOnGround
               ? sin(_walkController.value * 2 * pi)
               : 0.0;
+          final attackProgress =
+              (_attackController.isAnimating && !widget.isLyingOnGround)
+                  ? _attackController.value
+                  : 0.0;
           return CustomPaint(
             painter: _ScoutRigPainter(
               rig: _rig,
@@ -124,8 +145,11 @@ class _ScoutRigViewState extends State<ScoutRigView>
               deathProgress: widget.isLyingOnGround
                   ? Curves.easeOut.transform(_deathController.value)
                   : 0.0,
+              attackProgress: attackProgress,
+              isRangedAttack: widget.isRangedAttack,
               deathSparkColor: widget.deathSparkColor,
               tintColor: widget.tintColor,
+              auraColor: widget.auraColor,
               isWalking: widget.isWalking && !widget.isLyingOnGround,
               isHit: widget.isShaking,
             ),
@@ -141,8 +165,11 @@ class _ScoutRigPainter extends CustomPainter {
   final double breath;
   final double stride;
   final double deathProgress;
+  final double attackProgress;
+  final bool isRangedAttack;
   final Color? deathSparkColor;
   final Color? tintColor;
+  final Color? auraColor;
   final bool isWalking;
   final bool isHit;
 
@@ -151,8 +178,11 @@ class _ScoutRigPainter extends CustomPainter {
     required this.breath,
     required this.stride,
     required this.deathProgress,
+    required this.attackProgress,
+    required this.isRangedAttack,
     required this.deathSparkColor,
     this.tintColor,
+    this.auraColor,
     required this.isWalking,
     required this.isHit,
   });
@@ -194,17 +224,38 @@ class _ScoutRigPainter extends CustomPainter {
 
     final dw = size.width;
     final dh = size.height;
+    final punch = attackProgress > 0 ? sin(attackProgress * pi) : 0.0;
+    final lungeX = (!isRangedAttack && punch > 0) ? punch * 4.5 : 0.0;
     final bobY = isWalking ? -stride.abs() * 2.5 : breath * 1.2;
-    final armSwing = isWalking
-        ? stride * 0.16
-        : breath * 0.05 + (isHit ? -0.25 : 0.0);
-    final torsoTilt = isHit ? -0.10 : (isWalking ? 0.06 : breath * 0.015);
+    final armAttackAngle = punch > 0
+        ? (isRangedAttack ? -punch * 0.28 : punch * 0.72)
+        : 0.0;
+    final armSwing =
+        (isWalking ? stride * 0.16 : breath * 0.05 + (isHit ? -0.25 : 0.0)) +
+        armAttackAngle;
+    final torsoTilt =
+        (isHit ? -0.10 : (isWalking ? 0.06 : breath * 0.015)) +
+        (punch > 0 ? (isRangedAttack ? -punch * 0.05 : punch * 0.14) : 0.0);
     final collapseSink = deathProgress * dh * 0.28;
     final collapseTilt = -deathProgress * 1.15;
 
     final paint = Paint()..filterQuality = FilterQuality.none;
     if (tintColor != null) {
       paint.colorFilter = ColorFilter.mode(tintColor!, BlendMode.modulate);
+    }
+
+    // 0. Active Chem Aura (Psycho / Vodka pulsing glow)
+    if (auraColor != null && deathProgress == 0) {
+      final pulse = 0.22 + ((breath + 1.0) * 0.5) * 0.20;
+      final auraPaint = Paint()..color = auraColor!.withValues(alpha: pulse);
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset(dw * 0.5, dh * 0.52),
+          width: dw * 0.78,
+          height: dh * 0.88,
+        ),
+        auraPaint,
+      );
     }
 
     // 1. Legs (disjoint backLeg & frontLeg)
@@ -250,7 +301,7 @@ class _ScoutRigPainter extends CustomPainter {
       loadedRig,
       RigPartId.torso,
       paint,
-      offset: Offset(0, bobY + collapseSink),
+      offset: Offset(lungeX, bobY + collapseSink),
       angle: torsoTilt + collapseTilt,
     );
 
@@ -261,7 +312,10 @@ class _ScoutRigPainter extends CustomPainter {
       loadedRig,
       RigPartId.head,
       paint,
-      offset: Offset(-deathProgress * 10.0, bobY * 1.1 + collapseSink * 1.35),
+      offset: Offset(
+        lungeX - deathProgress * 10.0,
+        bobY * 1.1 + collapseSink * 1.35,
+      ),
       angle: torsoTilt * 1.1 + collapseTilt * 1.1,
     );
 
@@ -272,9 +326,39 @@ class _ScoutRigPainter extends CustomPainter {
       loadedRig,
       RigPartId.frontArm,
       paint,
-      offset: Offset(deathProgress * 4.0, bobY + collapseSink * 1.15),
+      offset: Offset(lungeX + deathProgress * 4.0, bobY + collapseSink * 1.15),
       angle: armSwing + deathProgress * 0.75,
     );
+
+    // 5b. Attack VFX: Muzzle Flash (ranged) or Slash Arc (melee)
+    if (attackProgress > 0 && attackProgress < 0.75) {
+      final flashAlpha = (1.0 - (attackProgress / 0.75)).clamp(0.0, 1.0);
+      if (isRangedAttack) {
+        final mx = dw * 0.90;
+        final my = dh * 0.28 + bobY;
+        final outer = Paint()
+          ..color = const Color(0xFFFFB300).withValues(alpha: flashAlpha);
+        final core = Paint()
+          ..color = const Color(0xFFFFFFCC).withValues(alpha: flashAlpha);
+        canvas.drawRect(Rect.fromLTWH(mx - 2, my - 4, 9, 8), outer);
+        canvas.drawRect(Rect.fromLTWH(mx + 4, my - 2, 7, 4), outer);
+        canvas.drawRect(Rect.fromLTWH(mx, my - 2, 5, 4), core);
+      } else {
+        final sx = dw * 0.84 + lungeX;
+        final sy = dh * 0.44 + bobY;
+        final slashPaint = Paint()
+          ..color = const Color(0xFFFF5252).withValues(alpha: flashAlpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.0;
+        canvas.drawArc(
+          Rect.fromCenter(center: Offset(sx, sy), width: 18, height: 26),
+          -pi * 0.45,
+          pi * 0.9,
+          false,
+          slashPaint,
+        );
+      }
+    }
 
     // 6. Archetype Death Spark / Impact Particles
     if (deathProgress > 0 && deathProgress < 0.95 && deathSparkColor != null) {
@@ -300,8 +384,11 @@ class _ScoutRigPainter extends CustomPainter {
       oldDelegate.breath != breath ||
       oldDelegate.stride != stride ||
       oldDelegate.deathProgress != deathProgress ||
+      oldDelegate.attackProgress != attackProgress ||
+      oldDelegate.isRangedAttack != isRangedAttack ||
       oldDelegate.deathSparkColor != deathSparkColor ||
       oldDelegate.tintColor != tintColor ||
+      oldDelegate.auraColor != auraColor ||
       oldDelegate.isWalking != isWalking ||
       oldDelegate.isHit != isHit;
 }

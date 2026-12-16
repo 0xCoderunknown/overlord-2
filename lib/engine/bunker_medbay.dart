@@ -29,6 +29,78 @@ extension BunkerMedbayExtension on BunkerManager {
     return true;
   }
 
+  bool cureAddictionWithBuffout(String starterId) {
+    final stats = statsFor(starterId);
+    if (stats.condition != ScoutCondition.addicted) return false;
+    if (getStashItemCount('c_buffout') <= 0) return false;
+    _consumeStashItem('c_buffout', 1);
+    stats.condition = ScoutCondition.healthy;
+    stats.recoveryRunsLeft = 0;
+    lastDebrief = 'BUFFOUT INJECTED. CHEM ADDICTION CLEARED.';
+    _notify();
+    return true;
+  }
+
+  String describeMysteryMix(MysteryMixDef mix) {
+    final witnessed = discoveredMixOutcomes[mix.id] ?? const {};
+    final lines = <String>[mix.baseDescription];
+    if (witnessed.contains(MysteryShotOutcome.heal)) {
+      lines.add('• Observed: Restores scout to duty.');
+    }
+    if (witnessed.contains(MysteryShotOutcome.poison)) {
+      lines.add('• Risk: Toxic sickness (+2R recovery).');
+    }
+    if (witnessed.contains(MysteryShotOutcome.fatal)) {
+      lines.add('• Risk: Fatal overdose.');
+    }
+    return lines.join('\n');
+  }
+
+  /// Cooks a named mystery mix from its ingredient and injects it, recording any witnessed outcome.
+  MysteryShotOutcome? cookAndInjectMysteryMix(String mixId, String starterId) {
+    final stats = statsFor(starterId);
+    if (stats.condition != ScoutCondition.injured &&
+        stats.condition != ScoutCondition.sick &&
+        stats.condition != ScoutCondition.addicted) {
+      return null;
+    }
+    final mix = GameDatabase.mysteryMixes
+        .where((m) => m.id == mixId)
+        .firstOrNull;
+    if (mix == null || getStashItemCount(mix.ingredientId) <= 0) return null;
+    _consumeStashItem(mix.ingredientId, 1);
+
+    final total = mix.healWeight + mix.poisonWeight + mix.fatalWeight;
+    final roll = _rng.nextInt(max(1, total));
+    final MysteryShotOutcome outcome;
+    if (roll < mix.healWeight) {
+      outcome = MysteryShotOutcome.heal;
+      stats.condition = ScoutCondition.healthy;
+      stats.recoveryRunsLeft = 0;
+      lastDebrief = '${mix.name.toUpperCase()} WORKED! SCOUT CLEARED FOR DUTY.';
+    } else if (roll < mix.healWeight + mix.poisonWeight) {
+      outcome = MysteryShotOutcome.poison;
+      stats.condition = ScoutCondition.sick;
+      stats.recoveryRunsLeft += 2;
+      lastDebrief =
+          '${mix.name.toUpperCase()} BACKFIRED! TOXIC SICKNESS (+2R).';
+    } else {
+      outcome = MysteryShotOutcome.fatal;
+      stats.condition = ScoutCondition.dead;
+      stats.recoveryRunsLeft = 0;
+      stats.isBuried = false;
+      lastDebrief =
+          '${mix.name.toUpperCase()} CAUSED FATAL OVERDOSE. BURIAL CLOTH REQUIRED.';
+    }
+
+    discoveredMixOutcomes.putIfAbsent(mix.id, () => <MysteryShotOutcome>{}).add(
+      outcome,
+    );
+    _ensureAtLeastOneAvailableScout();
+    _notify();
+    return outcome;
+  }
+
   /// Cooks 1 wasteland material into a mystery injection: Heal (60%), Poison (25%), or Fatal (15%).
   MysteryShotOutcome? cookMysteryInjection(String starterId) {
     final stats = statsFor(starterId);

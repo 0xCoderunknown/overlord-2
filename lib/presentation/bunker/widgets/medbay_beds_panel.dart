@@ -19,13 +19,13 @@ class MedbayBedsPanel extends StatefulWidget {
 class _MedbayBedsPanelState extends State<MedbayBedsPanel> {
   String? _lastShotNote;
 
-  void _cookShot(String starterId, String scoutName) {
-    final outcome = widget.bunker.cookMysteryInjection(starterId);
+  void _cookMix(String mixId, String starterId, String scoutName) {
+    final outcome = widget.bunker.cookAndInjectMysteryMix(mixId, starterId);
     if (outcome == null) return;
     setState(() {
       _lastShotNote = switch (outcome) {
         MysteryShotOutcome.heal =>
-          '${scoutName.toUpperCase()} HEALED BY MYSTERY SHOT!',
+          '${scoutName.toUpperCase()} HEALED BY MYSTERY MIX!',
         MysteryShotOutcome.poison =>
           '${scoutName.toUpperCase()} POISONED! (+2 RECOVERY RUNS)',
         MysteryShotOutcome.fatal =>
@@ -34,11 +34,115 @@ class _MedbayBedsPanelState extends State<MedbayBedsPanel> {
     });
   }
 
+  void _showMysteryMixPicker(String starterId, String scoutName) {
+    final bunker = widget.bunker;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: PixelTheme.roomVoid,
+        title: Text(
+          'COOK MYSTERY MIX (${scoutName.toUpperCase()})',
+          style: AppTheme.retroText(
+            color: PixelTheme.warningAmber,
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final mix in GameDatabase.mysteryMixes) ...[
+                Builder(
+                  builder: (_) {
+                    final qty = bunker.getStashItemCount(mix.ingredientId);
+                    final canUse = qty > 0;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.bgBlack,
+                        border: Border.all(
+                          color: canUse
+                              ? PixelTheme.warningAmber
+                              : PixelTheme.borderPixel,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${mix.name.toUpperCase()} (STOCK: $qty)',
+                                  style: AppTheme.retroText(
+                                    color: canUse
+                                        ? PixelTheme.warningAmber
+                                        : AppTheme.grey,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  bunker.describeMysteryMix(mix),
+                                  style: AppTheme.retroText(
+                                    color: PixelTheme.textLight,
+                                    fontSize: 9.5,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TerminalButton(
+                            text: '[ INJECT ]',
+                            padding: 6,
+                            borderColor: canUse
+                                ? PixelTheme.neonGreen
+                                : AppTheme.grey,
+                            textColor: canUse
+                                ? PixelTheme.neonGreen
+                                : AppTheme.grey,
+                            onPressed: canUse
+                                ? () {
+                                    Navigator.of(ctx).pop();
+                                    _cookMix(mix.id, starterId, scoutName);
+                                  }
+                                : null,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'CANCEL',
+              style: AppTheme.retroText(color: AppTheme.grey, fontSize: 10),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bunker = widget.bunker;
     final occupants = bunker.medbayOccupantIds;
     final medkitCount = bunker.getStashItemCount('c_medkit');
+    final buffoutCount = bunker.getStashItemCount('c_buffout');
     final scrapCount = bunker.totalCookingMaterialsCount;
     final clothCount = bunker.getStashItemCount(GameDatabase.burialCloth.id);
 
@@ -64,7 +168,7 @@ class _MedbayBedsPanelState extends State<MedbayBedsPanel> {
                 ),
               ),
               Text(
-                'MEDS: $medkitCount • SCRAP: $scrapCount • CLOTH: $clothCount',
+                'STIM: $medkitCount • BUFF: $buffoutCount • SCRAP: $scrapCount • CLOTH: $clothCount',
                 style: AppTheme.retroText(
                   color: AppTheme.terminalGreen,
                   fontSize: 10,
@@ -97,7 +201,9 @@ class _MedbayBedsPanelState extends State<MedbayBedsPanel> {
               );
               final stats = bunker.statsFor(id);
               final isDead = stats.condition == ScoutCondition.dead;
-              final canCure = !isDead && medkitCount > 0;
+              final isAddicted = stats.condition == ScoutCondition.addicted;
+              final canCure = !isDead && !isAddicted && medkitCount > 0;
+              final canBuffout = isAddicted && buffoutCount > 0;
               final canCook = !isDead && scrapCount > 0;
               final canBury = isDead && clothCount > 0;
 
@@ -131,29 +237,46 @@ class _MedbayBedsPanelState extends State<MedbayBedsPanel> {
                             : null,
                       )
                     else ...[
+                      if (isAddicted) ...[
+                        TerminalButton(
+                          text: '[ BUFFOUT ]',
+                          padding: 6,
+                          borderColor: canBuffout
+                              ? PixelTheme.elevatorCyan
+                              : AppTheme.grey,
+                          textColor: canBuffout
+                              ? PixelTheme.elevatorCyan
+                              : AppTheme.grey,
+                          onPressed: canBuffout
+                              ? () => bunker.cureAddictionWithBuffout(id)
+                              : null,
+                        ),
+                        const SizedBox(width: 6),
+                      ],
                       TerminalButton(
-                        text: '[ COOK (1 SCRAP) ]',
+                        text: '[ MIX & INJECT ]',
                         padding: 6,
                         borderColor:
                             canCook ? PixelTheme.warningAmber : AppTheme.grey,
                         textColor:
                             canCook ? PixelTheme.warningAmber : AppTheme.grey,
                         onPressed: canCook
-                            ? () => _cookShot(id, starter.name)
+                            ? () => _showMysteryMixPicker(id, starter.name)
                             : null,
                       ),
                       const SizedBox(width: 6),
-                      TerminalButton(
-                        text: '[ CURE (1 MED) ]',
-                        padding: 6,
-                        borderColor:
-                            canCure ? AppTheme.terminalGreen : AppTheme.grey,
-                        textColor:
-                            canCure ? AppTheme.terminalGreen : AppTheme.grey,
-                        onPressed: canCure
-                            ? () => bunker.treatScoutInMedbay(id)
-                            : null,
-                      ),
+                      if (!isAddicted)
+                        TerminalButton(
+                          text: '[ STIMPAK ]',
+                          padding: 6,
+                          borderColor:
+                              canCure ? PixelTheme.neonGreen : AppTheme.grey,
+                          textColor:
+                              canCure ? PixelTheme.neonGreen : AppTheme.grey,
+                          onPressed: canCure
+                              ? () => bunker.treatScoutInMedbay(id)
+                              : null,
+                        ),
                     ],
                   ],
                 ),
