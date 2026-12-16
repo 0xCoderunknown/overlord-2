@@ -143,7 +143,7 @@ class _MissionScreenState extends State<MissionScreen> {
                     ),
                     color: AppTheme.bgBlack,
                     child: Text(
-                      'TARGET: ${contract.title} • ${contract.minFloors}-${contract.maxFloors} FLOORS',
+                      'TARGET: T${contract.hazardLevel} ${'★' * contract.hazardLevel} • ${contract.title}',
                       style: AppTheme.retroText(
                         color: _hazardColor(contract.hazardLevel),
                         fontSize: 10.5,
@@ -298,70 +298,113 @@ class _MissionScreenState extends State<MissionScreen> {
       VoidCallback onDec,
       VoidCallback onInc,
     ) {
+      final canDec = count > 0;
+      final canInc = canAddMore && count < stock;
       return Expanded(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
             color: AppTheme.bgBlack,
             border: Border.all(
               color: count > 0 ? color : PixelTheme.borderPixel,
             ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     label,
                     style: AppTheme.retroText(
                       color: color,
-                      fontSize: 8.5,
+                      fontSize: 9,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   Text(
-                    '$count/$stock',
+                    'STK:$stock',
                     style: AppTheme.retroText(
                       color: PixelTheme.textMuted,
-                      fontSize: 8,
+                      fontSize: 8.5,
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 4),
               Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  InkWell(
-                    onTap: count > 0 ? onDec : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        '-',
-                        style: AppTheme.retroText(
-                          color: count > 0
-                              ? AppTheme.white
-                              : PixelTheme.borderPixel,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: InkWell(
+                      onTap: canDec ? onDec : null,
+                      child: Container(
+                        height: 28,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: PixelTheme.roomUnrevealed,
+                          border: Border.all(
+                            color: canDec
+                                ? PixelTheme.textMuted
+                                : PixelTheme.borderPixel,
+                          ),
+                        ),
+                        child: Text(
+                          '-',
+                          style: AppTheme.retroText(
+                            color: canDec
+                                ? AppTheme.white
+                                : PixelTheme.borderPixel,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  InkWell(
-                    onTap: (canAddMore && count < stock) ? onInc : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        '+',
-                        style: AppTheme.retroText(
-                          color: (canAddMore && count < stock)
-                              ? PixelTheme.neonGreen
-                              : PixelTheme.borderPixel,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                  Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      border: Border.symmetric(
+                        horizontal: BorderSide(
+                          color: count > 0 ? color : PixelTheme.borderPixel,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: AppTheme.retroText(
+                        color: count > 0 ? color : PixelTheme.textMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: InkWell(
+                      onTap: canInc ? onInc : null,
+                      child: Container(
+                        height: 28,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: PixelTheme.roomUnrevealed,
+                          border: Border.all(
+                            color: canInc
+                                ? PixelTheme.neonGreen
+                                : PixelTheme.borderPixel,
+                          ),
+                        ),
+                        child: Text(
+                          '+',
+                          style: AppTheme.retroText(
+                            color: canInc
+                                ? PixelTheme.neonGreen
+                                : PixelTheme.borderPixel,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),

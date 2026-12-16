@@ -47,7 +47,7 @@ class LandscapeScoutRow extends StatelessWidget {
               child: ColorFiltered(
                 colorFilter: available
                     ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
-                    : const ColorFilter.mode(Colors.black87, BlendMode.srcATop),
+                    : const ColorFilter.mode(Colors.black54, BlendMode.srcATop),
                 child: Image.asset(
                   starter.portraitAsset,
                   fit: BoxFit.contain,
