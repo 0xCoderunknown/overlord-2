@@ -7,6 +7,11 @@ Versioning adheres to `0.0.1`, `0.0.2`, `0.0.3`... format; dates strictly use `D
 
 ## [Unreleased]
 
+---
+
+## [0.0.9] - 19-12-2026
+
+- **Scout Walk Animation & Enemy Fixes:** Added articulated swinging-leg walking for playable scouts and `Desperate Scrapper` (replacing the rigid bouncing glide), fixed `Desperate Scrapper` wrongly displaying as a `Mutated Rat`, speaking animal banter, and counting toward the **Alley Cat** rat-kill unlock, and updated combat banter replies to show the active scout's name instead of always `VANCE:`.
 - **Custom Sprites, Modular Weapons & Motion Engine:** Added dark-outlined pixel-art sprites for all enemies, Apex Bosses, and playable scouts on one shared `2 px/unit` grid, plus 5 unarmed humanoid bodies (`Vance`/`Vault Intern`, `Shina`, `Drifter`, `Sentry Bot`, `Desperate Scrapper`) and 7 side-view held weapons (`Staple Gun`, `Pipe Pistol`, `Nailgun`, `Plasma Torch`, `Shotgun`, `Service Rifle`, `Rusted Rebar Club`) wired to both in-room hands and Backpack/Armory cards. Added `SpriteMotionEngine` for melee wind-up→cleave slash arcs, gun kickback recoil/muzzle flashes at the weapon tip, archetype motion, and `1.2×` scale + pulsing red aura on Alpha/Boss enemies.
 - **Survival Economy, Chems & Cook-to-Discover:** Added `★`–`★★★★` contract stars, a 5-slot pre-run supply loadout (`Stimpak`, `Psycho`, `Vodka`) deducted on launch and lost on quit/death, a `25`-item Vault stash cap, run-only rations, 3-room `Psycho` (`+30% DMG` + aura) and `Vodka` (`+30% Immunity` + aura) buffs with random addiction (`-10%`), `Buffout` instant addiction cure, and Cook-to-Discover mystery mixes that reveal risks as you test them.
 - **Combat Attack Animations:** Added scout weapon recoil + pixel muzzle flash and enemy melee lunge/swing + slash arc animations on every strike, plus delayed boss intro alerts until after the scout enters and the camera pans.

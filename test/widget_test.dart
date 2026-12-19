@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:overlord_2/data/game_database.dart';
 import 'package:overlord_2/domain/models.dart';
 import 'package:overlord_2/domain/vault_models.dart';
+import 'package:overlord_2/engine/banter_engine.dart';
 import 'package:overlord_2/engine/bunker_manager.dart';
 import 'package:overlord_2/main.dart';
 import 'package:overlord_2/presentation/bunker/facility_screen.dart';
@@ -159,10 +160,34 @@ void main() {
       ...GameDatabase.getTier3Enemies(),
       ...GameDatabase.getApexBosses(),
     ];
+    final expectedEnemyAssets = {
+      'Mutated Rat': 'assets/images/enemies/mutated_rat.png',
+      'Feral Hound': 'assets/images/enemies/feral_hound.png',
+      'Desperate Scrapper': 'assets/images/enemies/scrapper_body.png',
+      'Raider Enforcer': 'assets/images/enemy.png',
+      'Security Drone': 'assets/images/enemies/security_drone.png',
+      'Feral Ghoul Pack': 'assets/images/enemies/feral_ghoul.png',
+      'Featherless Turkey': 'assets/images/enemies/featherless_turkey.png',
+      'Pre-War Battlemech': 'assets/images/enemies/battlemech.png',
+      'Irradiated Behemoth': 'assets/images/enemies/behemoth.png',
+    };
     for (final enemy in allEnemies) {
       final spec = SpriteCatalog.forEnemy(enemy);
       expect(File(spec.assetPath).existsSync(), isTrue, reason: enemy.name);
+      expect(
+        spec.assetPath,
+        expectedEnemyAssets[enemy.name],
+        reason: '${enemy.name} mapped to wrong sprite',
+      );
     }
+
+    final scrapper = GameDatabase.getTier2Enemies().first;
+    expect(scrapper.kind, EnemyKind.scrapper);
+    expect(BanterEngine.classify(scrapper), EnemySpeakerKind.human);
+    expect(
+      BanterEngine.classify(GameDatabase.getTier1Enemies().first),
+      EnemySpeakerKind.animal,
+    );
   });
 
   test('WeaponCatalog distinguishes ranged guns from melee weapons', () {
@@ -270,5 +295,40 @@ void main() {
     expect(gunKickPose.showAttackVfx, isTrue);
     expect(gunKickPose.weaponRecoilX, lessThan(0.0));
     expect(gunKickPose.auraAlpha, greaterThan(0.0));
+
+    final walkPose = SpriteMotionEngine.evaluate(
+      mode: SpriteAnimMode.wholeBody,
+      spriteHeight: 62,
+      idleValue: 0.0,
+      walkValue: 0.25,
+      attackProgress: 0.0,
+      deathValue: 0.0,
+      isWalking: true,
+      isShaking: false,
+      isLyingOnGround: false,
+      isRanged: true,
+      hasAura: false,
+      hasSplitLegs: true,
+    );
+    expect(walkPose.backLegAngle, lessThan(0.0));
+    expect(walkPose.frontLegAngle, greaterThan(0.0));
+    expect(walkPose.backLegAngle, closeTo(-walkPose.frontLegAngle, 0.001));
+
+    final idleSplitPose = SpriteMotionEngine.evaluate(
+      mode: SpriteAnimMode.wholeBody,
+      spriteHeight: 62,
+      idleValue: 0.25,
+      walkValue: 0.25,
+      attackProgress: 0.0,
+      deathValue: 0.0,
+      isWalking: false,
+      isShaking: false,
+      isLyingOnGround: false,
+      isRanged: true,
+      hasAura: false,
+      hasSplitLegs: true,
+    );
+    expect(idleSplitPose.backLegAngle, 0.0);
+    expect(idleSplitPose.frontLegAngle, 0.0);
   });
 }

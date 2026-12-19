@@ -1,8 +1,9 @@
-import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'sprite_catalog.dart';
 import 'sprite_motion_engine.dart';
+import 'walk_split_cache.dart';
 import 'weapon_catalog.dart';
+import 'whole_body_painters.dart';
 
 /// Whole-body animated pixel-art sprite view powered by [SpriteMotionEngine],
 /// with optional modular [HeldWeaponSpec] attached to hand anchors.
@@ -22,6 +23,7 @@ class WholeBodySpriteView extends StatefulWidget {
   final HeldWeaponSpec? heldWeapon;
   final Offset? triggerHandAnchor;
   final Offset? forwardHandAnchor;
+  final WalkSplitSpec? walkSplit;
 
   const WholeBodySpriteView({
     super.key,
@@ -40,6 +42,7 @@ class WholeBodySpriteView extends StatefulWidget {
     this.heldWeapon,
     this.triggerHandAnchor,
     this.forwardHandAnchor,
+    this.walkSplit,
   });
 
   @override
@@ -52,6 +55,7 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
   late final AnimationController _walkController;
   late final AnimationController _deathController;
   late final AnimationController _attackController;
+  SplitWalkRig? _splitRig;
 
   @override
   void initState() {
@@ -79,17 +83,22 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
     if (widget.isWalking) _walkController.repeat();
     if (widget.isLyingOnGround) _deathController.value = 1.0;
     if (widget.isAttacking) _attackController.forward(from: 0.0);
+    _loadSplitRig();
   }
 
   @override
   void didUpdateWidget(covariant WholeBodySpriteView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.assetPath != oldWidget.assetPath ||
+        widget.walkSplit != oldWidget.walkSplit) {
+      _splitRig = null;
+      _loadSplitRig();
+    }
     if (widget.isRangedAttack != oldWidget.isRangedAttack) {
       _attackController.duration =
           Duration(milliseconds: widget.isRangedAttack ? 240 : 320);
     }
     if (widget.isWalking && !oldWidget.isWalking) {
-      _walkController.forward(from: 0.0);
       _walkController.repeat();
     } else if (!widget.isWalking && oldWidget.isWalking) {
       _walkController.stop();
@@ -102,6 +111,20 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
     }
     if (widget.isAttacking && !oldWidget.isAttacking) {
       _attackController.forward(from: 0.0);
+    }
+  }
+
+  Future<void> _loadSplitRig() async {
+    final split = widget.walkSplit;
+    if (split == null) return;
+    final path = widget.assetPath;
+    try {
+      final rig = await WalkSplitCache.load(path, split);
+      if (mounted && widget.assetPath == path && widget.walkSplit == split) {
+        setState(() => _splitRig = rig);
+      }
+    } catch (_) {
+      // Fall back to whole-body Image.asset if slicing fails in tests/web.
     }
   }
 
@@ -163,6 +186,8 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
           final deathP = widget.isLyingOnGround
               ? Curves.easeOut.transform(_deathController.value)
               : 0.0;
+          final splitRig = _splitRig;
+          final useArticulatedLegs = splitRig != null && !widget.isLyingOnGround;
           final pose = SpriteMotionEngine.evaluate(
             mode: widget.mode,
             spriteHeight: widget.height,
@@ -175,6 +200,7 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
             isLyingOnGround: widget.isLyingOnGround,
             isRanged: widget.isRangedAttack,
             hasAura: widget.auraColor != null,
+            hasSplitLegs: useArticulatedLegs,
           );
 
           Offset? flashPoint;
@@ -204,23 +230,32 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
                     ),
                   ),
                 ),
-              Transform(
-                alignment: Alignment.bottomCenter,
-                transform: pose.toMatrix(),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    child!,
-                    if (weapon != null && anchor != null)
-                      _buildWeaponOverlay(
-                        weapon: weapon,
-                        anchor: anchor,
-                        scale: weaponScale,
-                        pose: pose,
-                      ),
-                  ],
+              if (useArticulatedLegs)
+                _buildArticulatedBody(
+                  rig: splitRig,
+                  pose: pose,
+                  weapon: weapon,
+                  anchor: anchor,
+                  weaponScale: weaponScale,
+                )
+              else
+                Transform(
+                  alignment: Alignment.bottomCenter,
+                  transform: pose.toMatrix(),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      child!,
+                      if (weapon != null && anchor != null)
+                        _buildWeaponOverlay(
+                          weapon: weapon,
+                          anchor: anchor,
+                          scale: weaponScale,
+                          pose: pose,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
               if (pose.showAttackVfx ||
                   (deathP > 0 &&
                       deathP < 0.95 &&
@@ -228,7 +263,7 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
                 Positioned.fill(
                   child: IgnorePointer(
                     child: CustomPaint(
-                      painter: _SpriteVfxOverlayPainter(
+                      painter: SpriteVfxOverlayPainter(
                         vfxAlpha: pose.vfxAlpha,
                         showAttackVfx: pose.showAttackVfx,
                         isRangedAttack: widget.isRangedAttack,
@@ -244,6 +279,51 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
         },
         child: bodyImg,
       ),
+    );
+  }
+
+  Widget _buildArticulatedBody({
+    required SplitWalkRig rig,
+    required SpritePose pose,
+    required HeldWeaponSpec? weapon,
+    required Offset? anchor,
+    required double weaponScale,
+  }) {
+    final upperMatrix = Matrix4.identity()
+      ..translateByDouble(pose.offsetX, pose.offsetY, 0.0, 1.0)
+      ..rotateZ(pose.bodyAngle)
+      ..scaleByDouble(pose.scaleX, pose.scaleY, 1.0, 1.0);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: ArticulatedWalkPainter(
+              rig: rig,
+              pose: pose,
+              tintColor: widget.tintColor,
+            ),
+          ),
+        ),
+        if (weapon != null && anchor != null)
+          Positioned.fill(
+            child: Transform(
+              alignment: Alignment(0.0, rig.spec.splitY * 2 - 1),
+              transform: upperMatrix,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  _buildWeaponOverlay(
+                    weapon: weapon,
+                    anchor: anchor,
+                    scale: weaponScale,
+                    pose: pose,
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -285,79 +365,4 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
       ),
     );
   }
-}
-
-class _SpriteVfxOverlayPainter extends CustomPainter {
-  final double vfxAlpha;
-  final bool showAttackVfx;
-  final bool isRangedAttack;
-  final double deathProgress;
-  final Color? deathSparkColor;
-  final Offset? effectOrigin;
-
-  _SpriteVfxOverlayPainter({
-    required this.vfxAlpha,
-    required this.showAttackVfx,
-    required this.isRangedAttack,
-    required this.deathProgress,
-    required this.deathSparkColor,
-    this.effectOrigin,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final dw = size.width;
-    final dh = size.height;
-
-    if (showAttackVfx && vfxAlpha > 0) {
-      if (isRangedAttack) {
-        final origin = effectOrigin ?? Offset(dw * 0.92, dh * 0.42);
-        final outer = Paint()
-          ..color = const Color(0xFFFFB300).withValues(alpha: vfxAlpha);
-        final core = Paint()
-          ..color = const Color(0xFFFFFFCC).withValues(alpha: vfxAlpha);
-        canvas.drawRect(Rect.fromLTWH(origin.dx - 2, origin.dy - 4, 9, 8), outer);
-        canvas.drawRect(Rect.fromLTWH(origin.dx + 4, origin.dy - 2, 7, 4), outer);
-        canvas.drawRect(Rect.fromLTWH(origin.dx, origin.dy - 2, 5, 4), core);
-      } else {
-        final origin = effectOrigin ?? Offset(dw * 0.88, dh * 0.48);
-        final slashPaint = Paint()
-          ..color = const Color(0xFFFF5252).withValues(alpha: vfxAlpha)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.0;
-        canvas.drawArc(
-          Rect.fromCenter(center: origin, width: 18, height: 26),
-          -pi * 0.45,
-          pi * 0.9,
-          false,
-          slashPaint,
-        );
-      }
-    }
-
-    if (deathProgress > 0 && deathProgress < 0.95 && deathSparkColor != null) {
-      final sparkAlpha = (1.0 - deathProgress).clamp(0.0, 1.0);
-      final sparkPaint = Paint()
-        ..color = deathSparkColor!.withValues(alpha: sparkAlpha);
-      for (int i = 0; i < 8; i++) {
-        final angle = (i * pi / 4) + 0.3;
-        final dist = 8.0 + deathProgress * 26.0;
-        final sx = dw * 0.5 + cos(angle) * dist;
-        final sy = dh * 0.55 + sin(angle) * dist * 0.7;
-        canvas.drawRect(
-          Rect.fromCenter(center: Offset(sx, sy), width: 3, height: 3),
-          sparkPaint,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SpriteVfxOverlayPainter oldDelegate) =>
-      oldDelegate.vfxAlpha != vfxAlpha ||
-      oldDelegate.showAttackVfx != showAttackVfx ||
-      oldDelegate.deathProgress != deathProgress ||
-      oldDelegate.isRangedAttack != isRangedAttack ||
-      oldDelegate.deathSparkColor != deathSparkColor ||
-      oldDelegate.effectOrigin != effectOrigin;
 }

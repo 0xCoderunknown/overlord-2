@@ -85,6 +85,7 @@ class RoomEnemyView extends StatelessWidget {
             heldWeapon: heldWeapon,
             triggerHandAnchor: spec.triggerHandAnchor,
             forwardHandAnchor: spec.forwardHandAnchor,
+            walkSplit: spec.walkSplit,
           );
 
     return AnimatedSlide(

@@ -1,7 +1,7 @@
 # OVERLORD 2 // Game Design Blueprint
 
 > **DOCUMENT ID:** `OV2-GDD-001`  
-> **DATE:** 16-12-2026  
+> **DATE:** 19-12-2026  
 > **STATUS:** ACTIVE DEVELOPMENT (LANDSCAPE ANDROID & CHROME WEB)
 
 ---
@@ -83,8 +83,8 @@ Each sub-step is scoped for 1–2 sessions with unit/widget test verification be
 - [ ] **3.3 Biome Room Visuals:** Subtle wall/prop variations in `RoomBackgroundView` per location (Clinic monitors, Haunted cobwebs, Black-Site blast doors).
 
 ### Stage 4: Distinct Sprites & Boss Mechanics
-- [ ] **4.1 Enemy & Boss Sprites:** Distinct sprites per archetype (Rat/Hound, Raider/Scrapper, Ghoul, Drone/Mech, Turkey/Behemoth) replacing shared `enemy.png`.
-- [ ] **4.2 Scout Sprites:** Distinct in-room sprites for `Vance`, `Shina`, `Drifter`, `Sentry Bot`, `Alley Cat`, and `Vault Intern`.
+- [x] **4.1 Enemy & Boss Sprites:** Distinct sprites per archetype (Rat/Hound, Raider/Scrapper, Ghoul, Drone/Mech, Turkey/Behemoth) replacing shared `enemy.png`.
+- [x] **4.2 Scout Sprites:** Distinct in-room sprites for `Vance`, `Shina`, `Drifter`, `Sentry Bot`, `Alley Cat`, and `Vault Intern`.
 - [ ] **4.3 Boss Signature Moves:** Telegraphed heavy charge or 50% HP phase shift on Apex Bosses.
 
 ### Stage 5: Scout Traits

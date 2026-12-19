@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/pixel_theme.dart';
 import '../../../domain/models.dart';
 import 'hit_shake.dart';
-import 'scout_rig_view.dart';
 import 'sprite_catalog.dart';
 import 'weapon_catalog.dart';
 import 'whole_body_sprite_view.dart';
@@ -39,37 +38,24 @@ class RoomHeroView extends StatelessWidget {
     final auraColor = player.psychoActive
         ? PixelTheme.alertRed
         : (player.vodkaActive ? PixelTheme.elevatorCyan : null);
-    final spriteWidget = spec.mode == SpriteAnimMode.humanoid
-        ? ScoutRigView(
-            assetPath: spec.assetPath,
-            width: spec.width,
-            height: spec.height,
-            isShaking: isShaking,
-            isLyingOnGround: isLyingOnGround,
-            isWalking: isWalking,
-            isAttacking: isAttacking,
-            isRangedAttack: isRanged,
-            deathSparkColor: PixelTheme.alertRed,
-            tintColor: spec.tintColor,
-            auraColor: auraColor,
-          )
-        : WholeBodySpriteView(
-            assetPath: spec.assetPath,
-            mode: spec.mode,
-            width: spec.width,
-            height: spec.height,
-            isShaking: isShaking,
-            isLyingOnGround: isLyingOnGround,
-            isWalking: isWalking,
-            isAttacking: isAttacking,
-            isRangedAttack: isRanged,
-            deathSparkColor: PixelTheme.alertRed,
-            tintColor: spec.tintColor,
-            auraColor: auraColor,
-            heldWeapon: heldWeapon,
-            triggerHandAnchor: spec.triggerHandAnchor,
-            forwardHandAnchor: spec.forwardHandAnchor,
-          );
+    final spriteWidget = WholeBodySpriteView(
+      assetPath: spec.assetPath,
+      mode: spec.mode,
+      width: spec.width,
+      height: spec.height,
+      isShaking: isShaking,
+      isLyingOnGround: isLyingOnGround,
+      isWalking: isWalking,
+      isAttacking: isAttacking,
+      isRangedAttack: isRanged,
+      deathSparkColor: PixelTheme.alertRed,
+      tintColor: spec.tintColor,
+      auraColor: auraColor,
+      heldWeapon: heldWeapon,
+      triggerHandAnchor: spec.triggerHandAnchor,
+      forwardHandAnchor: spec.forwardHandAnchor,
+      walkSplit: spec.walkSplit,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,

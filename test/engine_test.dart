@@ -224,11 +224,11 @@ void main() {
     });
 
     test('BanterEngine produces two-way exchanges for animals, ghouls, humans, robots, bosses, and tracks roundCount', () {
-      final rat = Enemy(name: 'Mutated Rat', maxHp: 16, minDamage: 2, maxDamage: 6);
-      final ghoul = Enemy(name: 'Feral Ghoul Pack', maxHp: 44, minDamage: 8, maxDamage: 16);
-      final raider = Enemy(name: 'Raider Enforcer', maxHp: 38, minDamage: 8, maxDamage: 14);
-      final mech = Enemy(name: 'Pre-War Battlemech', maxHp: 90, minDamage: 18, maxDamage: 28, isBoss: true);
-      final behemoth = Enemy(name: 'Irradiated Behemoth', maxHp: 85, minDamage: 20, maxDamage: 32, isBoss: true);
+      final rat = Enemy(name: 'Mutated Rat', kind: EnemyKind.mutatedRat, maxHp: 16, minDamage: 2, maxDamage: 6);
+      final ghoul = Enemy(name: 'Feral Ghoul Pack', kind: EnemyKind.feralGhoul, maxHp: 44, minDamage: 8, maxDamage: 16);
+      final raider = Enemy(name: 'Raider Enforcer', kind: EnemyKind.raiderEnforcer, maxHp: 38, minDamage: 8, maxDamage: 14);
+      final mech = Enemy(name: 'Pre-War Battlemech', kind: EnemyKind.battlemech, maxHp: 90, minDamage: 18, maxDamage: 28, isBoss: true);
+      final behemoth = Enemy(name: 'Irradiated Behemoth', kind: EnemyKind.behemoth, maxHp: 85, minDamage: 20, maxDamage: 32, isBoss: true);
 
       final animalEx1 = BanterEngine.buildExchange(enemy: rat, round: 1, isLowHp: false, seed: 1);
       final animalEx2 = BanterEngine.buildExchange(enemy: rat, round: 2, isLowHp: false, seed: 1);

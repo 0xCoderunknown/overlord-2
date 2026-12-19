@@ -217,6 +217,7 @@ class BuildingGenerator {
     final template = pool[rng.nextInt(pool.length)];
     return Enemy(
       name: template.name,
+      kind: template.kind,
       maxHp: template.maxHp,
       minDamage: template.minDamage,
       maxDamage: template.maxDamage,
@@ -231,6 +232,7 @@ class BuildingGenerator {
     final template = bosses[rng.nextInt(bosses.length)];
     return Enemy(
       name: template.name,
+      kind: template.kind,
       maxHp: template.maxHp,
       minDamage: template.minDamage,
       maxDamage: template.maxDamage,

@@ -177,8 +177,21 @@ class ScrapPile {
   });
 }
 
+enum EnemyKind {
+  mutatedRat,
+  feralHound,
+  scrapper,
+  raiderEnforcer,
+  securityDrone,
+  feralGhoul,
+  featherlessTurkey,
+  battlemech,
+  behemoth,
+}
+
 class Enemy {
   final String name;
+  final EnemyKind kind;
   final int maxHp;
   int currentHp;
   final int minDamage;
@@ -189,6 +202,7 @@ class Enemy {
 
   Enemy({
     required this.name,
+    this.kind = EnemyKind.raiderEnforcer,
     required this.maxHp,
     required this.minDamage,
     required this.maxDamage,

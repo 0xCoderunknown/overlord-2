@@ -29,24 +29,16 @@ class BanterEngine {
   BanterEngine._();
 
   static EnemySpeakerKind classify(Enemy enemy) {
-    final lower = enemy.name.toLowerCase();
-    if (lower.contains('drone') || lower.contains('mech')) {
-      return EnemySpeakerKind.robot;
-    }
-    if (enemy.isBoss) {
-      if (lower.contains('turkey')) return EnemySpeakerKind.animal;
-      return EnemySpeakerKind.boss;
-    }
-    if (lower.contains('ghoul')) {
-      return EnemySpeakerKind.ghoul;
-    }
-    if (lower.contains('rat') ||
-        lower.contains('hound') ||
-        lower.contains('dog') ||
-        lower.contains('turkey')) {
-      return EnemySpeakerKind.animal;
-    }
-    return EnemySpeakerKind.human;
+    return switch (enemy.kind) {
+      EnemyKind.securityDrone || EnemyKind.battlemech => EnemySpeakerKind.robot,
+      EnemyKind.featherlessTurkey ||
+      EnemyKind.mutatedRat ||
+      EnemyKind.feralHound => EnemySpeakerKind.animal,
+      EnemyKind.feralGhoul => EnemySpeakerKind.ghoul,
+      EnemyKind.behemoth => EnemySpeakerKind.boss,
+      EnemyKind.scrapper || EnemyKind.raiderEnforcer =>
+        enemy.isBoss ? EnemySpeakerKind.boss : EnemySpeakerKind.human,
+    };
   }
 
   static BanterExchange buildExchange({
@@ -88,7 +80,7 @@ class BanterEngine {
     int seed,
   ) {
     if (round <= 1) {
-      if (enemy.name.toLowerCase().contains('turkey')) {
+      if (enemy.kind == EnemyKind.featherlessTurkey) {
         return BanterExchange.fromPair(BanterDatabase.turkeyOpening);
       }
       final pool = BanterDatabase.animalRound1;

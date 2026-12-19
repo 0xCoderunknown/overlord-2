@@ -14,7 +14,7 @@
 [![Target: Chrome](https://img.shields.io/badge/Web-Google%20Chrome-4285F4?logo=googlechrome)](https://www.google.com/chrome/)
 [![Target: Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android)](https://www.android.com)
 [![Privacy](https://img.shields.io/badge/100%25%20Offline-Zero%20Trackers-brightgreen)](#-100-offline--zero-bloat)
-[![Changelog](https://img.shields.io/badge/Changelog-0.0.8-green.svg)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/Changelog-0.0.9-green.svg)](CHANGELOG.md)
 
 **Overlord 2** is a gritty 2D side-cutaway pixel-art dungeon crawler inspired by *Fallout Shelter* and *Dead Cells*.
 
@@ -91,7 +91,7 @@ flutter test
 ```
 
 ### Project Layout
-* `lib/domain/` — Pure Dart models (`models.dart`, `vault_models.dart`)
+* `lib/domain/` — Pure Dart models (`models.dart`, `vault_models.dart`, `weapon_visual.dart`)
 * `lib/data/` — Bestiary, gear tables, and Vault archive datasets
 * `lib/engine/` — Procedural building generator, combat math, bunker manager (`bunker_manager.dart`, `bunker_medbay.dart`, `bunker_storage.dart`), and exploration controller (`exploration_controller.dart`, `exploration_combat.dart`, `exploration_inventory.dart`)
 * `lib/presentation/` — Bunker screens, cutaway expedition viewport (`BuildingLayoutMetrics`), and pixel room widgets

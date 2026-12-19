@@ -299,7 +299,7 @@ extension ExplorationCombatExtension on ExplorationController {
     final slain = targetRoom.enemy;
     if (slain != null) {
       sessionKills++;
-      if (slain.name.toLowerCase().contains('rat')) sessionRatsKilled++;
+      if (slain.kind == EnemyKind.mutatedRat) sessionRatsKilled++;
       if (slain.isBoss) sessionBossesKilled++;
     }
 

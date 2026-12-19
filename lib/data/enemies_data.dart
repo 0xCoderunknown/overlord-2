@@ -7,6 +7,7 @@ class EnemiesData {
   static List<Enemy> getTier1Enemies() => [
         Enemy(
           name: 'Mutated Rat',
+          kind: EnemyKind.mutatedRat,
           maxHp: 22,
           minDamage: 5,
           maxDamage: 9,
@@ -15,6 +16,7 @@ class EnemiesData {
         ),
         Enemy(
           name: 'Feral Hound',
+          kind: EnemyKind.feralHound,
           maxHp: 28,
           minDamage: 7,
           maxDamage: 11,
@@ -26,6 +28,7 @@ class EnemiesData {
   static List<Enemy> getTier2Enemies() => [
         Enemy(
           name: 'Desperate Scrapper',
+          kind: EnemyKind.scrapper,
           maxHp: 36,
           minDamage: 9,
           maxDamage: 14,
@@ -34,6 +37,7 @@ class EnemiesData {
         ),
         Enemy(
           name: 'Raider Enforcer',
+          kind: EnemyKind.raiderEnforcer,
           maxHp: 44,
           minDamage: 11,
           maxDamage: 16,
@@ -45,6 +49,7 @@ class EnemiesData {
   static List<Enemy> getTier3Enemies() => [
         Enemy(
           name: 'Security Drone',
+          kind: EnemyKind.securityDrone,
           maxHp: 52,
           minDamage: 13,
           maxDamage: 19,
@@ -53,6 +58,7 @@ class EnemiesData {
         ),
         Enemy(
           name: 'Feral Ghoul Pack',
+          kind: EnemyKind.feralGhoul,
           maxHp: 48,
           minDamage: 12,
           maxDamage: 17,
@@ -64,6 +70,7 @@ class EnemiesData {
   static List<Enemy> getApexBosses() => [
         Enemy(
           name: 'Featherless Turkey',
+          kind: EnemyKind.featherlessTurkey,
           maxHp: 75,
           minDamage: 15,
           maxDamage: 22,
@@ -74,6 +81,7 @@ class EnemiesData {
         ),
         Enemy(
           name: 'Pre-War Battlemech',
+          kind: EnemyKind.battlemech,
           maxHp: 85,
           minDamage: 16,
           maxDamage: 24,
@@ -84,6 +92,7 @@ class EnemiesData {
         ),
         Enemy(
           name: 'Irradiated Behemoth',
+          kind: EnemyKind.behemoth,
           maxHp: 80,
           minDamage: 15,
           maxDamage: 23,

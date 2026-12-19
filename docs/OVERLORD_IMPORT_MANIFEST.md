@@ -1,7 +1,7 @@
 # OVERLORD 1 $\rightarrow$ OVERLORD 2 // Import & Asset Manifest
 
 > **DOCUMENT ID:** `OV2-MANIFEST-001`  
-> **DATE:** 14-12-2026  
+> **DATE:** 19-12-2026  
 > **SOURCE REPOSITORY:** `../overlord-game`  
 > **STATUS:** TRACKING ACTIVE VS STANDBY IMPORTS (`Active` only when imported in `lib/`)
 
@@ -68,5 +68,5 @@ All assets are registered in [`pubspec.yaml`](../pubspec.yaml) and rendered with
 | `can_food.png` | [`assets/images/items/can_food.png`](../assets/images/items/can_food.png) | Field Rations icon |
 | `overseer.webp` | [`assets/images/char/overseer.webp`](../assets/images/char/overseer.webp) | Overseer & Sentry Bot portrait |
 | `jonny.webp` | [`assets/images/char/jonny.webp`](../assets/images/char/jonny.webp) | Shina & Drifter portrait |
-| `hero.png` | [`assets/images/hero.png`](../assets/images/hero.png) | 5-part scout rig (with per-scout uniform tints) & Vance / Alley Cat portrait |
-| `enemy.png` | [`assets/images/enemy.png`](../assets/images/enemy.png) | Hostile & Boss sprite |
+| `hero.png` | [`assets/images/hero.png`](../assets/images/hero.png) | Vance / Alley Cat bunker portrait fallback (in-room scouts now use `assets/images/char/*_body.png` & `alley_cat_sprite.png`) |
+| `enemy.png` | [`assets/images/enemy.png`](../assets/images/enemy.png) | `Raider Enforcer` 6-part rig (other enemies/bosses now use `assets/images/enemies/*.png`) |

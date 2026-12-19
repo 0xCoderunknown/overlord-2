@@ -26,7 +26,7 @@ class RigBlueprint {
 
   Offset pivotFor(RigPartId id) => pivots[id] ?? const Offset(0.5, 0.5);
 
-  /// Blueprint tuned for `assets/images/hero.png` (781x940).
+  /// Blueprint tuned for `assets/images/hero.png` (104x124).
   static final RigBlueprint hero = RigBlueprint(
     pivots: const {
       RigPartId.backLeg: Offset(0.26, 0.55),
@@ -59,28 +59,28 @@ class RigBlueprint {
     },
   );
 
-  /// Blueprint tuned for `assets/images/enemy.png` (971x827).
+  /// Blueprint tuned for `assets/images/enemy.png` (154x132).
   static final RigBlueprint enemy = RigBlueprint(
     pivots: const {
-      RigPartId.backLeg: Offset(0.40, 0.56),
-      RigPartId.frontLeg: Offset(0.58, 0.56),
-      RigPartId.backArm: Offset(0.30, 0.32),
-      RigPartId.torso: Offset(0.50, 0.42),
-      RigPartId.head: Offset(0.53, 0.24),
-      RigPartId.frontArm: Offset(0.64, 0.34),
+      RigPartId.backLeg: Offset(0.39, 0.66),
+      RigPartId.frontLeg: Offset(0.58, 0.66),
+      RigPartId.backArm: Offset(0.28, 0.36),
+      RigPartId.torso: Offset(0.49, 0.45),
+      RigPartId.head: Offset(0.53, 0.25),
+      RigPartId.frontArm: Offset(0.65, 0.38),
     },
     classifyPixel: (nx, ny) {
-      if (ny < 0.26 && nx >= 0.40 && nx <= 0.66) {
+      if (ny < 0.28 && nx >= 0.40 && nx <= 0.66) {
         return RigPartId.head;
       }
-      if (nx < 0.32 && ny >= 0.05 && ny < 0.68) {
+      if (nx < 0.32 && ny >= 0.05 && ny < 0.66) {
         return RigPartId.backArm;
       }
-      if (nx >= 0.62 && ny >= 0.24 && ny < 0.66) {
+      if (nx >= 0.63 && ny >= 0.24 && ny < 0.66) {
         return RigPartId.frontArm;
       }
-      if (ny >= 0.56) {
-        return nx < 0.48 ? RigPartId.backLeg : RigPartId.frontLeg;
+      if (ny >= 0.66) {
+        return nx < 0.49 ? RigPartId.backLeg : RigPartId.frontLeg;
       }
       return RigPartId.torso;
     },

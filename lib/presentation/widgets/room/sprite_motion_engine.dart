@@ -16,6 +16,10 @@ class SpritePose {
   final double auraAlpha;
   final double vfxAlpha;
   final bool showAttackVfx;
+  final double backLegAngle;
+  final double frontLegAngle;
+  final double backLegLiftY;
+  final double frontLegLiftY;
 
   const SpritePose({
     this.offsetX = 0.0,
@@ -28,6 +32,10 @@ class SpritePose {
     this.auraAlpha = 0.0,
     this.vfxAlpha = 0.0,
     this.showAttackVfx = false,
+    this.backLegAngle = 0.0,
+    this.frontLegAngle = 0.0,
+    this.backLegLiftY = 0.0,
+    this.frontLegLiftY = 0.0,
   });
 
   Matrix4 toMatrix() => Matrix4.identity()
@@ -88,10 +96,12 @@ class SpriteMotionEngine {
     required bool isLyingOnGround,
     required bool isRanged,
     required bool hasAura,
+    bool hasSplitLegs = false,
   }) {
+    final walkPhase = walkValue * 2 * pi;
     final breath = isLyingOnGround ? 0.0 : sin(idleValue * 2 * pi);
-    final stride =
-        (isWalking && !isLyingOnGround) ? sin(walkValue * 2 * pi) : 0.0;
+    final stride = (isWalking && !isLyingOnGround) ? sin(walkPhase) : 0.0;
+    final cosStride = (isWalking && !isLyingOnGround) ? cos(walkPhase) : 0.0;
     final deathP =
         isLyingOnGround ? Curves.easeOut.transform(deathValue.clamp(0.0, 1.0)) : 0.0;
     final activeAttack = isLyingOnGround ? 0.0 : attackProgress.clamp(0.0, 1.0);
@@ -118,6 +128,14 @@ class SpriteMotionEngine {
     final weaponRecoilX = isRanged ? -env * 3.0 : env * 3.2;
     final weaponAngleDelta = isRanged ? -env * 0.18 : env * 1.25;
 
+    final strideAmp = mode == SpriteAnimMode.heavy ? 0.20 : 0.28;
+    final liftAmp = mode == SpriteAnimMode.heavy ? 1.4 : 2.2;
+    final canArticulate = hasSplitLegs && isWalking && !isLyingOnGround;
+    final backLegAngle = canArticulate ? -stride * strideAmp : 0.0;
+    final frontLegAngle = canArticulate ? stride * strideAmp : 0.0;
+    final backLegLiftY = canArticulate ? -max(0.0, cosStride) * liftAmp : 0.0;
+    final frontLegLiftY = canArticulate ? -max(0.0, -cosStride) * liftAmp : 0.0;
+
     final (offsetX, offsetY, bodyAngle, scaleX, scaleY) = switch (mode) {
       SpriteAnimMode.floating => (
           env * (isRanged ? -2.2 : 5.5),
@@ -135,9 +153,12 @@ class SpriteMotionEngine {
         ),
       SpriteAnimMode.heavy => (
           env * (isRanged ? -1.8 : 5.0),
-          (isWalking ? -stride.abs() * 1.8 : 0.0) + deathP * spriteHeight * 0.20,
+          (isWalking ? -stride.abs() * (hasSplitLegs ? 1.1 : 1.8) : 0.0) +
+              deathP * spriteHeight * 0.20,
           (isShaking ? -0.05 : 0.0) +
-              (isWalking ? stride * 0.03 : 0.0) +
+              (isWalking
+                  ? (hasSplitLegs ? 0.02 + stride * 0.015 : stride * 0.03)
+                  : 0.0) +
               env * 0.06 -
               deathP * 1.25,
           1.0,
@@ -145,9 +166,12 @@ class SpriteMotionEngine {
         ),
       _ => (
           env * (isRanged ? -1.8 : 6.0),
-          (isWalking ? -stride.abs() * 2.6 : 0.0) + deathP * spriteHeight * 0.22,
+          (isWalking ? -stride.abs() * (hasSplitLegs ? 1.4 : 2.6) : 0.0) +
+              deathP * spriteHeight * 0.22,
           hitTilt +
-              (isWalking ? 0.05 + stride * 0.04 : 0.0) +
+              (isWalking
+                  ? (hasSplitLegs ? 0.035 + stride * 0.02 : 0.05 + stride * 0.04)
+                  : 0.0) +
               env * (isRanged ? -0.04 : 0.11) -
               deathP * 1.25,
           1.0,
@@ -166,6 +190,10 @@ class SpriteMotionEngine {
       auraAlpha: auraAlpha,
       vfxAlpha: vfxAlpha,
       showAttackVfx: showVfx,
+      backLegAngle: backLegAngle,
+      frontLegAngle: frontLegAngle,
+      backLegLiftY: backLegLiftY,
+      frontLegLiftY: frontLegLiftY,
     );
   }
 }

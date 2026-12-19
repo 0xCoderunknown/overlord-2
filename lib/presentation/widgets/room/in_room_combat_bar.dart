@@ -114,7 +114,7 @@ class InRoomCombatBar extends StatelessWidget {
 
   Widget _buildBanterPill(Room room, BanterExchange banter, bool isHeroReplying) {
     final speakerText = isHeroReplying
-        ? 'VANCE: "${banter.heroLine}"'
+        ? '${player.name.toUpperCase()}: "${banter.heroLine}"'
         : '${room.enemy!.name.toUpperCase()}: "${banter.enemyLine}"';
     final speakerColor =
         isHeroReplying ? PixelTheme.neonGreen : PixelTheme.warningAmber;
