@@ -37,7 +37,7 @@
 - **`domain/` (`models.dart`, `vault_models.dart`):** Pure Dart only (`dart:*` + `domain/`). Never import Flutter, `engine/`, `data/`, or `presentation/`.
 - **`data/` (`game_database.dart`, `banter_database.dart`, `vault_archive/`):** Static datasets (`dart:*` + `domain/`). Never hardcode large content pools in `engine/` or `presentation/`.
 - **`engine/`:** Pure engines (`BanterEngine`, `BuildingGenerator`, `CombatEngine`) use `dart:*`, `domain/`, `data/` only. Reactive controllers (`ExplorationController` + `exploration_combat.dart` / `exploration_inventory.dart`, `BunkerManager` + `bunker_medbay.dart`) may import `package:flutter/foundation.dart` solely for `ChangeNotifier`. Never import `presentation/` or `material_ui`.
-- **`presentation/` (`bunker/`, `screens/`, `widgets/` including `room/` with `BuildingLayoutMetrics`, `terminal/`, `expedition_overlay_hud.dart`, `building_viewport.dart`, `backpack_sheet.dart`):** Keep files modular (`< 400` lines target).
+- **`presentation/` (`bunker/`, `screens/`, `widgets/` including `room/` with `BuildingLayoutMetrics`, `SpriteCatalog`, `WeaponCatalog`, `SpriteMotionEngine`, `WholeBodySpriteView`, `terminal/`, `expedition_overlay_hud.dart`, `building_viewport.dart`, `backpack_sheet.dart`):** Keep files modular (`< 400` lines target).
 
 ---
 

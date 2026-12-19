@@ -119,9 +119,29 @@ class Item {
 
     if (eq.isWeapon) {
       typeStr = 'weapon';
-      img = eq.maxStat >= 16
-          ? 'assets/images/items/weapon.png'
-          : 'assets/images/items/pistol.png';
+      final key = '${eq.id} ${eq.name}'.toLowerCase();
+      if (key.contains('stapler') || key.contains('staple')) {
+        img = 'assets/images/weapons/staple_gun.png';
+      } else if (key.contains('nailgun')) {
+        img = 'assets/images/weapons/nailgun.png';
+      } else if (key.contains('plasma') || key.contains('torch')) {
+        img = 'assets/images/weapons/plasma_torch.png';
+      } else if (key.contains('shotgun')) {
+        img = 'assets/images/weapons/shotgun.png';
+      } else if (key.contains('rifle')) {
+        img = 'assets/images/weapons/service_rifle.png';
+      } else if (key.contains('pistol')) {
+        img = 'assets/images/weapons/pipe_pistol.png';
+      } else if (key.contains('rebar') ||
+          key.contains('pipe') ||
+          key.contains('club') ||
+          key.contains('bat')) {
+        img = 'assets/images/weapons/rebar_club.png';
+      } else {
+        img = eq.maxStat >= 16
+            ? 'assets/images/items/weapon.png'
+            : 'assets/images/items/pistol.png';
+      }
       stackable = false;
     } else if (eq.isArmor) {
       typeStr = 'armor';

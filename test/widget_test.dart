@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:overlord_2/data/game_database.dart';
 import 'package:overlord_2/domain/models.dart';
+import 'package:overlord_2/domain/vault_models.dart';
 import 'package:overlord_2/engine/bunker_manager.dart';
 import 'package:overlord_2/main.dart';
 import 'package:overlord_2/presentation/bunker/facility_screen.dart';
@@ -10,6 +12,9 @@ import 'package:overlord_2/presentation/bunker/overseer_screen.dart';
 import 'package:overlord_2/presentation/bunker/widgets/medbay_beds_panel.dart';
 import 'package:overlord_2/presentation/screens/expedition_screen.dart';
 import 'package:overlord_2/presentation/widgets/backpack_sheet.dart';
+import 'package:overlord_2/presentation/widgets/room/sprite_catalog.dart';
+import 'package:overlord_2/presentation/widgets/room/sprite_motion_engine.dart';
+import 'package:overlord_2/presentation/widgets/room/weapon_catalog.dart';
 
 void main() {
   testWidgets('Overlord 2 renders Overseer Command Deck and launches expedition', (
@@ -138,5 +143,132 @@ void main() {
     expect(find.text('PASSIVE'), findsOneWidget);
     expect(find.text('POCKET'), findsOneWidget);
     expect(find.text('EQUIP'), findsOneWidget);
+  });
+
+  test('SpriteCatalog maps every starter and enemy to an existing asset file', () {
+    for (final starter in GameDatabase.starters) {
+      final spec = SpriteCatalog.forHero(ScoutCharacter(name: starter.name));
+      expect(File(spec.assetPath).existsSync(), isTrue, reason: starter.name);
+    }
+    final intern = SpriteCatalog.forHero(ScoutCharacter(name: 'Vault Intern'));
+    expect(File(intern.assetPath).existsSync(), isTrue);
+
+    final allEnemies = [
+      ...GameDatabase.getTier1Enemies(),
+      ...GameDatabase.getTier2Enemies(),
+      ...GameDatabase.getTier3Enemies(),
+      ...GameDatabase.getApexBosses(),
+    ];
+    for (final enemy in allEnemies) {
+      final spec = SpriteCatalog.forEnemy(enemy);
+      expect(File(spec.assetPath).existsSync(), isTrue, reason: enemy.name);
+    }
+  });
+
+  test('WeaponCatalog distinguishes ranged guns from melee weapons', () {
+    for (final tier in [1, 2, 3]) {
+      for (final w in GameDatabase.getWeaponsByTier(
+        tier,
+        unlockedIds: {'unlock_bat'},
+      )) {
+        final expectedRanged = switch (w.id) {
+          'w_rebar' || 'w_nail_bat' => false,
+          _ => true,
+        };
+        expect(
+          WeaponCatalog.isRangedWeapon(w),
+          expectedRanged,
+          reason: '${w.id} (${w.name})',
+        );
+        final held = WeaponCatalog.forEquipment(w);
+        expect(held, isNotNull, reason: '${w.id} missing held weapon');
+        expect(
+          File(held!.assetPath).existsSync(),
+          isTrue,
+          reason: held.assetPath,
+        );
+      }
+    }
+    for (final starter in GameDatabase.starters) {
+      final held = WeaponCatalog.forEquipment(starter.weapon);
+      if (held != null) {
+        expect(File(held.assetPath).existsSync(), isTrue, reason: starter.name);
+      }
+    }
+    expect(WeaponCatalog.isRangedForEnemy(GameDatabase.getTier1Enemies().first), isFalse);
+    expect(WeaponCatalog.isRangedForEnemy(GameDatabase.getTier2Enemies()[1]), isTrue);
+    expect(WeaponCatalog.isRangedForEnemy(GameDatabase.getTier3Enemies().first), isTrue);
+  });
+
+  test('Item.fromEquipmentItem wires weapon UI cards to real weapon sprites', () {
+    for (final tier in [1, 2, 3]) {
+      for (final w in GameDatabase.getWeaponsByTier(
+        tier,
+        unlockedIds: {'unlock_bat'},
+      )) {
+        final item = Item.fromEquipmentItem(w);
+        expect(item.imagePath, isNotNull, reason: w.id);
+        expect(
+          item.imagePath!.startsWith('assets/images/weapons/'),
+          isTrue,
+          reason: '${w.id} -> ${item.imagePath}',
+        );
+        expect(File(item.imagePath!).existsSync(), isTrue, reason: item.imagePath);
+      }
+    }
+  });
+
+  test('SpriteMotionEngine produces melee wind-up/cleave and ranged recoil VFX', () {
+    final windup = SpriteMotionEngine.attackEnvelope(progress: 0.20, isRanged: false);
+    final cleave = SpriteMotionEngine.attackEnvelope(progress: 0.56, isRanged: false);
+    expect(windup, lessThan(0.0));
+    expect(cleave, closeTo(1.0, 0.01));
+
+    final meleeWindupPose = SpriteMotionEngine.evaluate(
+      mode: SpriteAnimMode.wholeBody,
+      spriteHeight: 62,
+      idleValue: 0.0,
+      walkValue: 0.0,
+      attackProgress: 0.15,
+      deathValue: 0.0,
+      isWalking: false,
+      isShaking: false,
+      isLyingOnGround: false,
+      isRanged: false,
+      hasAura: false,
+    );
+    expect(meleeWindupPose.showAttackVfx, isFalse);
+
+    final meleeSlashPose = SpriteMotionEngine.evaluate(
+      mode: SpriteAnimMode.wholeBody,
+      spriteHeight: 62,
+      idleValue: 0.0,
+      walkValue: 0.0,
+      attackProgress: 0.45,
+      deathValue: 0.0,
+      isWalking: false,
+      isShaking: false,
+      isLyingOnGround: false,
+      isRanged: false,
+      hasAura: false,
+    );
+    expect(meleeSlashPose.showAttackVfx, isTrue);
+
+    final gunKickPose = SpriteMotionEngine.evaluate(
+      mode: SpriteAnimMode.wholeBody,
+      spriteHeight: 62,
+      idleValue: 0.0,
+      walkValue: 0.0,
+      attackProgress: 0.15,
+      deathValue: 0.0,
+      isWalking: false,
+      isShaking: false,
+      isLyingOnGround: false,
+      isRanged: true,
+      hasAura: true,
+    );
+    expect(gunKickPose.showAttackVfx, isTrue);
+    expect(gunKickPose.weaponRecoilX, lessThan(0.0));
+    expect(gunKickPose.auraAlpha, greaterThan(0.0));
   });
 }

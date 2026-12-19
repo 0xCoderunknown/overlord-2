@@ -4,6 +4,9 @@ import '../../../domain/models.dart';
 import '../../../engine/banter_engine.dart';
 import 'hit_shake.dart';
 import 'scout_rig_view.dart';
+import 'sprite_catalog.dart';
+import 'weapon_catalog.dart';
+import 'whole_body_sprite_view.dart';
 
 class RoomEnemyView extends StatelessWidget {
   final Enemy enemy;
@@ -32,6 +35,15 @@ class RoomEnemyView extends StatelessWidget {
     final isRobot = kind == EnemySpeakerKind.robot;
     final isBeastOrGhoul =
         kind == EnemySpeakerKind.animal || kind == EnemySpeakerKind.ghoul;
+    final spec = SpriteCatalog.forEnemy(enemy);
+    final heldWeapon =
+        spec.allowModularWeapon ? WeaponCatalog.forEnemy(enemy) : null;
+    final isRanged = heldWeapon?.isRanged ?? WeaponCatalog.isRangedForEnemy(enemy);
+    // Alpha / Apex Boss rule: 1.2x visual scale + pulsing red aura
+    final alphaScale = enemy.isBoss ? 1.2 : 1.0;
+    final drawW = spec.width * alphaScale;
+    final drawH = spec.height * alphaScale;
+    final auraColor = enemy.isBoss ? PixelTheme.alertRed : null;
 
     final knockbackX = isLyingOnGround && !isBeastOrGhoul
         ? (facesLeft ? 0.16 : -0.16)
@@ -44,6 +56,36 @@ class RoomEnemyView extends StatelessWidget {
     final sparkColor = enemy.isBoss
         ? PixelTheme.warningAmber
         : (isRobot ? PixelTheme.elevatorCyan : PixelTheme.alertRed);
+
+    final spriteWidget = spec.mode == SpriteAnimMode.humanoid
+        ? ScoutRigView(
+            assetPath: spec.assetPath,
+            width: drawW,
+            height: drawH,
+            isShaking: isShaking,
+            isLyingOnGround: isLyingOnGround,
+            isAttacking: isAttacking,
+            isRangedAttack: isRanged,
+            deathSparkColor: sparkColor,
+            tintColor: spec.tintColor,
+            auraColor: auraColor,
+          )
+        : WholeBodySpriteView(
+            assetPath: spec.assetPath,
+            mode: spec.mode,
+            width: drawW,
+            height: drawH,
+            isShaking: isShaking,
+            isLyingOnGround: isLyingOnGround,
+            isAttacking: isAttacking,
+            isRangedAttack: isRanged,
+            deathSparkColor: sparkColor,
+            tintColor: spec.tintColor,
+            auraColor: auraColor,
+            heldWeapon: heldWeapon,
+            triggerHandAnchor: spec.triggerHandAnchor,
+            forwardHandAnchor: spec.forwardHandAnchor,
+          );
 
     return AnimatedSlide(
       offset: slideOffset,
@@ -89,24 +131,20 @@ class RoomEnemyView extends StatelessWidget {
               damagePopup: damagePopup,
               child: Transform.flip(
                 flipX: facesLeft,
-                child: ScoutRigView(
-                  assetPath: 'assets/images/enemy.png',
-                  width: enemy.isBoss ? 76 : 62,
-                  height: enemy.isBoss ? 82 : 66,
-                  isShaking: isShaking,
-                  isLyingOnGround: isLyingOnGround,
-                  isAttacking: isAttacking,
-                  deathSparkColor: sparkColor,
-                ),
+                child: spriteWidget,
               ),
             ),
           ),
           // Ground shadow on walking rail
           Container(
-            width: isLyingOnGround ? 54 : (enemy.isBoss ? 44 : 32),
+            width: isLyingOnGround
+                ? 54
+                : (enemy.isBoss ? 48 : (spec.mode == SpriteAnimMode.floating ? 24 : 36)),
             height: 3,
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.7),
+              color: Colors.black.withValues(
+                alpha: spec.mode == SpriteAnimMode.floating ? 0.45 : 0.7,
+              ),
               borderRadius: BorderRadius.circular(2),
             ),
           ),

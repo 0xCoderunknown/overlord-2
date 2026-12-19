@@ -24,3 +24,5 @@ flutter:
     - assets/images/
     - assets/images/items/
     - assets/images/char/
+    - assets/images/enemies/
+    - assets/images/weapons/

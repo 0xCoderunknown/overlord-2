@@ -3,6 +3,9 @@ import '../../../core/pixel_theme.dart';
 import '../../../domain/models.dart';
 import 'hit_shake.dart';
 import 'scout_rig_view.dart';
+import 'sprite_catalog.dart';
+import 'weapon_catalog.dart';
+import 'whole_body_sprite_view.dart';
 
 class RoomHeroView extends StatelessWidget {
   final ScoutCharacter player;
@@ -24,18 +27,49 @@ class RoomHeroView extends StatelessWidget {
     this.isAttacking = false,
   });
 
-  static Color? _scoutTintFor(String name) => switch (name.toLowerCase()) {
-        'kael' => const Color(0xFFB3E5FC),
-        'sora' => const Color(0xFFFFE0B2),
-        'trench' => const Color(0xFFD7CCC8),
-        'nyx' => const Color(0xFFE1BEE7),
-        'vault intern' => const Color(0xFFCFD8DC),
-        _ => null,
-      };
-
   @override
   Widget build(BuildContext context) {
     final hpRatio = (player.currentHp / player.maxHp).clamp(0.0, 1.0);
+    final spec = SpriteCatalog.forHero(player);
+    final heldWeapon = spec.allowModularWeapon
+        ? WeaponCatalog.forEquipment(player.equippedWeapon)
+        : null;
+    final isRanged = heldWeapon?.isRanged ??
+        WeaponCatalog.isRangedWeapon(player.equippedWeapon);
+    final auraColor = player.psychoActive
+        ? PixelTheme.alertRed
+        : (player.vodkaActive ? PixelTheme.elevatorCyan : null);
+    final spriteWidget = spec.mode == SpriteAnimMode.humanoid
+        ? ScoutRigView(
+            assetPath: spec.assetPath,
+            width: spec.width,
+            height: spec.height,
+            isShaking: isShaking,
+            isLyingOnGround: isLyingOnGround,
+            isWalking: isWalking,
+            isAttacking: isAttacking,
+            isRangedAttack: isRanged,
+            deathSparkColor: PixelTheme.alertRed,
+            tintColor: spec.tintColor,
+            auraColor: auraColor,
+          )
+        : WholeBodySpriteView(
+            assetPath: spec.assetPath,
+            mode: spec.mode,
+            width: spec.width,
+            height: spec.height,
+            isShaking: isShaking,
+            isLyingOnGround: isLyingOnGround,
+            isWalking: isWalking,
+            isAttacking: isAttacking,
+            isRangedAttack: isRanged,
+            deathSparkColor: PixelTheme.alertRed,
+            tintColor: spec.tintColor,
+            auraColor: auraColor,
+            heldWeapon: heldWeapon,
+            triggerHandAnchor: spec.triggerHandAnchor,
+            forwardHandAnchor: spec.forwardHandAnchor,
+          );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -68,18 +102,7 @@ class RoomHeroView extends StatelessWidget {
             damagePopup: damagePopup,
             child: Transform.flip(
               flipX: !facesRight,
-              child: ScoutRigView(
-                isShaking: isShaking,
-                isLyingOnGround: isLyingOnGround,
-                isWalking: isWalking,
-                isAttacking: isAttacking,
-                isRangedAttack: true,
-                deathSparkColor: PixelTheme.alertRed,
-                tintColor: _scoutTintFor(player.name),
-                auraColor: player.psychoActive
-                    ? PixelTheme.alertRed
-                    : (player.vodkaActive ? PixelTheme.elevatorCyan : null),
-              ),
+              child: spriteWidget,
             ),
           ),
         ),

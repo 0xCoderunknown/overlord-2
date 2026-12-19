@@ -41,7 +41,7 @@ No split minimaps or detached battle arenas. Everything happens right inside the
 * **Eyes on the Action:** Your HP bar sits right over your scout's head, enemy HP bars sit over theirs, and sequential two-way banter and room observations appear right inside the room.
 
 ### ⚔️ Snappy 1v1 Room Duels
-* **Aggro & Impact:** Enemies step forward when they spot your scout. Every strike shakes the target, flashes on impact, and pops floating numbers straight off the fighter—amber/red damage (`-14`), cyan armor blocks (`BLOCKED`), or green medkit heals (`+50`).
+* **Aggro & Impact:** Enemies step forward when they spot your scout. Scouts and humanoid enemies visibly swap modular guns and melee weapons—guns kick back with muzzle flashes, melee swings pull back and cleave with red slash arcs, Alpha/Boss enemies loom at `1.2×` scale with a pulsing red aura, and floating numbers pop straight off the target (`-14`, `BLOCKED`, `+50`).
 * **No Walls of Math:** No cluttered turn banners or combat spreadsheets—just crisp animations and two-way combat banter.
 * **Dramatic Knockdowns:** Defeated fighters freeze at `0 HP`, collapse in a 5-part modular animation with archetype spark/dust bursts, and dissolve into a searchable scrap pile.
 
