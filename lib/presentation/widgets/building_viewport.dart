@@ -178,12 +178,14 @@ class BuildingViewport extends StatelessWidget {
     final rooms = floors[f].rooms;
     final r = controller.currentRoomIndex.clamp(0, rooms.length - 1);
 
-    final pos = BuildingLayoutMetrics.scoutPosition(
+    final room = rooms[r];
+    final centerPos = BuildingLayoutMetrics.scoutPosition(
       controller.building,
       f,
       r,
       isScoutOnLeft: controller.isScoutOnLeft,
     );
+    final slotWidth = BuildingLayoutMetrics.slotWidthFor(room);
 
     final isMoving = controller.isScoutWalking || controller.isRidingElevator;
 
@@ -192,11 +194,11 @@ class BuildingViewport extends StatelessWidget {
         milliseconds: isMoving ? controller.walkDurationMs : 250,
       ),
       curve: Curves.linear,
-      left: pos.dx,
-      bottom: pos.dy,
+      left: centerPos.dx - slotWidth / 2,
+      bottom: centerPos.dy,
       child: IgnorePointer(
         child: SizedBox(
-          width: rooms[r].isElevator ? 100.0 : null,
+          width: slotWidth,
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,

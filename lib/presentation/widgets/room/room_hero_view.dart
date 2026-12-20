@@ -55,6 +55,7 @@ class RoomHeroView extends StatelessWidget {
       triggerHandAnchor: spec.triggerHandAnchor,
       forwardHandAnchor: spec.forwardHandAnchor,
       walkSplit: spec.walkSplit,
+      attackOrigin: spec.attackOrigin,
     );
 
     return Column(
@@ -108,6 +109,8 @@ class RoomHeroView extends StatelessWidget {
             color: PixelTheme.roomVoid.withValues(alpha: 0.9),
             child: Text(
               '${player.name.toUpperCase()} (${player.currentHp}HP)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: PixelTheme.pixelStyle(
                 fontSize: 7,
                 fontWeight: FontWeight.bold,

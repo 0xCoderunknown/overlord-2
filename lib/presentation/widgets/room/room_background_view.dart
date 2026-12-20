@@ -14,15 +14,73 @@ class RoomBackgroundView extends StatelessWidget {
     required this.isCleared,
   });
 
+  /// Maps each non-elevator [RoomType] to its custom `720×380` dark cutaway backdrop.
+  static String? assetFor(RoomType type) => switch (type) {
+        RoomType.entrance => 'assets/images/rooms/entrance.jpg',
+        RoomType.corridor => 'assets/images/rooms/corridor.jpg',
+        RoomType.office => 'assets/images/rooms/office.jpg',
+        RoomType.clinic => 'assets/images/rooms/clinic.jpg',
+        RoomType.generator => 'assets/images/rooms/generator.jpg',
+        RoomType.storage => 'assets/images/rooms/storage.jpg',
+        RoomType.bossChamber => 'assets/images/rooms/boss_chamber.jpg',
+        RoomType.elevator => null,
+      };
+
   @override
   Widget build(BuildContext context) {
-    return Positioned.fill(
-      child: CustomPaint(
-        painter: _CutawayRoomPainter(
-          roomType: roomType,
-          isActive: isActive,
-          isCleared: isCleared,
+    final assetPath = assetFor(roomType);
+    if (assetPath == null) {
+      return Positioned.fill(
+        child: CustomPaint(
+          painter: _CutawayRoomPainter(
+            roomType: roomType,
+            isActive: isActive,
+            isCleared: isCleared,
+          ),
         ),
+      );
+    }
+
+    final isBossChamber = roomType == RoomType.bossChamber;
+    final dimAlpha = isActive ? (isBossChamber ? 0.14 : 0.12) : (isCleared ? 0.42 : 0.64);
+
+    return Positioned.fill(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            assetPath,
+            fit: BoxFit.cover,
+            alignment: Alignment.bottomCenter,
+            filterQuality: FilterQuality.none,
+            errorBuilder: (_, _, _) => CustomPaint(
+              painter: _CutawayRoomPainter(
+                roomType: roomType,
+                isActive: isActive,
+                isCleared: isCleared,
+              ),
+            ),
+          ),
+          // Subtle readability scrim so foreground sprites, HP bars & loot pop
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: PixelTheme.roomVoid.withValues(alpha: dimAlpha),
+            ),
+          ),
+          // Crisp walking-rail highlight aligned with roomScoutBottom (18px from bottom)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 18,
+            height: 1.5,
+            child: ColoredBox(
+              color: (isBossChamber
+                      ? PixelTheme.alertRed
+                      : const Color(0xFF4A586E))
+                  .withValues(alpha: isActive ? 0.55 : 0.25),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -41,16 +99,21 @@ class _CutawayRoomPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+
     final isBossChamber = roomType == RoomType.bossChamber;
 
     // 1. Muted, low-contrast modular backwall
     final wallBaseColor = isBossChamber
         ? const Color(0xFF160F14)
         : (isActive ? const Color(0xFF121620) : const Color(0xFF0D1017));
-    final wallPaint = Paint()..color = wallBaseColor;
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), wallPaint);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      Paint()..color = wallBaseColor,
+    );
 
-    // 2. Subtle architectural wall panels (low contrast to keep foreground readable)
+    // 2. Subtle architectural wall panels
     final panelSeamPaint = Paint()
       ..color = isBossChamber
           ? const Color(0xFF2A151C)
@@ -58,75 +121,65 @@ class _CutawayRoomPainter extends CustomPainter {
       ..strokeWidth = 1.5;
 
     final panelWidth = size.width / 3;
-    canvas.drawLine(Offset(panelWidth, 14), Offset(panelWidth, size.height - 18), panelSeamPaint);
-    canvas.drawLine(Offset(panelWidth * 2, 14), Offset(panelWidth * 2, size.height - 18), panelSeamPaint);
-
-    // Subtle horizontal mid-wall conduit line
-    final conduitPaint = Paint()
-      ..color = isBossChamber ? const Color(0xFF2E1922) : const Color(0xFF1E2636)
-      ..strokeWidth = 1.0;
-    canvas.drawLine(Offset(0, size.height * 0.45), Offset(size.width, size.height * 0.45), conduitPaint);
-
-    // Faint rivet marks along vertical seams
-    final rivetPaint = Paint()
-      ..color = const Color(0xFF283246).withValues(alpha: 0.6)
-      ..style = PaintingStyle.fill;
-    for (double y = 28; y < size.height - 24; y += 22) {
-      canvas.drawCircle(Offset(panelWidth, y), 1.2, rivetPaint);
-      canvas.drawCircle(Offset(panelWidth * 2, y), 1.2, rivetPaint);
-    }
+    canvas.drawLine(
+      Offset(panelWidth, 14),
+      Offset(panelWidth, size.height - 18),
+      panelSeamPaint,
+    );
+    canvas.drawLine(
+      Offset(panelWidth * 2, 14),
+      Offset(panelWidth * 2, size.height - 18),
+      panelSeamPaint,
+    );
 
     // 3. Flat Horizontal Ceiling Girder (Top)
     const ceilingHeight = 14.0;
-    final ceilingPaint = Paint()
-      ..color = isBossChamber ? const Color(0xFF221319) : const Color(0xFF171D27);
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, ceilingHeight), ceilingPaint);
-
-    final ceilingLipPaint = Paint()
-      ..color = isBossChamber ? const Color(0xFF381B26) : const Color(0xFF242C3C)
-      ..strokeWidth = 1.5;
-    canvas.drawLine(const Offset(0, ceilingHeight), Offset(size.width, ceilingHeight), ceilingLipPaint);
-
-    // Hazard caution dashes on ceiling girder for active/boss rooms
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, ceilingHeight),
+      Paint()
+        ..color =
+            isBossChamber ? const Color(0xFF221319) : const Color(0xFF171D27),
+    );
     if (isBossChamber || isActive) {
       final hazardPaint = Paint()
         ..color = isBossChamber
             ? PixelTheme.alertRed.withValues(alpha: 0.6)
             : PixelTheme.warningAmber.withValues(alpha: 0.35)
         ..strokeWidth = 2;
-      for (double x = 4; x < size.width; x += 14) {
-        canvas.drawLine(Offset(x, 2), Offset(x + 6, ceilingHeight - 2), hazardPaint);
+      for (double x = 4; x < size.width - 6; x += 14) {
+        canvas.drawLine(
+          Offset(x, 2),
+          Offset(x + 6, ceilingHeight - 2),
+          hazardPaint,
+        );
       }
     }
 
-    // 4. Flat Horizontal Floor Slab (Bottom - strictly horizontal, zero slope)
+    // 4. Flat Horizontal Floor Slab (Bottom)
     const floorHeight = 18.0;
     final floorTop = size.height - floorHeight;
+    canvas.drawRect(
+      Rect.fromLTWH(0, floorTop, size.width, floorHeight),
+      Paint()..color = const Color(0xFF19202B),
+    );
+    canvas.drawLine(
+      Offset(0, floorTop),
+      Offset(size.width, floorTop),
+      Paint()
+        ..color = const Color(0xFF384458)
+        ..strokeWidth = 2,
+    );
 
-    // Floor beam solid body
-    final floorBodyPaint = Paint()..color = const Color(0xFF19202B);
-    canvas.drawRect(Rect.fromLTWH(0, floorTop, size.width, floorHeight), floorBodyPaint);
-
-    // Crisp 2px walking rail baseline (where hero and enemy feet stand)
-    final floorWalkingRailPaint = Paint()
-      ..color = const Color(0xFF384458)
-      ..strokeWidth = 2;
-    canvas.drawLine(Offset(0, floorTop), Offset(size.width, floorTop), floorWalkingRailPaint);
-
-    // Floor plate rivet notches
-    final floorNotchPaint = Paint()
-      ..color = const Color(0xFF2B3648)
-      ..strokeWidth = 1.5;
-    for (double x = 20; x < size.width; x += 36) {
-      canvas.drawLine(Offset(x, floorTop + 3), Offset(x, size.height - 3), floorNotchPaint);
-    }
-
-    // 5. Ambient Vignette / Fog Tint for inactive rooms
+    // 5. Ambient dim tint for inactive rooms
     if (!isActive) {
-      final dimPaint = Paint()
-        ..color = PixelTheme.roomVoid.withValues(alpha: isCleared ? 0.35 : 0.6);
-      canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), dimPaint);
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, size.width, size.height),
+        Paint()
+          ..color = PixelTheme.roomVoid.withValues(alpha: isCleared ? 0.35 : 0.6),
+      );
     }
+
+    canvas.restore();
   }
 
   @override

@@ -9,18 +9,42 @@ class BuildingLayoutMetrics {
   static const double outerHorizontalPadding = 12.0;
   static const double outerVerticalPadding = 6.0;
   static const double floorLabelWidth = 52.0;
+  static const double roomMargin = 4.0;
   static const double roomStride = 368.0;
   static const double elevatorStride = 108.0;
   static const double floorHeight = 198.0;
 
-  static const double scoutLeftOffset = 18.0;
-  static const double scoutRightOffset = 298.0;
-  static const double elevatorScoutOffset = 4.0;
+  /// Normalized horizontal foot-center anchors (`0.0..1.0`) inside a room's
+  /// inner width. Mirror-symmetric around `0.50` so changing room size or
+  /// adding new units never reintroduces magic pixel offsets.
+  static const double leftCombatantRatio = 0.22;
+  static const double rightCombatantRatio = 1.0 - leftCombatantRatio;
+  static const double centerPropRatio = 0.50;
+
+  /// Fixed visual slot width constraining combatant nameplates so long names
+  /// never push a fighter's feet or overflow room borders.
+  static const double combatantSlotWidth = 120.0;
+  static const double elevatorSlotWidth = 100.0;
+
   static const double roomScoutBottom = 22.0;
   static const double elevatorScoutBottom = 20.0;
 
   static double strideFor(Room room) =>
       room.isElevator ? elevatorStride : roomStride;
+
+  static double innerWidthFor(Room room) => strideFor(room) - roomMargin * 2;
+
+  /// Returns the horizontal **foot-center X** relative to the room's inner box
+  /// (excluding the `4px` outer margin). Shared by both scout and enemy views.
+  static double localSlotCenterX(
+    double innerWidth, {
+    required bool isOnLeft,
+  }) =>
+      innerWidth * (isOnLeft ? leftCombatantRatio : rightCombatantRatio);
+
+  /// Returns the fixed horizontal slot width for a room's combatant box.
+  static double slotWidthFor(Room room) =>
+      room.isElevator ? elevatorSlotWidth : combatantSlotWidth;
 
   static double roomLeftX(
     List<Room> rooms,
@@ -34,6 +58,7 @@ class BuildingLayoutMetrics {
     return x;
   }
 
+  /// Returns the scout's **foot-center** `(dx, bottom)` in building coordinates.
   static Offset scoutPosition(
     Building building,
     int floorIndex,
@@ -44,18 +69,18 @@ class BuildingLayoutMetrics {
     final f = floorIndex.clamp(0, floors.length - 1);
     final rooms = floors[f].rooms;
     final r = roomIndex.clamp(0, rooms.length - 1);
+    final room = rooms[r];
 
-    double left = roomLeftX(rooms, r);
-    if (rooms[r].isElevator) {
-      left += elevatorScoutOffset;
-    } else {
-      left += isScoutOnLeft ? scoutLeftOffset : scoutRightOffset;
-    }
+    final innerLeft = roomLeftX(rooms, r) + roomMargin;
+    final innerW = innerWidthFor(room);
+    final centerX = innerLeft +
+        (room.isElevator
+            ? innerW * centerPropRatio
+            : localSlotCenterX(innerW, isOnLeft: isScoutOnLeft));
 
-    final bottom =
-        f * floorHeight +
-        (rooms[r].isElevator ? elevatorScoutBottom : roomScoutBottom);
-    return Offset(left, bottom);
+    final bottom = f * floorHeight +
+        (room.isElevator ? elevatorScoutBottom : roomScoutBottom);
+    return Offset(centerX, bottom);
   }
 
   /// Determines which side the scout occupies (or would enter from) for [room].

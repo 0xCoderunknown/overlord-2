@@ -17,7 +17,7 @@ import '../widgets/terminal/event_modal.dart';
 class ExpeditionScreen extends StatefulWidget {
   final BunkerManager? bunkerManager;
   final ExpeditionContract? contract;
-  final int? packedStimpaks;
+  final int packedStimpaks;
   final int packedPsychos;
   final int packedVodkas;
 
@@ -25,7 +25,7 @@ class ExpeditionScreen extends StatefulWidget {
     super.key,
     this.bunkerManager,
     this.contract,
-    this.packedStimpaks,
+    this.packedStimpaks = 0,
     this.packedPsychos = 0,
     this.packedVodkas = 0,
   });

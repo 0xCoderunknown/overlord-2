@@ -7,6 +7,10 @@ Versioning adheres to `0.0.1`, `0.0.2`, `0.0.3`... format; dates strictly use `D
 
 ## [Unreleased]
 
+- **Witty Scout-Aware Banter Overhaul:** Kept `Mutated Rat` and `Feral Hound` strictly non-verbal (`"....."` / critter noises) with funny scout reactions, kept `Featherless Turkey`'s deadpan kung-fu boss gags, shifted ghouls to raspy guttural noises, gave `Sentry Bot` and `Alley Cat` their own reply styles, added seed variety to robots/bosses/ghouls, removed hardcoded `"Vance"` and `"roof"` lines, and expanded the in-room banter pill to 2 lines so punchlines never clip.
+- **Custom Room Backdrops & VFX Alignment:** Added 7 dark, low-contrast `720×380` pixel-art cutaway room backgrounds (`Entrance`, `Corridor`, `Office`, `Clinic`, `Generator`, `Storage`, `Apex Boss Chamber`) with subtle dimming scrims, crisp walking-rail highlights, and clipped ceiling hazard stripes; aligned muzzle flashes and red slash arcs to measured barrel/claw/jaw anchors inside animated sprite transforms (fixing `Security Drone` firing below its eye instead of its underslung barrel).
+- **Room Positioning, Manual Loadout & Scout Avatars:** Centered scouts and enemies on shared mirror-symmetric room slots (`22%` / `78%`) with fixed `120px` slots and ellipsized nameplates so names never spill past room walls; defaulted pre-run `STIM`, `PSY`, and `VOD` loadout counts to `0` (and added the loadout bar in portrait view); replaced legacy OL-1 scout portraits with each character's matching pixel-art avatar (`Vance`, `Shina`, `Drifter`, `Sentry Bot`, `Alley Cat`).
+
 ---
 
 ## [0.0.9] - 19-12-2026

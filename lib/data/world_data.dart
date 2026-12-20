@@ -37,7 +37,7 @@ class WorldData {
       name: 'Vance',
       title: 'Vault Scout',
       bio: 'Veteran Bunker 42 infiltrator. Never leaves home without his rusted pipe pistol.',
-      portraitAsset: 'assets/images/hero.png',
+      portraitAsset: 'assets/images/char/vance_body.png',
       maxHp: 100,
       weapon: EquipmentItem(
         id: 'wpn_pipe_pistol',
@@ -63,7 +63,7 @@ class WorldData {
       name: 'Shina',
       title: 'Agile Scout',
       bio: 'Squishy but fast. Prefers light leather and sneaking past trouble.',
-      portraitAsset: 'assets/images/char/jonny.webp',
+      portraitAsset: 'assets/images/char/shina_body.png',
       maxHp: 80,
       weapon: EquipmentItem(
         id: 'w_stapler',
@@ -89,7 +89,7 @@ class WorldData {
       name: 'Drifter',
       title: 'Wasteland Scavenger',
       bio: 'Balanced wasteland scavenger. Keeps their head down and swings hard.',
-      portraitAsset: 'assets/images/char/jonny.webp',
+      portraitAsset: 'assets/images/char/drifter_body.png',
       maxHp: 100,
       weapon: EquipmentItem(
         id: 'w_rebar',
@@ -115,7 +115,7 @@ class WorldData {
       name: 'Sentry Bot',
       title: 'Heavy Automaton',
       bio: 'Tanky pre-war automaton built for surviving irradiated sectors.',
-      portraitAsset: 'assets/images/char/overseer.webp',
+      portraitAsset: 'assets/images/char/sentry_bot_body.png',
       maxHp: 130,
       weapon: EquipmentItem(
         id: 'wpn_battery',
@@ -141,7 +141,7 @@ class WorldData {
       name: 'Alley Cat',
       title: 'Feral Striker',
       bio: 'Feral mutant alley cat with razor claws. Unlocked by hunting 15 Mutated Rats.',
-      portraitAsset: 'assets/images/hero.png',
+      portraitAsset: 'assets/images/char/alley_cat_sprite.png',
       maxHp: 90,
       unlockChallengeId: 'unlock_cat',
       weapon: EquipmentItem(

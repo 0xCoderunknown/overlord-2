@@ -24,6 +24,7 @@ class UnitSpriteSpec {
   final Offset? forwardHandAnchor;
   final bool allowModularWeapon;
   final WalkSplitSpec? walkSplit;
+  final Offset? attackOrigin;
 
   const UnitSpriteSpec({
     required this.assetPath,
@@ -35,6 +36,7 @@ class UnitSpriteSpec {
     this.forwardHandAnchor,
     this.allowModularWeapon = false,
     this.walkSplit,
+    this.attackOrigin,
   });
 }
 
@@ -125,6 +127,7 @@ class SpriteCatalog {
           width: 53,
           height: 56,
           walkSplit: _alleyCatWalkSplit,
+          attackOrigin: Offset(0.94, 0.38),
         ),
       'vault intern' => const UnitSpriteSpec(
           assetPath: 'assets/images/char/vance_body.png',
@@ -157,12 +160,14 @@ class SpriteCatalog {
           mode: SpriteAnimMode.quadruped,
           width: 69,
           height: 36,
+          attackOrigin: Offset(0.94, 0.60),
         ),
       EnemyKind.feralHound => const UnitSpriteSpec(
           assetPath: 'assets/images/enemies/feral_hound.png',
           mode: SpriteAnimMode.quadruped,
           width: 71,
           height: 44,
+          attackOrigin: Offset(0.94, 0.42),
         ),
       EnemyKind.scrapper => const UnitSpriteSpec(
           assetPath: 'assets/images/enemies/scrapper_body.png',
@@ -179,36 +184,42 @@ class SpriteCatalog {
           mode: SpriteAnimMode.floating,
           width: 52,
           height: 54,
+          attackOrigin: Offset(0.76, 0.94),
         ),
       EnemyKind.feralGhoul => const UnitSpriteSpec(
           assetPath: 'assets/images/enemies/feral_ghoul.png',
           mode: SpriteAnimMode.wholeBody,
           width: 67,
           height: 58,
+          attackOrigin: Offset(0.94, 0.34),
         ),
       EnemyKind.featherlessTurkey => const UnitSpriteSpec(
           assetPath: 'assets/images/enemies/featherless_turkey.png',
           mode: SpriteAnimMode.wholeBody,
           width: 62,
           height: 72,
+          attackOrigin: Offset(0.92, 0.48),
         ),
       EnemyKind.battlemech => const UnitSpriteSpec(
           assetPath: 'assets/images/enemies/battlemech.png',
           mode: SpriteAnimMode.heavy,
           width: 73,
           height: 76,
+          attackOrigin: Offset(0.97, 0.48),
         ),
       EnemyKind.behemoth => const UnitSpriteSpec(
           assetPath: 'assets/images/enemies/behemoth.png',
           mode: SpriteAnimMode.heavy,
           width: 76,
           height: 74,
+          attackOrigin: Offset(0.92, 0.46),
         ),
       EnemyKind.raiderEnforcer => const UnitSpriteSpec(
           assetPath: 'assets/images/enemy.png',
           mode: SpriteAnimMode.humanoid,
           width: 62,
           height: 66,
+          attackOrigin: Offset(0.99, 0.28),
         ),
     };
   }

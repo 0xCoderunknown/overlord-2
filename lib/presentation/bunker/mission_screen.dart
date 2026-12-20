@@ -40,10 +40,7 @@ class _MissionScreenState extends State<MissionScreen> {
 
   void _resetLoadoutFor(ExpeditionContract? contract) {
     if (contract == null) return;
-    final availableMeds = widget.bunkerManager.getStashItemCount('c_medkit');
-    _packedStimpaks = contract.hazardLevel >= 3
-        ? (availableMeds >= 2 ? 2 : availableMeds)
-        : (availableMeds >= 1 ? 1 : 0);
+    _packedStimpaks = 0;
     _packedPsychos = 0;
     _packedVodkas = 0;
   }
@@ -283,6 +280,16 @@ class _MissionScreenState extends State<MissionScreen> {
                 ],
               ],
             ),
+          ),
+          const SizedBox(height: 8),
+          MissionLoadoutBar(
+            bunker: bunker,
+            packedStimpaks: _packedStimpaks,
+            packedPsychos: _packedPsychos,
+            packedVodkas: _packedVodkas,
+            onStimpaksChanged: (v) => setState(() => _packedStimpaks = v),
+            onPsychosChanged: (v) => setState(() => _packedPsychos = v),
+            onVodkasChanged: (v) => setState(() => _packedVodkas = v),
           ),
           const SizedBox(height: 8),
           TerminalButton(

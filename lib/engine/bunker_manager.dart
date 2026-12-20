@@ -149,7 +149,7 @@ class BunkerManager extends ChangeNotifier {
   /// Deploys the selected starter (or an expendable Vault Intern if all scouts are down/dead).
   /// Deducts up to [GameConfig.maxLoadoutSlots] packed supplies from Vault stock on launch.
   ScoutCharacter deployExpeditionScout({
-    int? stimpaks,
+    int stimpaks = 0,
     int psychos = 0,
     int vodkas = 0,
   }) {
@@ -158,8 +158,7 @@ class BunkerManager extends ChangeNotifier {
     final availableVodka = getStashItemCount('c_vodka');
 
     int remaining = GameConfig.maxLoadoutSlots;
-    final desiredMeds = stimpaks ?? min(3, availableMeds);
-    final deployMeds = max(0, min(desiredMeds, min(availableMeds, remaining)));
+    final deployMeds = max(0, min(stimpaks, min(availableMeds, remaining)));
     remaining -= deployMeds;
 
     final deployPsychos = max(0, min(psychos, min(availablePsycho, remaining)));

@@ -67,7 +67,7 @@ void main() {
     test('deployExpeditionScout uses selected starter gear and completeExpedition unlocks challenges & banks consumables', () {
       final initialCaps = bunker.caps;
       final initialMeds = bunker.getStashItemCount('c_medkit');
-      final scout = bunker.deployExpeditionScout();
+      final scout = bunker.deployExpeditionScout(stimpaks: initialMeds);
 
       expect(scout.name, equals('Vance'));
       expect(scout.equippedWeapon.name, equals('Crude Pipe Pistol'));
@@ -158,11 +158,18 @@ void main() {
     });
 
     test('scarce medkits & post-run recovery/sickness work without softlock', () {
-      // Burn starter medkits (2 in stash)
-      final firstDeploy = bunker.deployExpeditionScout();
+      // Default deploy always starts at 0 supplies unless explicitly packed
+      final defaultDeploy = bunker.deployExpeditionScout();
+      expect(defaultDeploy.medkits, equals(0));
+      expect(defaultDeploy.psychos, equals(0));
+      expect(defaultDeploy.vodkas, equals(0));
+      expect(bunker.getStashItemCount('c_medkit'), equals(2));
+
+      // Burn starter medkits (2 in stash) when explicitly packed
+      final firstDeploy = bunker.deployExpeditionScout(stimpaks: 2);
       expect(firstDeploy.medkits, equals(2));
       // When stash has 0 medkits, scout deploys with 0 medkits (no free handout)
-      final dryDeploy = bunker.deployExpeditionScout();
+      final dryDeploy = bunker.deployExpeditionScout(stimpaks: 2);
       expect(dryDeploy.medkits, equals(0));
 
       // Vance catches ration sickness on a run -> benched for 1 run

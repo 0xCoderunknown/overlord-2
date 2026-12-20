@@ -24,6 +24,7 @@ class WholeBodySpriteView extends StatefulWidget {
   final Offset? triggerHandAnchor;
   final Offset? forwardHandAnchor;
   final WalkSplitSpec? walkSplit;
+  final Offset? attackOrigin;
 
   const WholeBodySpriteView({
     super.key,
@@ -43,6 +44,7 @@ class WholeBodySpriteView extends StatefulWidget {
     this.triggerHandAnchor,
     this.forwardHandAnchor,
     this.walkSplit,
+    this.attackOrigin,
   });
 
   @override
@@ -203,17 +205,41 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
             hasSplitLegs: useArticulatedLegs,
           );
 
-          Offset? flashPoint;
+          Offset? effectOrigin;
           if (weapon != null && anchor != null) {
             final ww = weapon.width * weaponScale;
             final wh = weapon.height * weaponScale;
             final hx = anchor.dx * widget.width;
             final hy = anchor.dy * widget.height;
-            flashPoint = Offset(
-              hx + (weapon.muzzleAnchor.dx - weapon.gripAnchor.dx) * ww,
+            effectOrigin = Offset(
+              hx +
+                  (weapon.muzzleAnchor.dx - weapon.gripAnchor.dx) * ww +
+                  pose.weaponRecoilX,
               hy + (weapon.muzzleAnchor.dy - weapon.gripAnchor.dy) * wh,
             );
+          } else if (widget.attackOrigin != null) {
+            effectOrigin = Offset(
+              widget.attackOrigin!.dx * widget.width,
+              widget.attackOrigin!.dy * widget.height,
+            );
           }
+
+          final attackVfxLayer = pose.showAttackVfx
+              ? Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: SpriteVfxOverlayPainter(
+                        vfxAlpha: pose.vfxAlpha,
+                        showAttackVfx: true,
+                        isRangedAttack: widget.isRangedAttack,
+                        deathProgress: 0.0,
+                        deathSparkColor: null,
+                        effectOrigin: effectOrigin,
+                      ),
+                    ),
+                  ),
+                )
+              : null;
 
           return Stack(
             clipBehavior: Clip.none,
@@ -237,6 +263,7 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
                   weapon: weapon,
                   anchor: anchor,
                   weaponScale: weaponScale,
+                  attackVfxLayer: attackVfxLayer,
                 )
               else
                 Transform(
@@ -253,23 +280,22 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
                           scale: weaponScale,
                           pose: pose,
                         ),
+                      ?attackVfxLayer,
                     ],
                   ),
                 ),
-              if (pose.showAttackVfx ||
-                  (deathP > 0 &&
-                      deathP < 0.95 &&
-                      widget.deathSparkColor != null))
+              if (deathP > 0 &&
+                  deathP < 0.95 &&
+                  widget.deathSparkColor != null)
                 Positioned.fill(
                   child: IgnorePointer(
                     child: CustomPaint(
                       painter: SpriteVfxOverlayPainter(
-                        vfxAlpha: pose.vfxAlpha,
-                        showAttackVfx: pose.showAttackVfx,
+                        vfxAlpha: 0.0,
+                        showAttackVfx: false,
                         isRangedAttack: widget.isRangedAttack,
                         deathProgress: deathP,
                         deathSparkColor: widget.deathSparkColor,
-                        effectOrigin: flashPoint,
                       ),
                     ),
                   ),
@@ -288,6 +314,7 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
     required HeldWeaponSpec? weapon,
     required Offset? anchor,
     required double weaponScale,
+    Widget? attackVfxLayer,
   }) {
     final upperMatrix = Matrix4.identity()
       ..translateByDouble(pose.offsetX, pose.offsetY, 0.0, 1.0)
@@ -305,7 +332,7 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
             ),
           ),
         ),
-        if (weapon != null && anchor != null)
+        if ((weapon != null && anchor != null) || attackVfxLayer != null)
           Positioned.fill(
             child: Transform(
               alignment: Alignment(0.0, rig.spec.splitY * 2 - 1),
@@ -313,12 +340,14 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  _buildWeaponOverlay(
-                    weapon: weapon,
-                    anchor: anchor,
-                    scale: weaponScale,
-                    pose: pose,
-                  ),
+                  if (weapon != null && anchor != null)
+                    _buildWeaponOverlay(
+                      weapon: weapon,
+                      anchor: anchor,
+                      scale: weaponScale,
+                      pose: pose,
+                    ),
+                  ?attackVfxLayer,
                 ],
               ),
             ),

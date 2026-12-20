@@ -76,7 +76,7 @@ class ScoutStarter {
     required this.name,
     required this.title,
     this.bio = '',
-    this.portraitAsset = 'assets/images/hero.png',
+    this.portraitAsset = 'assets/images/char/vance_body.png',
     this.maxHp = 100,
     required this.weapon,
     required this.armor,

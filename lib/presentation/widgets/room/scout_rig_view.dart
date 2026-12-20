@@ -18,6 +18,7 @@ class ScoutRigView extends StatefulWidget {
   final Color? deathSparkColor;
   final Color? tintColor;
   final Color? auraColor;
+  final Offset? attackOrigin;
 
   const ScoutRigView({
     super.key,
@@ -32,6 +33,7 @@ class ScoutRigView extends StatefulWidget {
     this.deathSparkColor,
     this.tintColor,
     this.auraColor,
+    this.attackOrigin,
   });
 
   @override
@@ -150,6 +152,7 @@ class _ScoutRigViewState extends State<ScoutRigView>
               deathSparkColor: widget.deathSparkColor,
               tintColor: widget.tintColor,
               auraColor: widget.auraColor,
+              attackOrigin: widget.attackOrigin,
               isWalking: widget.isWalking && !widget.isLyingOnGround,
               isHit: widget.isShaking,
             ),
@@ -170,6 +173,7 @@ class _ScoutRigPainter extends CustomPainter {
   final Color? deathSparkColor;
   final Color? tintColor;
   final Color? auraColor;
+  final Offset? attackOrigin;
   final bool isWalking;
   final bool isHit;
 
@@ -183,6 +187,7 @@ class _ScoutRigPainter extends CustomPainter {
     required this.deathSparkColor,
     this.tintColor,
     this.auraColor,
+    this.attackOrigin,
     required this.isWalking,
     required this.isHit,
   });
@@ -334,8 +339,9 @@ class _ScoutRigPainter extends CustomPainter {
     if (attackProgress > 0 && attackProgress < 0.75) {
       final flashAlpha = (1.0 - (attackProgress / 0.75)).clamp(0.0, 1.0);
       if (isRangedAttack) {
-        final mx = dw * 0.90;
-        final my = dh * 0.28 + bobY;
+        final origin = attackOrigin ?? const Offset(0.99, 0.28);
+        final mx = dw * origin.dx + lungeX;
+        final my = dh * origin.dy + bobY;
         final outer = Paint()
           ..color = const Color(0xFFFFB300).withValues(alpha: flashAlpha);
         final core = Paint()
@@ -389,6 +395,7 @@ class _ScoutRigPainter extends CustomPainter {
       oldDelegate.deathSparkColor != deathSparkColor ||
       oldDelegate.tintColor != tintColor ||
       oldDelegate.auraColor != auraColor ||
+      oldDelegate.attackOrigin != attackOrigin ||
       oldDelegate.isWalking != isWalking ||
       oldDelegate.isHit != isHit;
 }

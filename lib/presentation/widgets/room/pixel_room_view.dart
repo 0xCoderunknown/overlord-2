@@ -3,6 +3,7 @@ import '../../../core/pixel_theme.dart';
 import '../../../domain/models.dart';
 import '../../../engine/banter_engine.dart';
 import '../../../engine/combat_engine.dart';
+import 'building_layout_metrics.dart';
 import 'in_room_combat_bar.dart';
 import 'rickety_elevator_view.dart';
 import 'room_background_view.dart';
@@ -253,27 +254,32 @@ class PixelRoomView extends StatelessWidget {
             ),
 
             // Combatants or fixed-position room props grounded on flat floor slab (bottom: 18)
-            Positioned(
-              bottom: 18,
-              left: 14,
-              right: 14,
-              child: (room.scrapPile != null ||
-                      (room.enemy == null && room.hasUnresolvedEvent))
-                  ? Center(child: _buildRoomInteriorContent(enemyFacesLeft: true))
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: isScoutOnLeft
-                          ? [
-                              const SizedBox(width: 52),
-                              _buildRoomInteriorContent(enemyFacesLeft: true),
-                            ]
-                          : [
-                              _buildRoomInteriorContent(enemyFacesLeft: false),
-                              const SizedBox(width: 52),
-                            ],
-                    ),
-            ),
+            // using the exact same normalized center anchors as the walking scout overlay.
+            if (room.scrapPile != null ||
+                (room.enemy == null && room.hasUnresolvedEvent))
+              Positioned(
+                bottom: 18,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: _buildRoomInteriorContent(enemyFacesLeft: true),
+                ),
+              )
+            else if (room.enemy != null)
+              Positioned(
+                bottom: 18,
+                left: BuildingLayoutMetrics.localSlotCenterX(
+                      roomWidth,
+                      isOnLeft: !isScoutOnLeft,
+                    ) -
+                    BuildingLayoutMetrics.combatantSlotWidth / 2,
+                width: BuildingLayoutMetrics.combatantSlotWidth,
+                child: Center(
+                  child: _buildRoomInteriorContent(
+                    enemyFacesLeft: isScoutOnLeft,
+                  ),
+                ),
+              ),
 
             // In-Room Emergency Heal / Combat Banter OR Exploration Message
             if (isActive && room.hasUnresolvedEnemy)

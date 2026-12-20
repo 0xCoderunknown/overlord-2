@@ -251,6 +251,30 @@ void main() {
       final bossLowEx = BanterEngine.buildExchange(enemy: behemoth, round: 2, isLowHp: true, seed: 0);
       expect(bossLowEx.heroLine, contains('Bleeding'));
 
+      final botEx = BanterEngine.buildExchange(
+        enemy: raider,
+        round: 1,
+        isLowHp: false,
+        seed: 2,
+        scoutName: 'Sentry Bot',
+      );
+      expect(botEx.heroLine, startsWith('['));
+
+      final catEx = BanterEngine.buildExchange(
+        enemy: rat,
+        round: 1,
+        isLowHp: false,
+        seed: 2,
+        scoutName: 'Alley Cat',
+      );
+      expect(catEx.heroLine, startsWith('*'));
+
+      // Non-boss animals speak only silence/noises, never English words.
+      for (int s = 0; s < 5; s++) {
+        final line = BanterEngine.buildExchange(enemy: rat, round: 1, isLowHp: false, seed: s).enemyLine;
+        expect(line.startsWith('.') || line.startsWith('*'), isTrue, reason: line);
+      }
+
       final player = ScoutCharacter(name: 'Vance');
       final combat = CombatEngine(player: player, enemy: Enemy(name: 'Scrapper', maxHp: 100, minDamage: 1, maxDamage: 2), random: Random(7));
       expect(combat.roundCount, 0);

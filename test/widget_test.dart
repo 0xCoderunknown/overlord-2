@@ -13,6 +13,8 @@ import 'package:overlord_2/presentation/bunker/overseer_screen.dart';
 import 'package:overlord_2/presentation/bunker/widgets/medbay_beds_panel.dart';
 import 'package:overlord_2/presentation/screens/expedition_screen.dart';
 import 'package:overlord_2/presentation/widgets/backpack_sheet.dart';
+import 'package:overlord_2/presentation/widgets/room/building_layout_metrics.dart';
+import 'package:overlord_2/presentation/widgets/room/room_background_view.dart';
 import 'package:overlord_2/presentation/widgets/room/sprite_catalog.dart';
 import 'package:overlord_2/presentation/widgets/room/sprite_motion_engine.dart';
 import 'package:overlord_2/presentation/widgets/room/weapon_catalog.dart';
@@ -150,6 +152,11 @@ void main() {
     for (final starter in GameDatabase.starters) {
       final spec = SpriteCatalog.forHero(ScoutCharacter(name: starter.name));
       expect(File(spec.assetPath).existsSync(), isTrue, reason: starter.name);
+      expect(
+        starter.portraitAsset,
+        spec.assetPath,
+        reason: '${starter.name} portrait should match in-room sprite',
+      );
     }
     final intern = SpriteCatalog.forHero(ScoutCharacter(name: 'Vault Intern'));
     expect(File(intern.assetPath).existsSync(), isTrue);
@@ -330,5 +337,54 @@ void main() {
     );
     expect(idleSplitPose.backLegAngle, 0.0);
     expect(idleSplitPose.frontLegAngle, 0.0);
+  });
+
+  test('BuildingLayoutMetrics keeps left and right combatant slots symmetric inside room bounds', () {
+    const innerW = BuildingLayoutMetrics.roomStride -
+        BuildingLayoutMetrics.roomMargin * 2;
+    final leftCenter =
+        BuildingLayoutMetrics.localSlotCenterX(innerW, isOnLeft: true);
+    final rightCenter =
+        BuildingLayoutMetrics.localSlotCenterX(innerW, isOnLeft: false);
+
+    expect(leftCenter + rightCenter, closeTo(innerW, 0.001));
+
+    final halfSlot = BuildingLayoutMetrics.combatantSlotWidth / 2;
+    expect(leftCenter - halfSlot, greaterThanOrEqualTo(12.0));
+    expect(rightCenter + halfSlot, lessThanOrEqualTo(innerW - 12.0));
+  });
+
+  test('SpriteCatalog defines valid attackOrigin anchors for non-modular units', () {
+    final nonModularEnemies = [
+      ...GameDatabase.getTier1Enemies(),
+      GameDatabase.getTier2Enemies()[1], // Raider Enforcer
+      ...GameDatabase.getTier3Enemies(),
+      ...GameDatabase.getApexBosses(),
+    ];
+    for (final enemy in nonModularEnemies) {
+      final spec = SpriteCatalog.forEnemy(enemy);
+      expect(spec.attackOrigin, isNotNull, reason: enemy.name);
+      expect(spec.attackOrigin!.dx, inInclusiveRange(0.0, 1.0), reason: enemy.name);
+      expect(spec.attackOrigin!.dy, inInclusiveRange(0.0, 1.0), reason: enemy.name);
+    }
+
+    final drone = GameDatabase.getTier3Enemies().first;
+    final droneSpec = SpriteCatalog.forEnemy(drone);
+    expect(droneSpec.attackOrigin!.dy, greaterThan(0.85));
+
+    final catSpec = SpriteCatalog.forHero(ScoutCharacter(name: 'Alley Cat'));
+    expect(catSpec.attackOrigin, isNotNull);
+  });
+
+  test('RoomBackgroundView maps every non-elevator RoomType to an existing backdrop', () {
+    for (final type in RoomType.values) {
+      final path = RoomBackgroundView.assetFor(type);
+      if (type == RoomType.elevator) {
+        expect(path, isNull);
+      } else {
+        expect(path, isNotNull, reason: type.name);
+        expect(File(path!).existsSync(), isTrue, reason: path);
+      }
+    }
   });
 }

@@ -69,6 +69,7 @@ class RoomEnemyView extends StatelessWidget {
             deathSparkColor: sparkColor,
             tintColor: spec.tintColor,
             auraColor: auraColor,
+            attackOrigin: spec.attackOrigin,
           )
         : WholeBodySpriteView(
             assetPath: spec.assetPath,
@@ -86,6 +87,7 @@ class RoomEnemyView extends StatelessWidget {
             triggerHandAnchor: spec.triggerHandAnchor,
             forwardHandAnchor: spec.forwardHandAnchor,
             walkSplit: spec.walkSplit,
+            attackOrigin: spec.attackOrigin,
           );
 
     return AnimatedSlide(
@@ -156,6 +158,8 @@ class RoomEnemyView extends StatelessWidget {
               color: PixelTheme.roomVoid.withValues(alpha: 0.9),
               child: Text(
                 '${enemy.name.toUpperCase()} (${enemy.currentHp}HP)',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: PixelTheme.pixelStyle(
                   fontSize: 7,
                   fontWeight: FontWeight.bold,
