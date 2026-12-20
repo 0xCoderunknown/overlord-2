@@ -102,99 +102,108 @@ class SelectedScoutDossier extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: PixelTheme.roomVoid,
-                border: Border.all(color: PixelTheme.neonGreen),
-              ),
-              child: Image.asset(
-                selected.portraitAsset,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.none,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    selected.name.toUpperCase(),
-                    style: AppTheme.retroText(
-                      color: PixelTheme.neonGreen,
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${selected.title.toUpperCase()} • ${selected.maxHp} HP',
-                    style: AppTheme.retroText(
-                      color: PixelTheme.elevatorCyan,
-                      fontSize: 10,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'LVL ${stats.level} • ${stats.runs} RUNS • ${stats.kills} KILLS',
-                    style: AppTheme.retroText(
-                      color: PixelTheme.textMuted,
-                      fontSize: 9.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        Text(
-          selected.bio,
-          style: AppTheme.retroText(
-            color: AppTheme.white,
-            fontSize: 10.5,
-            height: 1.3,
-          ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(8),
-          color: PixelTheme.roomVoid,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Text(
-                'WPN: ${selected.weapon.name} (${selected.weapon.statDescription})',
-                style: AppTheme.retroText(
-                  color: PixelTheme.chestGold,
-                  fontSize: 10,
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: PixelTheme.roomVoid,
+                  border: Border.all(color: PixelTheme.neonGreen),
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                child: Image.asset(
+                  selected.portraitAsset,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.none,
+                ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                'ARM: ${selected.armor.name} (${selected.armor.statDescription})',
-                style: AppTheme.retroText(
-                  color: PixelTheme.textMuted,
-                  fontSize: 10,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      selected.name.toUpperCase(),
+                      style: AppTheme.retroText(
+                        color: PixelTheme.neonGreen,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '${selected.title.toUpperCase()} • ${selected.maxHp} HP',
+                      style: AppTheme.retroText(
+                        color: PixelTheme.elevatorCyan,
+                        fontSize: 9.5,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      'LVL ${stats.level} • ${stats.runs} RUNS • ${stats.kills} KILLS',
+                      style: AppTheme.retroText(
+                        color: PixelTheme.textMuted,
+                        fontSize: 9,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 6),
+          Text(
+            selected.bio,
+            style: AppTheme.retroText(
+              color: AppTheme.white,
+              fontSize: 9.5,
+              height: 1.2,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            color: PixelTheme.roomVoid,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'WPN: ${selected.weapon.name} (${selected.weapon.statDescription})',
+                  style: AppTheme.retroText(
+                    color: PixelTheme.chestGold,
+                    fontSize: 9.5,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'ARM: ${selected.armor.name} (${selected.armor.statDescription})',
+                  style: AppTheme.retroText(
+                    color: PixelTheme.textMuted,
+                    fontSize: 9.5,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

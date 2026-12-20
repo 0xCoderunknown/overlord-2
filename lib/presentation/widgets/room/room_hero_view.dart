@@ -61,8 +61,23 @@ class RoomHeroView extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Healthbar on top of the scout (matching enemy/boss healthbar design)
+        // Nameplate & HP bar stacked above the scout so boots rest on the floor rail
         if (!isLyingOnGround) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+            color: PixelTheme.roomVoid.withValues(alpha: 0.9),
+            child: Text(
+              '${player.name.toUpperCase()} (${player.currentHp}HP)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: PixelTheme.pixelStyle(
+                fontSize: 7,
+                fontWeight: FontWeight.bold,
+                color: PixelTheme.neonGreen,
+              ),
+            ),
+          ),
+          const SizedBox(height: 1),
           Container(
             height: 4,
             width: 50,
@@ -79,45 +94,35 @@ class RoomHeroView extends StatelessWidget {
           ),
           const SizedBox(height: 2),
         ],
-        AnimatedSlide(
-          offset: Offset(0, isLyingOnGround ? 0.16 : 0.0),
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOut,
-          child: HitShake(
-            isHero: true,
-            isShaking: isShaking,
-            damagePopup: damagePopup,
-            child: Transform.flip(
-              flipX: !facesRight,
-              child: spriteWidget,
-            ),
-          ),
-        ),
-        // Ground shadow on the walking rail
-        Container(
-          width: isLyingOnGround ? 54 : 32,
-          height: 3,
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.7),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(height: 1),
-        if (!isLyingOnGround)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            color: PixelTheme.roomVoid.withValues(alpha: 0.9),
-            child: Text(
-              '${player.name.toUpperCase()} (${player.currentHp}HP)',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: PixelTheme.pixelStyle(
-                fontSize: 7,
-                fontWeight: FontWeight.bold,
-                color: PixelTheme.neonGreen,
+        Stack(
+          alignment: Alignment.bottomCenter,
+          clipBehavior: Clip.none,
+          children: [
+            // Contact shadow seated directly on the concrete walking rail
+            Container(
+              width: isLyingOnGround ? 54 : 32,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-          ),
+            AnimatedSlide(
+              offset: Offset(0, isLyingOnGround ? 0.16 : 0.0),
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOut,
+              child: HitShake(
+                isHero: true,
+                isShaking: isShaking,
+                damagePopup: damagePopup,
+                child: Transform.flip(
+                  flipX: !facesRight,
+                  child: spriteWidget,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

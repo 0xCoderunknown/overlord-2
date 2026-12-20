@@ -150,10 +150,10 @@ class _MissionScreenState extends State<MissionScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Expanded(
                     child: Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: AppTheme.bgBlack,
                         border: Border.all(
@@ -163,9 +163,12 @@ class _MissionScreenState extends State<MissionScreen> {
                         ),
                       ),
                       child: bunker.hasAnyAvailableScout
-                          ? SelectedScoutDossier(
-                              selected: selected,
-                              stats: selectedStats,
+                          ? Align(
+                              alignment: Alignment.centerLeft,
+                              child: SelectedScoutDossier(
+                                selected: selected,
+                                stats: selectedStats,
+                              ),
                             )
                           : Center(
                               child: Text(

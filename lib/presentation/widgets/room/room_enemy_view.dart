@@ -114,46 +114,6 @@ class RoomEnemyView extends StatelessWidget {
           ],
           if (!isLyingOnGround) ...[
             Container(
-              height: 4,
-              width: enemy.isBoss ? 70 : 50,
-              color: PixelTheme.roomVoid,
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: hpRatio,
-                child: Container(color: PixelTheme.alertRed),
-              ),
-            ),
-            const SizedBox(height: 2),
-          ],
-          AnimatedScale(
-            scale: isLyingOnGround && isBeastOrGhoul ? 0.84 : 1.0,
-            duration: const Duration(milliseconds: 300),
-            child: HitShake(
-              isHero: false,
-              isShaking: isShaking,
-              damagePopup: damagePopup,
-              child: Transform.flip(
-                flipX: facesLeft,
-                child: spriteWidget,
-              ),
-            ),
-          ),
-          // Ground shadow on walking rail
-          Container(
-            width: isLyingOnGround
-                ? 54
-                : (enemy.isBoss ? 48 : (spec.mode == SpriteAnimMode.floating ? 24 : 36)),
-            height: 3,
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(
-                alpha: spec.mode == SpriteAnimMode.floating ? 0.45 : 0.7,
-              ),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(height: 1),
-          if (!isLyingOnGround)
-            Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
               color: PixelTheme.roomVoid.withValues(alpha: 0.9),
               child: Text(
@@ -167,6 +127,53 @@ class RoomEnemyView extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 1),
+            Container(
+              height: 4,
+              width: enemy.isBoss ? 70 : 50,
+              color: PixelTheme.roomVoid,
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: hpRatio,
+                child: Container(color: PixelTheme.alertRed),
+              ),
+            ),
+            const SizedBox(height: 2),
+          ],
+          Stack(
+            alignment: Alignment.bottomCenter,
+            clipBehavior: Clip.none,
+            children: [
+              // Contact shadow seated on the floor rail (floating drones hover above it)
+              Container(
+                width: isLyingOnGround
+                    ? 54
+                    : (enemy.isBoss
+                        ? 48
+                        : (spec.mode == SpriteAnimMode.floating ? 24 : 36)),
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(
+                    alpha: spec.mode == SpriteAnimMode.floating ? 0.45 : 0.7,
+                  ),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              AnimatedScale(
+                scale: isLyingOnGround && isBeastOrGhoul ? 0.84 : 1.0,
+                duration: const Duration(milliseconds: 300),
+                child: HitShake(
+                  isHero: false,
+                  isShaking: isShaking,
+                  damagePopup: damagePopup,
+                  child: Transform.flip(
+                    flipX: facesLeft,
+                    child: spriteWidget,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
