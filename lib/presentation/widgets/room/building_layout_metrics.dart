@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../domain/building_metrics.dart';
 import '../../../domain/models.dart';
 
 /// Single source of truth for building room/floor geometry, scout coordinates,
@@ -9,17 +10,16 @@ class BuildingLayoutMetrics {
   static const double outerHorizontalPadding = 12.0;
   static const double outerVerticalPadding = 6.0;
   static const double floorLabelWidth = 52.0;
-  static const double roomMargin = 4.0;
-  static const double roomStride = 368.0;
-  static const double elevatorStride = 108.0;
-  static const double floorHeight = 198.0;
+  static const double roomMargin = BuildingMetrics.roomMargin;
+  static const double roomStride = BuildingMetrics.roomStride;
+  static const double elevatorStride = BuildingMetrics.elevatorStride;
+  static const double floorHeight = BuildingMetrics.floorHeight;
 
   /// Normalized horizontal foot-center anchors (`0.0..1.0`) inside a room's
-  /// inner width. Mirror-symmetric around `0.50` so changing room size or
-  /// adding new units never reintroduces magic pixel offsets.
-  static const double leftCombatantRatio = 0.22;
-  static const double rightCombatantRatio = 1.0 - leftCombatantRatio;
-  static const double centerPropRatio = 0.50;
+  /// inner width, sourced from [BuildingMetrics].
+  static const double leftCombatantRatio = BuildingMetrics.leftCombatantRatio;
+  static const double rightCombatantRatio = BuildingMetrics.rightCombatantRatio;
+  static const double centerPropRatio = BuildingMetrics.centerPropRatio;
 
   /// Fixed visual slot width constraining combatant nameplates so long names
   /// never push a fighter's feet or overflow room borders.

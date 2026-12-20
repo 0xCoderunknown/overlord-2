@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../data/banter_database.dart';
+import '../domain/building_metrics.dart';
 import '../domain/models.dart';
 import 'banter_engine.dart';
 import 'building_generator.dart';
@@ -261,10 +262,22 @@ class ExplorationController extends ChangeNotifier {
     final rooms = building.floors[floorIdx].rooms;
     double x = 0.0;
     for (int i = 0; i < roomIdx; i++) {
-      x += rooms[i].isElevator ? (108.0 / 368.0) : 1.0;
+      x += rooms[i].isElevator
+          ? (BuildingMetrics.elevatorStride / BuildingMetrics.roomStride)
+          : 1.0;
     }
-    if (rooms[roomIdx].isElevator) return x + (4.0 / 368.0);
-    return x + (onLeft ? (18.0 / 368.0) : (298.0 / 368.0));
+    if (rooms[roomIdx].isElevator) {
+      final center =
+          BuildingMetrics.roomMargin +
+          BuildingMetrics.elevatorInnerWidth * BuildingMetrics.centerPropRatio;
+      return x + (center / BuildingMetrics.roomStride);
+    }
+    final ratio = onLeft
+        ? BuildingMetrics.leftCombatantRatio
+        : BuildingMetrics.rightCombatantRatio;
+    final center =
+        BuildingMetrics.roomMargin + BuildingMetrics.roomInnerWidth * ratio;
+    return x + (center / BuildingMetrics.roomStride);
   }
 
   void _revealAdjacentRooms(int floorIdx, int roomIdx) {

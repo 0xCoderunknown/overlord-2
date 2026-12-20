@@ -17,6 +17,7 @@
    - Never autonomously `git commit`, `git push`, deploy, or bump versions in `pubspec.yaml`, `CHANGELOG.md`, or `README.md` unless explicitly commanded.
    - Log only significant player-facing gameplay/UI changes under `## [Unreleased]` in `CHANGELOG.md` (no internal refactors, line counts, or test runs). Merge minor fixes and tweaks into concise, high-signal bullets so critical changes stay prominent.
 7. **Creative Ownership:** Answer pure design questions cleanly first; otherwise prototype and iterate directly in the working tree while keeping offline purity, `flutter analyze`, and `flutter test` green.
+8. **No Bandaid Fixes:** Avoid quick workarounds or duplicated constants. When a cleaner structural fix or small redesign would be more durable, briefly propose it and ask the user first before implementing it (execute cleanly once approved).
 
 ---
 
@@ -34,7 +35,7 @@
 
 ## 3. Architecture & Layer Rules
 
-- **`domain/` (`models.dart`, `vault_models.dart`, `weapon_visual.dart`):** Pure Dart only (`dart:*` + `domain/`). Never import Flutter, `engine/`, `data/`, or `presentation/`.
+- **`domain/` (`models.dart`, `vault_models.dart`, `building_metrics.dart`):** Pure Dart only (`dart:*` + `domain/`). Never import Flutter, `engine/`, `data/`, or `presentation/`.
 - **`data/` (`game_database.dart`, `banter_database.dart`, `vault_archive/`):** Static datasets (`dart:*` + `domain/`). Never hardcode large content pools in `engine/` or `presentation/`.
 - **`engine/`:** Pure engines (`BanterEngine`, `BuildingGenerator`, `CombatEngine`) use `dart:*`, `domain/`, `data/` only. Reactive controllers (`ExplorationController` + `exploration_combat.dart` / `exploration_inventory.dart`, `BunkerManager` + `bunker_medbay.dart`) may import `package:flutter/foundation.dart` solely for `ChangeNotifier`. Never import `presentation/` or `material_ui`.
 - **`presentation/` (`bunker/`, `screens/`, `widgets/` including `room/` with `BuildingLayoutMetrics`, `SpriteCatalog`, `WeaponCatalog`, `SpriteMotionEngine`, `WalkSplitCache`, `WholeBodySpriteView`, `whole_body_painters.dart`, `terminal/`, `expedition_overlay_hud.dart`, `building_viewport.dart`, `backpack_sheet.dart`):** Keep files modular (`< 400` lines target).

@@ -5,7 +5,9 @@ import 'package:overlord_2/data/game_database.dart';
 import 'package:overlord_2/domain/models.dart';
 import 'package:overlord_2/domain/vault_models.dart';
 import 'package:overlord_2/engine/banter_engine.dart';
+import 'package:overlord_2/engine/building_generator.dart';
 import 'package:overlord_2/engine/bunker_manager.dart';
+import 'package:overlord_2/engine/exploration_controller.dart';
 import 'package:overlord_2/main.dart';
 import 'package:overlord_2/presentation/bunker/facility_screen.dart';
 import 'package:overlord_2/presentation/bunker/mission_screen.dart';
@@ -386,5 +388,73 @@ void main() {
         expect(File(path!).existsSync(), isTrue, reason: path);
       }
     }
+  });
+
+  test('ExplorationController keeps constant visual walk speed on return trips', () {
+    final building = Building(
+      id: 'b_walk_speed',
+      name: 'Walk Speed Test',
+      floors: [
+        Floor(
+          floorIndex: 0,
+          rooms: [
+            Room(
+              floorIndex: 0,
+              roomIndex: 0,
+              type: RoomType.entrance,
+              contentType: ContentType.empty,
+              state: RoomState.active,
+            ),
+            Room(
+              floorIndex: 0,
+              roomIndex: 1,
+              type: RoomType.corridor,
+              contentType: ContentType.empty,
+              state: RoomState.outline,
+            ),
+            Room(
+              floorIndex: 0,
+              roomIndex: 2,
+              type: RoomType.elevator,
+              contentType: ContentType.empty,
+              state: RoomState.outline,
+            ),
+          ],
+        ),
+      ],
+    );
+    final controller = ExplorationController(
+      building: building,
+      player: ScoutCharacter(name: 'Vance'),
+      buildingGenerator: BuildingGenerator(),
+    );
+    addTearDown(controller.dispose);
+
+    final startX = BuildingLayoutMetrics.scoutPosition(
+      building,
+      0,
+      0,
+      isScoutOnLeft: true,
+    ).dx;
+    expect(controller.moveTo(0, 1), isTrue);
+    final forwardX = BuildingLayoutMetrics.scoutPosition(
+      building,
+      0,
+      1,
+      isScoutOnLeft: controller.isScoutOnLeft,
+    ).dx;
+    final forwardSpeed = (forwardX - startX).abs() / controller.walkDurationMs;
+
+    expect(controller.moveTo(0, 0), isTrue);
+    final returnX = BuildingLayoutMetrics.scoutPosition(
+      building,
+      0,
+      0,
+      isScoutOnLeft: controller.isScoutOnLeft,
+    ).dx;
+    final returnSpeed = (returnX - forwardX).abs() / controller.walkDurationMs;
+
+    // Return trip must match forward walk speed within rounding tolerance.
+    expect(returnSpeed, closeTo(forwardSpeed, 0.005));
   });
 }
