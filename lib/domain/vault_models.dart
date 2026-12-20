@@ -99,9 +99,28 @@ class Item {
     }
 
     ConsumableEffect? ce;
-    if (id == 'c_medkit') ce = ConsumableEffect.heal;
-    if (id == 'c_key' || type == 'key') ce = ConsumableEffect.key;
-    if (id == 'c_lockpick' || type == 'lockpick') ce = ConsumableEffect.lockpick;
+    if (it == ItemType.consumable) {
+      ce = switch (type) {
+        'key' => ConsumableEffect.key,
+        'lockpick' => ConsumableEffect.lockpick,
+        'psycho' => ConsumableEffect.psycho,
+        'vodka' => ConsumableEffect.vodka,
+        'buffout' => ConsumableEffect.buffout,
+        'stealth' => ConsumableEffect.stealth,
+        'food' => ConsumableEffect.food,
+        'material' || 'burial' => ConsumableEffect.material,
+        _ => switch (id) {
+          'c_medkit' => ConsumableEffect.heal,
+          'c_key' => ConsumableEffect.key,
+          'c_lockpick' => ConsumableEffect.lockpick,
+          'c_psycho' => ConsumableEffect.psycho,
+          'c_vodka' => ConsumableEffect.vodka,
+          'c_buffout' => ConsumableEffect.buffout,
+          'c_stealthboy' => ConsumableEffect.stealth,
+          _ => null,
+        },
+      };
+    }
 
     return EquipmentItem(
       id: id,

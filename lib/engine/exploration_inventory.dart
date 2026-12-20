@@ -5,6 +5,7 @@ extension ExplorationInventoryExtension on ExplorationController {
   // SCRAP, ROOM EVENTS, CONSUMABLES & INVENTORY
   // --------------------------------------------------------------------------
   void searchScrapPile() {
+    if (player.isDead || isDefeatScreenVisible) return;
     if (!currentRoom.hasUnsearchedScrap) return;
     final scrap = currentRoom.scrapPile!;
     scrap.isSearched = true;
@@ -76,6 +77,7 @@ extension ExplorationInventoryExtension on ExplorationController {
       !activeCombat!.enemy.isBoss;
 
   void useStealthboy() {
+    if (player.isDead || isDefeatScreenVisible) return;
     if (!canUseStealthboy) return;
     final enemyName = activeCombat!.enemy.name;
     player.stealthboys--;
@@ -83,6 +85,7 @@ extension ExplorationInventoryExtension on ExplorationController {
     isAutoCombatActive = false;
     isEnemyAggroed = false;
     isShakingEnemy = false;
+    isShakingHero = false;
     isAttackingHero = false;
     isAttackingEnemy = false;
     activeCombat = null;
@@ -94,6 +97,7 @@ extension ExplorationInventoryExtension on ExplorationController {
   }
 
   void useMedkit() {
+    if (player.isDead || isDefeatScreenVisible) return;
     if (!player.canEmergencyHeal) return;
     final healAmt = player.medkitHealAmount;
     player.medkits--;
@@ -166,7 +170,9 @@ extension ExplorationInventoryExtension on ExplorationController {
   }
 
   void resolveRoomEvent({bool useKey = false, bool useLockpick = false}) {
+    if (player.isDead || isDefeatScreenVisible) return;
     if (!currentRoom.hasUnresolvedEvent) return;
+    final floorDepth = (currentFloorIndex - building.groundFloorIndex).abs();
     final type = currentRoom.eventType;
     currentRoom.isEventResolved = true;
 
@@ -187,7 +193,12 @@ extension ExplorationInventoryExtension on ExplorationController {
     }
 
     if (type == RoomEventType.scavengeCache) {
-      final item = generator.rollSafeLoot(currentFloorIndex + 1);
+      final item = generator.rollSafeLoot(
+        floorDepth + 1,
+        unlockedIds: building.unlockedIds,
+        isHaunted: building.isHaunted,
+        maxLootTier: building.maxLootTier,
+      );
       final equipped = _collectLootItem(
         item,
         fallbackLog:
@@ -216,9 +227,20 @@ extension ExplorationInventoryExtension on ExplorationController {
     }
 
     if (type == RoomEventType.lockedSafe) {
-      if (useKey && player.keys > 0) {
+      if (useKey) {
+        if (player.keys <= 0) {
+          currentRoom.isEventResolved = false;
+          lastEventLog = '"No Master Keys left in your Tool Belt."';
+          _notify();
+          return;
+        }
         player.keys--;
-        final item = generator.rollSafeLoot(currentFloorIndex);
+        final item = generator.rollSafeLoot(
+          floorDepth,
+          unlockedIds: building.unlockedIds,
+          isHaunted: building.isHaunted,
+          maxLootTier: building.maxLootTier,
+        );
         final equipped = _collectLootItem(
           item,
           fallbackLog:
@@ -231,11 +253,22 @@ extension ExplorationInventoryExtension on ExplorationController {
             '"Master Key worked! Equipped ${item.name} and +15 Gold."',
           );
         }
-      } else if (useLockpick && player.lockpicks > 0) {
+      } else if (useLockpick) {
+        if (player.lockpicks <= 0) {
+          currentRoom.isEventResolved = false;
+          lastEventLog = '"No Lockpicks left in your Tool Belt."';
+          _notify();
+          return;
+        }
         player.lockpicks--;
         final success = generator.rng.nextInt(100) < 60;
         if (success) {
-          final item = generator.rollSafeLoot(currentFloorIndex);
+          final item = generator.rollSafeLoot(
+            floorDepth,
+            unlockedIds: building.unlockedIds,
+            isHaunted: building.isHaunted,
+            maxLootTier: building.maxLootTier,
+          );
           final equipped = _collectLootItem(
             item,
             fallbackLog: '"Picked clean! Packed ${item.name} and +12 Gold."',
@@ -257,7 +290,12 @@ extension ExplorationInventoryExtension on ExplorationController {
       } else {
         final roll = generator.rng.nextInt(100);
         if (roll < 35) {
-          final item = generator.rollSafeLoot(currentFloorIndex);
+          final item = generator.rollSafeLoot(
+            floorDepth,
+            unlockedIds: building.unlockedIds,
+            isHaunted: building.isHaunted,
+            maxLootTier: building.maxLootTier,
+          );
           final equipped = _collectLootItem(
             item,
             fallbackLog: '"Pried it open! Packed ${item.name} and +8 Gold."',
@@ -270,12 +308,9 @@ extension ExplorationInventoryExtension on ExplorationController {
             );
           }
         } else if (roll < 70) {
-          final dmg = 4 + generator.rng.nextInt(4);
-          player.currentHp = (player.currentHp - dmg).clamp(0, player.maxHp);
-          heroDamagePopup = '-$dmg';
+          final dmg = _applyTripwireDamage();
           lastEventLog =
               '"Safe trap snapped back! -$dmg HP and latch jammed shut."';
-          _triggerHeroShake();
           if (player.isDead) {
             _playHeroDeathSequence(roomEpoch: _roomEpoch);
           }
@@ -290,6 +325,7 @@ extension ExplorationInventoryExtension on ExplorationController {
   }
 
   void equipFromBackpack(int index) {
+    if (player.isDead || isDefeatScreenVisible) return;
     if (index < 0 || index >= player.backpack.length) return;
     final candidate = player.backpack[index];
     if (candidate.isConsumable &&

@@ -116,12 +116,12 @@ class ExplorationController extends ChangeNotifier {
     _revealAdjacentRooms(currentFloorIndex, currentRoomIndex);
   }
 
-  bool canMoveTo(int targetFloor, int targetRoom) {
+  /// Whether the scout can interact with an adjacent revealed room (either walk
+  /// into it or prompt to breach a locked door).
+  bool canInteractWith(int targetFloor, int targetRoom) {
+    if (player.isDead || isDefeatScreenVisible) return false;
     if (activeCombat != null &&
         activeCombat!.status == CombatStatus.inProgress) {
-      return false;
-    }
-    if (building.floors[targetFloor].rooms[targetRoom].isLocked) {
       return false;
     }
 
@@ -144,6 +144,11 @@ class ExplorationController extends ChangeNotifier {
     return false;
   }
 
+  bool canMoveTo(int targetFloor, int targetRoom) {
+    if (!canInteractWith(targetFloor, targetRoom)) return false;
+    return !building.floors[targetFloor].rooms[targetRoom].isLocked;
+  }
+
   /// Attempts to breach a locked adjacent bonus door using the 3-tier system:
   /// Master Key (`100%`), Lockpick (`60%`), or Pry Open (`35%` • risky).
   bool unlockDoor(
@@ -152,6 +157,7 @@ class ExplorationController extends ChangeNotifier {
     bool useKey = false,
     bool useLockpick = false,
   }) {
+    if (player.isDead || isDefeatScreenVisible) return false;
     final door = building.floors[targetFloor].rooms[targetRoom];
     if (!door.isLocked) return true;
 
@@ -258,12 +264,19 @@ class ExplorationController extends ChangeNotifier {
     isEnemyLyingOnGround = false;
     isAttackingHero = false;
     isAttackingEnemy = false;
+    isShakingHero = false;
+    isShakingEnemy = false;
     heroDamagePopup = null;
     enemyDamagePopup = null;
     scrapBannerText = null;
+    _resetIdleTimer();
 
     if (currentRoom.hasUnresolvedEnemy) {
-      activeCombat = CombatEngine(player: player, enemy: currentRoom.enemy!);
+      activeCombat = CombatEngine(
+        player: player,
+        enemy: currentRoom.enemy!,
+        random: generator.rng,
+      );
       activeBanter = null;
       isHeroReplyingToBanter = false;
       isBossIntroActive = false;
@@ -417,6 +430,7 @@ class ExplorationController extends ChangeNotifier {
         activeCombat?.status == CombatStatus.inProgress ||
         player.isDead ||
         isDefeatScreenVisible) {
+      _resetIdleTimer();
       return;
     }
     final pool = BanterDatabase.idleFourthWallQuips;

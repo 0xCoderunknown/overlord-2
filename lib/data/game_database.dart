@@ -32,6 +32,25 @@ class GameDatabase {
   static const EquipmentItem burialCloth = ItemsData.burialCloth;
   static const List<EquipmentItem> foods = ItemsData.foods;
 
+  /// Canonical item lookup across consumables, crafting materials, foods,
+  /// and all weapon/armor tiers.
+  static EquipmentItem? findItemById(String id) {
+    if (id == burialCloth.id) return burialCloth;
+    for (final list in [
+      consumables,
+      craftingMaterials,
+      foods,
+      for (int t = 1; t <= 3; t++)
+        getWeaponsByTier(t, unlockedIds: const {'unlock_bat', 'unlock_sparky'}),
+      for (int t = 1; t <= 3; t++) getArmorsByTier(t),
+    ]) {
+      for (final eq in list) {
+        if (eq.id == id) return eq;
+      }
+    }
+    return null;
+  }
+
   // World & Progression
   static const List<ChallengeDef> challenges = WorldData.challenges;
   static const List<ScoutStarter> starters = WorldData.starters;

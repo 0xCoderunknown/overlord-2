@@ -211,8 +211,12 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
 
   void _confirmAbandon() {
     final p = _controller.player;
-    final hasPacked = p.medkits + p.psychos + p.vodkas > 0;
-    if (!hasPacked) {
+    final hasAtRisk =
+        p.medkits + p.psychos + p.vodkas + p.keys + p.lockpicks + p.stealthboys >
+                0 ||
+            p.backpack.isNotEmpty ||
+            p.gold > 0;
+    if (!hasAtRisk) {
       Navigator.of(context).pop();
       return;
     }
@@ -283,6 +287,7 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
 
   void _restart() {
     _controller.removeListener(_onControllerUpdate);
+    _controller.dispose();
     setState(() {
       _startNewExpedition();
     });

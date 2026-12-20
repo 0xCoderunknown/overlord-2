@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import '../../core/app_theme.dart';
 import '../../core/pixel_theme.dart';
@@ -187,14 +188,16 @@ class _FacilityScreenState extends State<FacilityScreen> {
             color: AppTheme.terminalGreen,
             minHeight: 8,
           ),
-          const SizedBox(height: 12),
-          TerminalButton(
-            text: '[ OVERCLOCK SYNTHESIZER (FINISH) ]',
-            borderColor: PixelTheme.elevatorCyan,
-            textColor: PixelTheme.elevatorCyan,
-            padding: 10,
-            onPressed: () => bunker.completeMedbayCrafting(),
-          ),
+          if (kDebugMode) ...[
+            const SizedBox(height: 12),
+            TerminalButton(
+              text: '[ OVERCLOCK SYNTHESIZER (FINISH) ]',
+              borderColor: PixelTheme.elevatorCyan,
+              textColor: PixelTheme.elevatorCyan,
+              padding: 10,
+              onPressed: () => bunker.completeMedbayCrafting(),
+            ),
+          ],
         ] else ...[
           TerminalButton(
             text: canCraft
@@ -205,7 +208,7 @@ class _FacilityScreenState extends State<FacilityScreen> {
             padding: 14,
             onPressed: canCraft ? () => bunker.startMedbayCrafting() : null,
           ),
-          if (!canCraft) ...[
+          if (kDebugMode && !canCraft) ...[
             const SizedBox(height: 8),
             TerminalButton(
               text: '+ REQUISITION CRAFTING SALVAGE',

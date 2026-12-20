@@ -15,6 +15,7 @@ import 'package:overlord_2/presentation/bunker/overseer_screen.dart';
 import 'package:overlord_2/presentation/bunker/widgets/medbay_beds_panel.dart';
 import 'package:overlord_2/presentation/screens/expedition_screen.dart';
 import 'package:overlord_2/presentation/widgets/backpack_sheet.dart';
+import 'package:overlord_2/presentation/widgets/building_viewport.dart';
 import 'package:overlord_2/presentation/widgets/room/building_layout_metrics.dart';
 import 'package:overlord_2/presentation/widgets/room/room_background_view.dart';
 import 'package:overlord_2/presentation/widgets/room/room_interior_content.dart';
@@ -508,5 +509,72 @@ void main() {
       final path = RoomInteriorContent.assetForEvent(ev);
       expect(File(path).existsSync(), isTrue, reason: '${ev.name} -> $path');
     }
+  });
+
+  testWidgets('Adjacent locked bonus door shows BREACH and opens breach modal', (
+    WidgetTester tester,
+  ) async {
+    final lockedRoom = Room(
+      floorIndex: 0,
+      roomIndex: 1,
+      type: RoomType.storage,
+      contentType: ContentType.scrap,
+      scrapPile: ScrapPile(id: 'locked_s1', containedItem: null),
+      state: RoomState.outline,
+      isLocked: true,
+    );
+    final building = Building(
+      id: 'b_locked_ui',
+      name: 'Locked UI Test',
+      floors: [
+        Floor(
+          floorIndex: 0,
+          rooms: [
+            Room(
+              floorIndex: 0,
+              roomIndex: 0,
+              type: RoomType.entrance,
+              contentType: ContentType.empty,
+              state: RoomState.active,
+            ),
+            lockedRoom,
+          ],
+        ),
+      ],
+    );
+    final controller = ExplorationController(
+      building: building,
+      player: ScoutCharacter(name: 'Vance'),
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.canMoveTo(0, 1), isFalse);
+    expect(controller.canInteractWith(0, 1), isTrue);
+
+    final tc = TransformationController();
+    addTearDown(tc.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BuildingViewport(
+            controller: controller,
+            transformController: tc,
+            onViewportSize: (_) {},
+            onOpenRoomEvent: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('LOCKED DOOR'), findsOneWidget);
+    expect(find.text('BREACH'), findsOneWidget);
+
+    await tester.tap(find.text('LOCKED DOOR'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('LOCKED BONUS DOOR'), findsOneWidget);
   });
 }

@@ -27,7 +27,7 @@ class WorldData {
       description: 'Defeat 1 Apex Boss',
       statKey: 'bosses',
       targetCount: 1,
-      rewardLabel: 'Unlocks Sparky (Battery Set) & Plasma Torch drops',
+      rewardLabel: 'Unlocks Plasma Torch drops (Tier 3)',
     ),
   ];
 

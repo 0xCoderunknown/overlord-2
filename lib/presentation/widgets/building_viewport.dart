@@ -85,7 +85,7 @@ class BuildingViewport extends StatelessWidget {
                               controller.isRidingElevator;
                           final isMoveTarget =
                               !isInTransit &&
-                              controller.canMoveTo(
+                              controller.canInteractWith(
                                 room.floorIndex,
                                 room.roomIndex,
                               );
@@ -148,6 +148,12 @@ class BuildingViewport extends StatelessWidget {
                                 isActive && controller.isHeroReplyingToBanter,
                             hidePendingReveal: hidePendingReveal,
                             onTapRoom: () {
+                              if (!controller.canInteractWith(
+                                room.floorIndex,
+                                room.roomIndex,
+                              )) {
+                                return;
+                              }
                               if (!controller.isScoutWalking &&
                                   !controller.isRidingElevator) {
                                 if (room.isLocked) {

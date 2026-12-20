@@ -1,7 +1,6 @@
 import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:overlord_2/data/game_database.dart';
-import 'package:overlord_2/data/vault_archive/item_database.dart';
 import 'package:overlord_2/domain/models.dart';
 import 'package:overlord_2/domain/vault_models.dart';
 import 'package:overlord_2/engine/bunker_manager.dart';
@@ -27,8 +26,8 @@ void main() {
 
     test('addItemToStash increments quantity for stackable items', () {
       final initialCount = bunker.getStashItemCount('c_medkit');
-      final medkitData = ItemDatabase.consumables.firstWhere((c) => c['id'] == 'c_medkit');
-      bunker.addItemToStash(Item.fromDatabase(medkitData, quantity: 3));
+      final medkitEq = GameDatabase.findItemById('c_medkit')!;
+      bunker.addItemToStash(Item.fromEquipmentItem(medkitEq, quantity: 3));
 
       expect(bunker.getStashItemCount('c_medkit'), equals(initialCount + 3));
     });
@@ -212,10 +211,8 @@ void main() {
       expect(shina.condition, equals(ScoutCondition.injured));
       expect(shina.recoveryRunsLeft, equals(2));
 
-      final medkitData = ItemDatabase.consumables.firstWhere(
-        (c) => c['id'] == 'c_medkit',
-      );
-      bunker.addItemToStash(Item.fromDatabase(medkitData, quantity: 1));
+      final medkitEq = GameDatabase.findItemById('c_medkit')!;
+      bunker.addItemToStash(Item.fromEquipmentItem(medkitEq, quantity: 1));
       expect(bunker.treatScoutInMedbay('char_shina'), isTrue);
       expect(shina.isAvailable, isTrue);
       expect(bunker.getStashItemCount('c_medkit'), equals(0));
@@ -343,8 +340,8 @@ void main() {
     });
 
     test('enforces 25 stash cap, 5-slot loadout, run-only food, Buffout cure, and Cook-to-Discover', () {
-      final medkitData = ItemDatabase.findById('c_medkit')!;
-      bunker.addItemToStash(Item.fromDatabase(medkitData, quantity: 30));
+      final medkitEq = GameDatabase.findItemById('c_medkit')!;
+      bunker.addItemToStash(Item.fromEquipmentItem(medkitEq, quantity: 30));
       expect(bunker.getStashItemCount('c_medkit'), equals(25));
 
       final psychoEq =
@@ -442,6 +439,39 @@ void main() {
       );
       expect(bunker.getStashItemCount('c_key'), equals(1));
       expect(bunker.getStashItemCount('c_lockpick'), equals(2));
+    });
+
+    test('blocks medbay double-unlock, free crafting, and infinite claim exploits', () {
+      bunker.caps = 25000;
+      expect(bunker.unlockMedbay(), isTrue);
+      expect(bunker.caps, equals(15000));
+      // Already unlocked: must not charge again
+      expect(bunker.unlockMedbay(), isFalse);
+      expect(bunker.caps, equals(15000));
+
+      // Missing materials: must not start crafting
+      bunker.startMedbayCrafting();
+      expect(bunker.medbay.isCrafting, isFalse);
+
+      // Output not ready: must not mint free Stimpaks
+      final beforeMedkits = bunker.getStashItemCount('c_medkit');
+      bunker.claimMedbay();
+      expect(bunker.getStashItemCount('c_medkit'), equals(beforeMedkits));
+
+      // Roundtrip ConsumableEffect through Item <-> EquipmentItem
+      for (final eq in [
+        ...GameDatabase.consumables,
+        ...GameDatabase.foods,
+        GameDatabase.craftingMaterials.first,
+      ]) {
+        final back = Item.fromEquipmentItem(eq).toEquipmentItem();
+        expect(back.consumableEffect, eq.consumableEffect, reason: eq.id);
+      }
+
+      // Dead scout cannot emergency-heal
+      final deadScout = ScoutCharacter(name: 'Vance', medkits: 2);
+      deadScout.currentHp = 0;
+      expect(deadScout.canEmergencyHeal, isFalse);
     });
   });
 }

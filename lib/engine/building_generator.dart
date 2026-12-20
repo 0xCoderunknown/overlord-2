@@ -36,12 +36,24 @@ class BuildingGenerator {
         ? rng.nextInt(min(maxBasements, actualFloors - 1) + 1)
         : 0;
     final groundFloorIndex = basementCount;
-    final objectiveFloor = (actualObjective != MissionObjectiveType.boss &&
-            actualObjective != MissionObjectiveType.extraction &&
-            basementCount > 0 &&
-            rng.nextBool())
-        ? rng.nextInt(basementCount)
-        : actualFloors - 1;
+    final int objectiveFloor;
+    if (actualFloors <= 1) {
+      objectiveFloor = 0;
+    } else if (actualObjective == MissionObjectiveType.boss ||
+        actualObjective == MissionObjectiveType.extraction) {
+      // Never collide with the Entrance at (groundFloorIndex, col 0):
+      // when G0 is the top floor (all lower floors are basements),
+      // place the objective on a basement floor instead.
+      objectiveFloor = (actualFloors - 1 != groundFloorIndex)
+          ? actualFloors - 1
+          : 0;
+    } else {
+      final nonGroundFloors = [
+        for (int i = 0; i < actualFloors; i++)
+          if (i != groundFloorIndex) i,
+      ];
+      objectiveFloor = nonGroundFloors[rng.nextInt(nonGroundFloors.length)];
+    }
 
     final roomPool = [
       RoomType.office,
@@ -82,7 +94,12 @@ class BuildingGenerator {
         }
 
         // Primary Mission Objective on target floor furthest from the elevator
-        final objCol = elevatorColumn == 0 ? roomsPerFloor - 1 : 0;
+        // (and never on the Entrance slot if a building only has 1 floor).
+        final objCol = (objectiveFloor == groundFloorIndex && roomsPerFloor > 1)
+            ? (elevatorColumn == roomsPerFloor - 1
+                ? roomsPerFloor - 2
+                : roomsPerFloor - 1)
+            : (elevatorColumn == 0 ? roomsPerFloor - 1 : 0);
         if (f == objectiveFloor && r == objCol) {
           if (actualObjective == MissionObjectiveType.boss) {
             final boss = _rollBoss(

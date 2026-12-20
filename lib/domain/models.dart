@@ -246,11 +246,12 @@ class Enemy {
   bool get isDead => currentHp <= 0;
 
   int rollDamage(Random rng) {
-    return minDamage + rng.nextInt(maxDamage - minDamage + 1);
+    return minDamage + rng.nextInt(max(1, maxDamage - minDamage + 1));
   }
 }
 
 class ScoutCharacter {
+  static const int chemDurationRooms = 3;
   final String name;
   final ScoutTrait trait;
   final int maxHp;
@@ -319,21 +320,21 @@ class ScoutCharacter {
               description: 'Layers of yellow pages bound by duct tape.',
             ) {
     if (psychoActive && psychoRoomsLeft == 0) {
-      psychoRoomsLeft = 3;
+      psychoRoomsLeft = chemDurationRooms;
     }
   }
 
   bool get psychoActive => psychoRoomsLeft > 0;
-  set psychoActive(bool active) => psychoRoomsLeft = active ? 3 : 0;
+  set psychoActive(bool active) => psychoRoomsLeft = active ? chemDurationRooms : 0;
 
   bool get vodkaActive => vodkaRoomsLeft > 0;
   bool get isAddicted => psychoAddicted || vodkaAddicted;
 
   bool get isDead => currentHp <= 0;
 
-  /// Emergency heal is strictly restricted to critical situations (HP <= 25%).
+  /// Emergency heal is strictly restricted to alive scouts at critical health (HP <= 25%).
   bool get canEmergencyHeal =>
-      medkits > 0 && currentHp <= (maxHp * 0.25).ceil();
+      !isDead && medkits > 0 && currentHp <= (maxHp * 0.25).ceil();
 
   /// Stimpak heals 50% of max HP so it scales cleanly across all scouts.
   int get medkitHealAmount => (maxHp * 0.50).round();

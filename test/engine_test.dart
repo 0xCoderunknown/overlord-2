@@ -97,6 +97,47 @@ void main() {
       final pile = generator.generateScrapPile(0);
       expect(pile.isSearched, isFalse);
     });
+
+    test('all-basement buildings always spawn objective outside entrance', () {
+      for (final obj in MissionObjectiveType.values) {
+        for (int seed = 0; seed < 40; seed++) {
+          final gen = BuildingGenerator(random: Random(seed));
+          final bld = gen.generateBuilding(
+            floorCount: 2,
+            roomsPerFloor: 4,
+            elevatorColumn: 3,
+            maxBasements: 2,
+            objectiveType: obj,
+          );
+          final allRooms = bld.floors.expand((f) => f.rooms).toList();
+          final entrances =
+              allRooms.where((r) => r.type == RoomType.entrance).toList();
+          expect(entrances.length, 1, reason: 'obj=$obj seed=$seed');
+
+          final hasObjective = obj == MissionObjectiveType.boss
+              ? allRooms.any(
+                  (r) =>
+                      r.type == RoomType.bossChamber &&
+                      r.enemy != null &&
+                      r.enemy!.isBoss &&
+                      !r.isLocked,
+                )
+              : allRooms.any(
+                  (r) =>
+                      (r.eventType == RoomEventType.extractionBeacon ||
+                          r.eventType == RoomEventType.rescueTarget ||
+                          r.eventType == RoomEventType.scavengeCache) &&
+                      !r.isLocked,
+                );
+          expect(
+            hasObjective,
+            isTrue,
+            reason:
+                'Missing unlocked objective for $obj seed=$seed ground=${bld.groundFloorIndex}',
+          );
+        }
+      }
+    });
   });
 
   group('CombatEngine Bounty & Armor Tests', () {

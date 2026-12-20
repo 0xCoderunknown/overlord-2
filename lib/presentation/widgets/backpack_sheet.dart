@@ -365,14 +365,19 @@ class _BackpackSheetState extends State<BackpackSheet> {
                               actionColor = PixelTheme.neonGreen;
                             }
 
+                            final canTap = actionLabel != 'PASSIVE' &&
+                                actionLabel != 'FULL' &&
+                                actionLabel != 'ACTIVE';
                             return ItemGridCard(
                               item: vaultItem,
                               actionLabel: actionLabel,
                               actionColor: actionColor,
-                              onTap: () {
-                                widget.onUseOrEquip(entry.firstIndex);
-                                _refreshIfUnbound();
-                              },
+                              onTap: canTap
+                                  ? () {
+                                      widget.onUseOrEquip(entry.firstIndex);
+                                      _refreshIfUnbound();
+                                    }
+                                  : null,
                             );
                           },
                                   );

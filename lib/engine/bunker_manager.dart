@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import '../data/game_database.dart';
-import '../data/vault_archive/item_database.dart';
 import '../domain/models.dart';
 import '../domain/vault_models.dart';
 
@@ -41,16 +40,18 @@ class BunkerManager extends ChangeNotifier {
   }
 
   void _initStarterBunker() {
-    // Populate initial starter stash
-    for (final raw in ItemDatabase.weapons.take(2)) {
-      globalStash.add(Item.fromDatabase(raw, generateUniqueId: true));
+    // Populate initial starter stash from canonical GameDatabase
+    for (final eq in GameDatabase.getWeaponsByTier(1).take(2)) {
+      globalStash.add(Item.fromEquipmentItem(eq));
     }
-    for (final raw in ItemDatabase.armor.take(1)) {
-      globalStash.add(Item.fromDatabase(raw, generateUniqueId: true));
+    for (final eq in GameDatabase.getArmorsByTier(1).take(1)) {
+      globalStash.add(Item.fromEquipmentItem(eq));
     }
-    // Starting medkit
-    final medkitData = ItemDatabase.consumables.firstWhere((c) => c['id'] == 'c_medkit');
-    globalStash.add(Item.fromDatabase(medkitData, quantity: 2));
+    // Starting medkits
+    final medkitEq = GameDatabase.findItemById('c_medkit');
+    if (medkitEq != null) {
+      globalStash.add(Item.fromEquipmentItem(medkitEq, quantity: 2));
+    }
 
     for (final starter in GameDatabase.starters) {
       characterStats[starter.id] = CharacterStats();
@@ -296,9 +297,11 @@ class BunkerManager extends ChangeNotifier {
       caps += autoScrapCaps;
       scrap += autoScrapCaps;
       if (unusedMedkits > 0) {
-        final medkitData =
-            ItemDatabase.consumables.firstWhere((c) => c['id'] == 'c_medkit');
-        addItemToStash(Item.fromDatabase(medkitData, quantity: unusedMedkits));
+        final medkitEq = GameDatabase.findItemById('c_medkit');
+        if (medkitEq != null) {
+          addItemToStash(Item.fromEquipmentItem(medkitEq, quantity: unusedMedkits));
+          bankedCount += unusedMedkits;
+        }
       }
       if (unusedPsychos > 0) {
         final psychoEq =
@@ -342,12 +345,17 @@ class BunkerManager extends ChangeNotifier {
       lastDebrief =
           'EXTRACTED +$goldEarned$scrapNote CAPS & $bankedCount SUPPLIES. +$kills KILLS.';
     } else {
+      final fallenName = GameDatabase.starters
+          .where((s) => s.id == activeId)
+          .map((s) => s.name)
+          .firstOrNull ??
+          selectedStarter.name;
       lastDebrief =
-          '${selectedStarter.name.toUpperCase()} FLATLINED. CLONE AUTO-REVIVED.';
+          '${fallenName.toUpperCase()} FLATLINED. CLONE AUTO-REVIVED.';
     }
     if (newlyUnlocked.isNotEmpty) {
       lastDebrief =
-          'UNLOCKED: ${newlyUnlocked.map((c) => c.title).join(', ')}!';
+          '$lastDebrief • UNLOCKED: ${newlyUnlocked.map((c) => c.title).join(', ')}!';
     }
     notifyListeners();
     return newlyUnlocked;

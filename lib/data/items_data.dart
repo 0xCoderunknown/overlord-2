@@ -68,8 +68,8 @@ class ItemsData {
         ];
       case 3:
       default:
-        return const [
-          EquipmentItem(
+        return [
+          const EquipmentItem(
             id: 'w_service_rifle',
             name: 'Pre-War Service Rifle',
             type: ItemType.weapon,
@@ -78,16 +78,17 @@ class ItemsData {
             scrapValue: 10,
             description: 'Pristine military rifle. Heavy ballistic punch.',
           ),
-          EquipmentItem(
-            id: 'w_plasma_torch',
-            name: 'Industrial Plasma Torch',
-            type: ItemType.weapon,
-            minStat: 22,
-            maxStat: 34,
-            scrapValue: 15,
-            description:
-                'Bulk steel cutter that disintegrates organic targets.',
-          ),
+          if (unlockedIds.contains('unlock_sparky'))
+            const EquipmentItem(
+              id: 'w_plasma_torch',
+              name: 'Industrial Plasma Torch',
+              type: ItemType.weapon,
+              minStat: 22,
+              maxStat: 34,
+              scrapValue: 15,
+              description:
+                  'Bulk steel cutter that disintegrates organic targets.',
+            ),
         ];
     }
   }
@@ -170,7 +171,8 @@ class ItemsData {
       type: ItemType.consumable,
       consumableEffect: ConsumableEffect.heal,
       scrapValue: 3,
-      description: 'Sterile auto-injector restoring +50 HP at critical health.',
+      description:
+          'Restores 50% max HP anytime below full (auto-prompts at <=25% HP).',
     ),
     EquipmentItem(
       id: 'c_psycho',

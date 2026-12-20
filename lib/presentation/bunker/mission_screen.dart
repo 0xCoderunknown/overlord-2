@@ -91,7 +91,6 @@ class _MissionScreenState extends State<MissionScreen> {
       selected = GameDatabase.starters.firstWhere(
         (s) => bunker.isStarterUnlocked(s) && bunker.statsFor(s.id).isAvailable,
       );
-      bunker.selectedStarterId = selected.id;
     }
     final isLandscape = MediaQuery.sizeOf(context).width >= 600;
 

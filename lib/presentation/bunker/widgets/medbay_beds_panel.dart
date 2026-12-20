@@ -39,6 +39,7 @@ class _MedbayBedsPanelState extends State<MedbayBedsPanel> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: PixelTheme.roomVoid,
         title: Text(
           'COOK MYSTERY MIX (${scoutName.toUpperCase()})',
@@ -154,8 +155,11 @@ class _MedbayBedsPanelState extends State<MedbayBedsPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 'RECOVERY BEDS (${bunker.occupiedMedbayBeds}/${BunkerManager.maxMedbayBeds})',

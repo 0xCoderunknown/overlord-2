@@ -40,9 +40,7 @@ class _OverseerScreenState extends State<OverseerScreen> {
 
   @override
   void dispose() {
-    if (widget.bunkerManager == null) {
-      _bunker.removeListener(_onUpdate);
-    }
+    _bunker.removeListener(_onUpdate);
     super.dispose();
   }
 

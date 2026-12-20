@@ -201,22 +201,24 @@ class ExpeditionOverlayHud extends StatelessWidget {
         Positioned(
           bottom: 8,
           right: 8,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          left: 8,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              if (canHeal) ...[
+              if (canHeal)
                 _OverlayPillButton(
                   icon: Icons.medical_services,
-                  label: 'STIM +50 (${player.medkits})',
+                  label: 'STIM +50% (${player.medkits})',
                   color: PixelTheme.elevatorCyan,
                   borderColor: PixelTheme.elevatorCyan,
                   onTap: onTapMedkit,
                 ),
-                const SizedBox(width: 6),
-              ],
               if (player.psychos > 0 &&
                   !player.psychoActive &&
-                  onTapPsycho != null) ...[
+                  onTapPsycho != null)
                 _OverlayPillButton(
                   icon: Icons.bolt,
                   label: 'PSY (${player.psychos})',
@@ -224,11 +226,9 @@ class ExpeditionOverlayHud extends StatelessWidget {
                   borderColor: PixelTheme.alertRed,
                   onTap: onTapPsycho!,
                 ),
-                const SizedBox(width: 6),
-              ],
               if (player.vodkas > 0 &&
                   !player.vodkaActive &&
-                  onTapVodka != null) ...[
+                  onTapVodka != null)
                 _OverlayPillButton(
                   icon: Icons.local_bar,
                   label: 'VOD (${player.vodkas})',
@@ -236,8 +236,6 @@ class ExpeditionOverlayHud extends StatelessWidget {
                   borderColor: PixelTheme.elevatorCyan,
                   onTap: onTapVodka!,
                 ),
-                const SizedBox(width: 6),
-              ],
               _OverlayPillButton(
                 icon: Icons.backpack,
                 label: 'BACKPACK (${player.backpack.length})',
@@ -246,8 +244,7 @@ class ExpeditionOverlayHud extends StatelessWidget {
                     hasItems ? PixelTheme.neonGreen : PixelTheme.borderPixel,
                 onTap: onTapBackpack,
               ),
-              if (canExtract) ...[
-                const SizedBox(width: 6),
+              if (canExtract)
                 InkWell(
                   onTap: onTapExtract,
                   child: Container(
@@ -270,7 +267,6 @@ class ExpeditionOverlayHud extends StatelessWidget {
                     ),
                   ),
                 ),
-              ],
             ],
           ),
         ),

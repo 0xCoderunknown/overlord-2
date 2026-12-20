@@ -94,9 +94,11 @@ class WeaponVisualResolver {
       WeaponVisual.leadPipe => 'assets/images/weapons/lead_pipe.png',
       WeaponVisual.nailBat => 'assets/images/weapons/nail_bat.png',
       WeaponVisual.battery => 'assets/images/weapons/battery_arc.png',
-      WeaponVisual.none => eq.maxStat >= 16
-          ? 'assets/images/items/weapon.png'
-          : 'assets/images/items/pistol.png',
+      WeaponVisual.none => eq.id == 'wpn_claws'
+          ? 'assets/images/scouts/cat.png'
+          : (eq.maxStat >= 16
+              ? 'assets/images/items/weapon.png'
+              : 'assets/images/items/pistol.png'),
     };
   }
 }

@@ -114,6 +114,7 @@ extension ExplorationCombatExtension on ExplorationController {
         ) ||
         !combatStillValid()) {
       isBossIntroActive = false;
+      _notify();
       return;
     }
     if (isBossIntroActive) {
@@ -203,7 +204,7 @@ extension ExplorationCombatExtension on ExplorationController {
         }
         isEnemyLyingOnGround = false;
 
-        await _handleCombatVictory(pDmg);
+        await _handleCombatVictory();
         return;
       }
 
@@ -288,7 +289,7 @@ extension ExplorationCombatExtension on ExplorationController {
     }
   }
 
-  Future<void> _handleCombatVictory(int pDmg) async {
+  Future<void> _handleCombatVictory() async {
     final targetRoom = currentRoom;
     isAutoCombatActive = false;
     isEnemyAggroed = false;
@@ -319,11 +320,14 @@ extension ExplorationCombatExtension on ExplorationController {
   }
 
   void executeCombatRound() {
-    if (activeCombat == null) return;
+    if (activeCombat == null || player.isDead || isDefeatScreenVisible) return;
     final result = activeCombat!.executeRound();
     lastEventLog = result.narrative;
     if (result.status == CombatStatus.victory) {
-      _handleCombatVictory(result.playerDamageDealt);
+      _handleCombatVictory();
+    } else if (result.status == CombatStatus.defeat) {
+      isAutoCombatActive = false;
+      _playHeroDeathSequence(roomEpoch: _roomEpoch);
     }
     _notify();
   }

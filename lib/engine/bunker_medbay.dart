@@ -158,7 +158,7 @@ extension BunkerMedbayExtension on BunkerManager {
   }
 
   bool unlockMedbay() {
-    if (caps < GameConfig.medbayUnlockCost) return false;
+    if (medbay.isUnlocked || caps < GameConfig.medbayUnlockCost) return false;
     caps -= GameConfig.medbayUnlockCost;
     medbay.isUnlocked = true;
     _notify();
@@ -172,28 +172,31 @@ extension BunkerMedbayExtension on BunkerManager {
   }
 
   void addCraftingMaterials({int syringe = 1, int herb = 2, int chem = 1}) {
-    final sData = ItemDatabase.findById('med_syringe');
-    final hData = ItemDatabase.findById('med_herb');
-    final cData = ItemDatabase.findById('chem_expired');
-    if (sData != null) addItemToStash(Item.fromDatabase(sData, quantity: syringe));
-    if (hData != null) addItemToStash(Item.fromDatabase(hData, quantity: herb));
-    if (cData != null) addItemToStash(Item.fromDatabase(cData, quantity: chem));
+    final sEq = GameDatabase.findItemById('med_syringe');
+    final hEq = GameDatabase.findItemById('med_herb');
+    final cEq = GameDatabase.findItemById('chem_expired');
+    if (sEq != null) addItemToStash(Item.fromEquipmentItem(sEq, quantity: syringe));
+    if (hEq != null) addItemToStash(Item.fromEquipmentItem(hEq, quantity: herb));
+    if (cEq != null) addItemToStash(Item.fromEquipmentItem(cEq, quantity: chem));
   }
 
   void startMedbayCrafting() {
-    if (!medbay.isUnlocked || medbay.isCrafting) return;
-    if (canCraftMedbay()) {
-      _consumeStashItem('med_syringe', 1);
-      _consumeStashItem('med_herb', 2);
-      _consumeStashItem('chem_expired', 1);
+    if (!medbay.isUnlocked ||
+        medbay.isCrafting ||
+        medbay.outputReady ||
+        !canCraftMedbay()) {
+      return;
     }
+    _consumeStashItem('med_syringe', 1);
+    _consumeStashItem('med_herb', 2);
+    _consumeStashItem('chem_expired', 1);
     medbay.isCrafting = true;
     medbay.minutesRemaining = GameConfig.medbayCraftingTime;
     _notify();
   }
 
   void completeMedbayCrafting() {
-    if (!medbay.isCrafting) return;
+    if (!medbay.isUnlocked || !medbay.isCrafting) return;
     medbay.minutesRemaining = 0;
     medbay.isCrafting = false;
     medbay.outputReady = true;
@@ -201,9 +204,10 @@ extension BunkerMedbayExtension on BunkerManager {
   }
 
   void claimMedbay() {
-    final medkitData = ItemDatabase.findById('c_medkit');
-    if (medkitData != null) {
-      addItemToStash(Item.fromDatabase(medkitData, quantity: 2));
+    if (!medbay.isUnlocked || !medbay.outputReady) return;
+    final medkitEq = GameDatabase.findItemById('c_medkit');
+    if (medkitEq != null) {
+      addItemToStash(Item.fromEquipmentItem(medkitEq, quantity: 2));
     }
     medbay.isCrafting = false;
     medbay.outputReady = false;
