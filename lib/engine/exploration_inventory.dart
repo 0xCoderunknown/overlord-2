@@ -8,6 +8,33 @@ extension ExplorationInventoryExtension on ExplorationController {
     if (!currentRoom.hasUnsearchedScrap) return;
     final scrap = currentRoom.scrapPile!;
     scrap.isSearched = true;
+
+    final isTrapped = currentRoom.hasUnresolvedEvent &&
+        currentRoom.eventType == RoomEventType.tripwire;
+    if (isTrapped) {
+      final dmg = _applyTripwireDamage();
+      final item = scrap.containedItem;
+      if (item != null) {
+        _collectLootItem(
+          item,
+          fallbackLog:
+              '"[TRAP] Booby-trapped! -$dmg HP, but grabbed ${item.name}!"',
+          fallbackBanner: 'TRAP -$dmg HP • +${item.name.toUpperCase()}',
+        );
+      } else {
+        _setTransientEventLog(
+          '"[TRAP] Booby-trapped junk! Lost $dmg HP for nothing."',
+        );
+        _showTransientScrapBanner('TRAP -$dmg HP • EMPTY');
+      }
+      if (player.isDead) {
+        _playHeroDeathSequence(roomEpoch: _roomEpoch);
+      }
+      _resetIdleTimer();
+      _notify();
+      return;
+    }
+
     if (scrap.containedItem != null) {
       _collectLootItem(scrap.containedItem!);
     } else {
@@ -117,15 +144,20 @@ extension ExplorationInventoryExtension on ExplorationController {
     }
   }
 
-  void _triggerTripwire() {
+  int _applyTripwireDamage() {
     currentRoom.isEventResolved = true;
     final raw = 4 + generator.rng.nextInt(4); // 4-7 dmg
     final dr = player.rollArmorReduction(generator.rng);
     final dmg = (raw - dr).clamp(1, 99);
     player.currentHp = (player.currentHp - dmg).clamp(0, player.maxHp);
     heroDamagePopup = '-$dmg';
-    lastEventLog = '"[TRAP] Tripped a rusted wire! Shrapnel hit for $dmg DMG."';
     _triggerHeroShake();
+    return dmg;
+  }
+
+  void _triggerTripwire() {
+    final dmg = _applyTripwireDamage();
+    lastEventLog = '"[TRAP] Tripped a rusted wire! Shrapnel hit for $dmg DMG."';
 
     if (player.isDead) {
       _playHeroDeathSequence(roomEpoch: _roomEpoch);

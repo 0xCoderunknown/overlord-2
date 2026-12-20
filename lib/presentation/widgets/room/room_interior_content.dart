@@ -31,6 +31,18 @@ class RoomInteriorContent extends StatelessWidget {
     this.onTriggerEvent,
   });
 
+  static String assetForEvent(RoomEventType? type) => switch (type) {
+        RoomEventType.lockedSafe => 'assets/images/props/locked_safe.png',
+        RoomEventType.extractionBeacon =>
+          'assets/images/props/extraction_beacon.png',
+        RoomEventType.rescueTarget => 'assets/images/props/rescue_survivor.png',
+        RoomEventType.scavengeCache => 'assets/images/props/supply_cache.png',
+        _ => 'assets/images/props/med_cabinet.png',
+      };
+
+  static const String scrapPileAsset = 'assets/images/props/scrap_pile.png';
+  static const String bossCacheAsset = 'assets/images/props/boss_cache.png';
+
   @override
   Widget build(BuildContext context) {
     if (room.scrapPile != null) {
@@ -38,6 +50,22 @@ class RoomInteriorContent extends StatelessWidget {
       final isBossLoot = room.type == RoomType.bossChamber;
       final activeColor =
           isBossLoot ? PixelTheme.warningAmber : PixelTheme.chestGold;
+      final asset = isBossLoot ? bossCacheAsset : scrapPileAsset;
+      final spriteW = isBossLoot ? 60.0 : 69.0;
+      final spriteH = isBossLoot ? 34.0 : 34.0;
+
+      Widget propImg = Image.asset(
+        asset,
+        width: spriteW,
+        height: spriteH,
+        fit: BoxFit.contain,
+        alignment: Alignment.bottomCenter,
+        filterQuality: FilterQuality.none,
+      );
+      if (scrap.isSearched) {
+        propImg = Opacity(opacity: 0.40, child: propImg);
+      }
+
       return GestureDetector(
         onTap: (isActive && !scrap.isSearched) ? onSearchScrap : null,
         child: Column(
@@ -58,11 +86,6 @@ class RoomInteriorContent extends StatelessWidget {
               ),
               const SizedBox(height: 2),
             ],
-            Icon(
-              isBossLoot ? Icons.workspace_premium : Icons.hardware,
-              color: scrap.isSearched ? PixelTheme.borderPixel : activeColor,
-              size: isBossLoot ? 36 : 32,
-            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
               color: PixelTheme.roomVoid.withValues(alpha: 0.9),
@@ -77,6 +100,8 @@ class RoomInteriorContent extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 2),
+            propImg,
           ],
         ),
       );
@@ -95,31 +120,36 @@ class RoomInteriorContent extends StatelessWidget {
     }
 
     if (room.hasUnresolvedEvent) {
-      final (icon, label, color) = switch (room.eventType) {
+      final (label, color, w, h) = switch (room.eventType) {
         RoomEventType.lockedSafe => (
-            Icons.lock,
             'OPEN SAFE',
             PixelTheme.warningAmber,
+            32.5,
+            37.0,
           ),
         RoomEventType.extractionBeacon => (
-            Icons.cell_tower,
             'SIGNAL BEACON',
             PixelTheme.neonGreen,
+            38.0,
+            54.0,
           ),
         RoomEventType.rescueTarget => (
-            Icons.person_pin,
             'RESCUE SURVIVOR',
             PixelTheme.neonGreen,
+            45.0,
+            48.0,
           ),
         RoomEventType.scavengeCache => (
-            Icons.inventory_2,
             'SUPPLY CACHE',
             PixelTheme.chestGold,
+            37.5,
+            40.0,
           ),
         _ => (
-            Icons.medical_services,
             'MED CABINET',
             PixelTheme.elevatorCyan,
+            34.5,
+            36.0,
           ),
       };
       return GestureDetector(
@@ -127,7 +157,6 @@ class RoomInteriorContent extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: 30),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
               color: PixelTheme.roomVoid.withValues(alpha: 0.9),
@@ -139,6 +168,15 @@ class RoomInteriorContent extends StatelessWidget {
                   color: color,
                 ),
               ),
+            ),
+            const SizedBox(height: 2),
+            Image.asset(
+              assetForEvent(room.eventType),
+              width: w,
+              height: h,
+              fit: BoxFit.contain,
+              alignment: Alignment.bottomCenter,
+              filterQuality: FilterQuality.none,
             ),
           ],
         ),

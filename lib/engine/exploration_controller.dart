@@ -225,9 +225,11 @@ class ExplorationController extends ChangeNotifier {
       isAutoCombatActive = false;
       isBossIntroActive = false;
       if (currentRoom.hasUnresolvedEvent &&
-          currentRoom.eventType == RoomEventType.tripwire) {
+          currentRoom.eventType == RoomEventType.tripwire &&
+          !currentRoom.hasUnsearchedScrap) {
         _triggerTripwire();
-      } else if (currentRoom.hasUnresolvedEvent) {
+      } else if (currentRoom.hasUnresolvedEvent &&
+          currentRoom.eventType != RoomEventType.tripwire) {
         lastEventLog = switch (currentRoom.eventType) {
           RoomEventType.lockedSafe =>
             '"Spotted a sealed floor safe. Got a key or a crowbar?"',

@@ -2,7 +2,7 @@ name: overlord_2
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 0.0.9+9
+version: 0.1.0+10
 
 environment:
   sdk: ^3.14.3
@@ -27,3 +27,4 @@ flutter:
     - assets/images/enemies/
     - assets/images/weapons/
     - assets/images/rooms/
+    - assets/images/props/

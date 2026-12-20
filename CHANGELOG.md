@@ -1,11 +1,16 @@
 # OVERLORD 2 // Changelog
 
-Notable player-facing changes for **Overlord 2**. Versioning: `0.0.x` · Dates: `DD-MM-YYYY`.
+Notable player-facing changes for **Overlord 2**. Versioning: `0.1.x` · Dates: `DD-MM-YYYY`.
 
 ---
 
 ## [Unreleased]
 
+---
+
+## [0.1.0] - 20-12-2026
+
+- **Custom Props, Events, Melee Weapons & Modular Raider:** Replaced all in-room Material icons with 7 custom pixel-art sprites (`Scrap Pile`, `Boss Cache`, `Locked Safe`, `Med Cabinet`, `Extraction Beacon`, `Rescue Survivor`, `Supply Cache`), upgraded `Raider Enforcer` to a modular unarmed body carrying a shotgun, added dedicated `Nail-Studded Bat`, `Heavy Lead Pipe`, and `Car Battery Arc Prod` sprites, and tied scrap-room tripwires directly to searching the pile with a combined trap + loot/empty message.
 - **Scout Traits, Haunted Pool & Difficulty Ladder:** Added passive traits per scout (`Vance` crit, `Shina` dodge, `Drifter` scrap luck, `Sentry Bot` sickness immunity, `Alley Cat` `+30%` vs rats/hounds), a `0 STIMPAKS PACKED` pre-launch warning, eerie beast/ghoul-only *Haunted Home* spawns, and an `EASY` (`1×`) / `MEDIUM` (`1×`) / `HARD` (`2×`) / `DEATH` (`3×`) Quest Board.
 - **Banter Overhaul & Robot Channel:** Non-verbal rats/hounds, guttural ghouls, deadpan kung-fu turkey, distinct `Alley Cat` / `Sentry Bot` voices (plus a secret binary/hex/assembly channel for `Sentry Bot` vs robots and *I, Robot*/CAPTCHA jokes), weapon-neutral human replies, 2-line banter pills, and `Feral Ghoul Pack` → `Feral Ghoul`.
 - **Economy & Loot Fixes:** Fixed free infinite Psycho at `0` stock, wired slain-enemy drops to respect unlocks, *Haunted Home* `Burial Cloth`, and `EASY` tier caps, aligned basement loot tiers with enemy depth, raised consumable drops (`15%` → `25%`), and buffed risky food heals (`Dog Food +12`, `Rad-Radish +18`, `Dirty Water +16`, `Spoiled Meat +25 HP`).

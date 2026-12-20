@@ -12,6 +12,7 @@ enum WeaponVisual {
   shotgun,
   serviceRifle,
   rebarClub,
+  leadPipe,
   nailBat,
   battery,
 }
@@ -56,6 +57,7 @@ class WeaponVisualResolver {
     if (RegExp(r'\bpistol\b').hasMatch(key)) return WeaponVisual.pipePistol;
     if (RegExp(r'\bbattery\b').hasMatch(key)) return WeaponVisual.battery;
     if (RegExp(r'\bbat\b').hasMatch(key)) return WeaponVisual.nailBat;
+    if (RegExp(r'\bpipe\b').hasMatch(key)) return WeaponVisual.leadPipe;
     if (_meleeWords.hasMatch(key)) return WeaponVisual.rebarClub;
     return _rangedWords.hasMatch(key)
         ? WeaponVisual.pipePistol
@@ -73,6 +75,7 @@ class WeaponVisualResolver {
       WeaponVisual.serviceRifle => true,
       WeaponVisual.none ||
       WeaponVisual.rebarClub ||
+      WeaponVisual.leadPipe ||
       WeaponVisual.nailBat ||
       WeaponVisual.battery => false,
     };
@@ -87,9 +90,10 @@ class WeaponVisualResolver {
       WeaponVisual.plasmaTorch => 'assets/images/weapons/plasma_torch.png',
       WeaponVisual.shotgun => 'assets/images/weapons/shotgun.png',
       WeaponVisual.serviceRifle => 'assets/images/weapons/service_rifle.png',
-      WeaponVisual.rebarClub ||
-      WeaponVisual.nailBat ||
-      WeaponVisual.battery => 'assets/images/weapons/rebar_club.png',
+      WeaponVisual.rebarClub => 'assets/images/weapons/rebar_club.png',
+      WeaponVisual.leadPipe => 'assets/images/weapons/lead_pipe.png',
+      WeaponVisual.nailBat => 'assets/images/weapons/nail_bat.png',
+      WeaponVisual.battery => 'assets/images/weapons/battery_arc.png',
       WeaponVisual.none => eq.maxStat >= 16
           ? 'assets/images/items/weapon.png'
           : 'assets/images/items/pistol.png',

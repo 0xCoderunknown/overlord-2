@@ -1112,5 +1112,54 @@ void main() {
         }
       }
     });
+
+    test('booby-trapped scrap pile springs on search and reports trap + loot outcome together', () {
+      final trappedEmpty = Room(
+        floorIndex: 0,
+        roomIndex: 1,
+        type: RoomType.storage,
+        contentType: ContentType.scrap,
+        scrapPile: ScrapPile(id: 'scrap_trap_1', containedItem: null),
+        eventType: RoomEventType.tripwire,
+      );
+      final building = Building(
+        id: 'b_trap_scrap',
+        name: 'Trap Scrap Test',
+        floors: [
+          Floor(
+            floorIndex: 0,
+            rooms: [
+              Room(
+                floorIndex: 0,
+                roomIndex: 0,
+                type: RoomType.entrance,
+                contentType: ContentType.empty,
+                state: RoomState.active,
+              ),
+              trappedEmpty,
+            ],
+          ),
+        ],
+      );
+      final player = ScoutCharacter(name: 'Vance', maxHp: 100);
+      final controller = ExplorationController(
+        building: building,
+        player: player,
+        buildingGenerator: BuildingGenerator(random: Random(1)),
+      );
+      addTearDown(controller.dispose);
+
+      // Entering room does NOT prematurely spring the trap when a scrap pile exists.
+      expect(controller.moveTo(0, 1), isTrue);
+      expect(player.currentHp, 100);
+      expect(trappedEmpty.isEventResolved, isFalse);
+
+      // Searching the pile springs the trap and reports empty junk in one message.
+      controller.searchScrapPile();
+      expect(trappedEmpty.isEventResolved, isTrue);
+      expect(player.currentHp, lessThan(100));
+      expect(controller.lastEventLog, contains('[TRAP]'));
+      expect(controller.scrapBannerText, contains('EMPTY'));
+    });
   });
 }

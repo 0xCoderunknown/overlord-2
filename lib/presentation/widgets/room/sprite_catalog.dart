@@ -88,6 +88,13 @@ class SpriteCatalog {
     frontHipX: 0.56,
   );
 
+  static const _raiderWalkSplit = WalkSplitSpec(
+    splitY: 0.57,
+    splitX: 0.45,
+    backHipX: 0.31,
+    frontHipX: 0.58,
+  );
+
   static UnitSpriteSpec forHero(ScoutCharacter player) {
     final key = player.name.trim().toLowerCase();
     return switch (key) {
@@ -215,11 +222,14 @@ class SpriteCatalog {
           attackOrigin: Offset(0.92, 0.46),
         ),
       EnemyKind.raiderEnforcer => const UnitSpriteSpec(
-          assetPath: 'assets/images/enemy.png',
-          mode: SpriteAnimMode.humanoid,
-          width: 62,
+          assetPath: 'assets/images/enemies/raider_body.png',
+          mode: SpriteAnimMode.wholeBody,
+          width: 42,
           height: 66,
-          attackOrigin: Offset(0.99, 0.28),
+          triggerHandAnchor: Offset(0.46, 0.43),
+          forwardHandAnchor: Offset(0.90, 0.39),
+          allowModularWeapon: true,
+          walkSplit: _raiderWalkSplit,
         ),
     };
   }

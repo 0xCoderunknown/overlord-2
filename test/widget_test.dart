@@ -17,6 +17,7 @@ import 'package:overlord_2/presentation/screens/expedition_screen.dart';
 import 'package:overlord_2/presentation/widgets/backpack_sheet.dart';
 import 'package:overlord_2/presentation/widgets/room/building_layout_metrics.dart';
 import 'package:overlord_2/presentation/widgets/room/room_background_view.dart';
+import 'package:overlord_2/presentation/widgets/room/room_interior_content.dart';
 import 'package:overlord_2/presentation/widgets/room/sprite_catalog.dart';
 import 'package:overlord_2/presentation/widgets/room/sprite_motion_engine.dart';
 import 'package:overlord_2/presentation/widgets/room/weapon_catalog.dart';
@@ -178,7 +179,7 @@ void main() {
       'Mutated Rat': 'assets/images/enemies/mutated_rat.png',
       'Feral Hound': 'assets/images/enemies/feral_hound.png',
       'Desperate Scrapper': 'assets/images/enemies/scrapper_body.png',
-      'Raider Enforcer': 'assets/images/enemy.png',
+      'Raider Enforcer': 'assets/images/enemies/raider_body.png',
       'Security Drone': 'assets/images/enemies/security_drone.png',
       'Feral Ghoul': 'assets/images/enemies/feral_ghoul.png',
       'Featherless Turkey': 'assets/images/enemies/featherless_turkey.png',
@@ -364,7 +365,6 @@ void main() {
   test('SpriteCatalog defines valid attackOrigin anchors for non-modular units', () {
     final nonModularEnemies = [
       ...GameDatabase.getTier1Enemies(),
-      GameDatabase.getTier2Enemies()[1], // Raider Enforcer
       ...GameDatabase.getTier3Enemies(),
       ...GameDatabase.getApexBosses(),
     ];
@@ -461,5 +461,14 @@ void main() {
 
     // Return trip must match forward walk speed within rounding tolerance.
     expect(returnSpeed, closeTo(forwardSpeed, 0.005));
+  });
+
+  test('RoomInteriorContent maps every prop and event to an existing sprite file', () {
+    expect(File(RoomInteriorContent.scrapPileAsset).existsSync(), isTrue);
+    expect(File(RoomInteriorContent.bossCacheAsset).existsSync(), isTrue);
+    for (final ev in RoomEventType.values) {
+      final path = RoomInteriorContent.assetForEvent(ev);
+      expect(File(path).existsSync(), isTrue, reason: '${ev.name} -> $path');
+    }
   });
 }
