@@ -6,6 +6,9 @@ Notable player-facing changes for **Overlord 2**. Versioning: `0.1.x` · Dates: 
 
 ## [Unreleased]
 
+- **Scrap Economy, Workshop, Lockpicks & Locked Doors:** Added universal `Scrap` (persisted + earned from extracted gear), `Makeshift Lockpick` (`60%`), a dedicated **Workshop & Vendor** room in the Overseer 2×2 hub (`CHALLENGES` moved to a clickable header badge beside `CAPS`/`SCRAP`; buy with Caps or craft with Scrap/materials), a `2`-slot `KEY`/`PICK` Tool Belt on deploy (`0`-default, banked on extraction; no more free starting key), 3-tier **Locked Safe** breaching (`Master Key 100%`, `Lockpick 60%`, `PRY 35%` risking traps or spoiled loot), and rare **Locked Bonus Doors** on optional dead-end rooms.
+- **10 kVA Cattle Prod, Stimpak & Boss Aura Fixes:** Turned Sentry Bot's starter into the `10 kVA Cattle Prod` (forward poke + cyan zap flash), made backpack Stimpaks heal `50% max HP` anytime below full (guarded at `100%`, auto-clearing the `≤25%` emergency prompt), and changed the Apex Boss aura to a soft radial glow shown only during the intro announcement.
+
 ---
 
 ## [0.1.0] - 20-12-2026

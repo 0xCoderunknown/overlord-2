@@ -20,6 +20,8 @@ class ExpeditionScreen extends StatefulWidget {
   final int packedStimpaks;
   final int packedPsychos;
   final int packedVodkas;
+  final int packedKeys;
+  final int packedLockpicks;
 
   const ExpeditionScreen({
     super.key,
@@ -28,6 +30,8 @@ class ExpeditionScreen extends StatefulWidget {
     this.packedStimpaks = 0,
     this.packedPsychos = 0,
     this.packedVodkas = 0,
+    this.packedKeys = 0,
+    this.packedLockpicks = 0,
   });
 
   @override
@@ -91,6 +95,8 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
           stimpaks: widget.packedStimpaks,
           psychos: widget.packedPsychos,
           vodkas: widget.packedVodkas,
+          keys: widget.packedKeys,
+          lockpicks: widget.packedLockpicks,
         ) ??
         ScoutCharacter(name: 'Vance');
 
@@ -115,8 +121,8 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
       unusedMedkits: player.medkits,
       unusedPsychos: player.psychos,
       unusedVodkas: player.vodkas,
-      unusedKeys:
-          player.keys < player.pocketedKeys ? player.keys : player.pocketedKeys,
+      unusedKeys: player.keys,
+      unusedLockpicks: player.lockpicks,
       unusedStealthboys: player.stealthboys,
       survived: true,
       caughtSickness: player.caughtSickness,

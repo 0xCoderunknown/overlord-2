@@ -76,7 +76,7 @@ class InRoomCombatBar extends StatelessWidget {
                   onPressed: onHeal,
                   icon: const Icon(Icons.medication, size: 10, color: PixelTheme.roomVoid),
                   label: Text(
-                    'EMERGENCY HEAL (+50 HP)',
+                    'EMERGENCY HEAL (+50% HP)',
                     style: PixelTheme.pixelStyle(
                       fontSize: 7,
                       fontWeight: FontWeight.bold,

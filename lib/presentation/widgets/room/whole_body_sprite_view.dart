@@ -203,6 +203,7 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
             isRanged: widget.isRangedAttack,
             hasAura: widget.auraColor != null,
             hasSplitLegs: useArticulatedLegs,
+            isThrust: weapon?.isThrust ?? false,
           );
 
           Offset? effectOrigin;
@@ -235,6 +236,8 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
                         deathProgress: 0.0,
                         deathSparkColor: null,
                         effectOrigin: effectOrigin,
+                        useFlashVfx: weapon?.isThrust ?? false,
+                        flashColor: weapon?.flashColor,
                       ),
                     ),
                   ),
@@ -246,13 +249,28 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
             children: [
               if (widget.auraColor != null && pose.auraAlpha > 0)
                 Positioned(
-                  left: -4,
-                  right: -4,
-                  top: -4,
-                  bottom: 0,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: widget.auraColor!.withValues(alpha: pose.auraAlpha),
+                  left: -10,
+                  right: -10,
+                  top: -8,
+                  bottom: -4,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: const Alignment(0.0, 0.05),
+                          radius: 0.62,
+                          colors: [
+                            widget.auraColor!.withValues(
+                              alpha: (pose.auraAlpha * 1.35).clamp(0.0, 0.65),
+                            ),
+                            widget.auraColor!.withValues(
+                              alpha: (pose.auraAlpha * 0.45).clamp(0.0, 0.25),
+                            ),
+                            widget.auraColor!.withValues(alpha: 0.0),
+                          ],
+                          stops: const [0.0, 0.55, 1.0],
+                        ),
+                      ),
                     ),
                   ),
                 ),

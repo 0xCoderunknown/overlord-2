@@ -16,6 +16,7 @@ class RoomEnemyView extends StatelessWidget {
   final bool isAggroed;
   final bool isLyingOnGround;
   final bool isAttacking;
+  final bool showBossAura;
 
   const RoomEnemyView({
     super.key,
@@ -26,6 +27,7 @@ class RoomEnemyView extends StatelessWidget {
     this.isAggroed = false,
     this.isLyingOnGround = false,
     this.isAttacking = false,
+    this.showBossAura = false,
   });
 
   @override
@@ -43,7 +45,10 @@ class RoomEnemyView extends StatelessWidget {
     final alphaScale = enemy.isBoss ? 1.2 : 1.0;
     final drawW = spec.width * alphaScale;
     final drawH = spec.height * alphaScale;
-    final auraColor = enemy.isBoss ? PixelTheme.alertRed : null;
+    final auraColor =
+        (enemy.isBoss && showBossAura && !isLyingOnGround)
+            ? PixelTheme.alertRed
+            : null;
 
     final knockbackX = isLyingOnGround && !isBeastOrGhoul
         ? (facesLeft ? 0.16 : -0.16)

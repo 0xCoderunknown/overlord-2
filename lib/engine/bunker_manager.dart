@@ -7,6 +7,7 @@ import '../domain/models.dart';
 import '../domain/vault_models.dart';
 
 part 'bunker_medbay.dart';
+part 'bunker_workshop.dart';
 
 class BunkerManager extends ChangeNotifier {
   static const int maxMedbayBeds = 3;
@@ -20,6 +21,7 @@ class BunkerManager extends ChangeNotifier {
   void Function(String json)? onSave;
   bool _isLoading = false;
   int caps = 500;
+  int scrap = 10;
   List<Item> globalStash = [];
   VaultFacility medbay = VaultFacility(id: 'fac_medbay');
   String? lastDebrief;
@@ -147,15 +149,20 @@ class BunkerManager extends ChangeNotifier {
   );
 
   /// Deploys the selected starter (or an expendable Vault Intern if all scouts are down/dead).
-  /// Deducts up to [GameConfig.maxLoadoutSlots] packed supplies from Vault stock on launch.
+  /// Deducts up to [GameConfig.maxLoadoutSlots] packed supplies and
+  /// [GameConfig.maxToolSlots] breaching tools (`KEY`, `PICK`) from Vault stock on launch.
   ScoutCharacter deployExpeditionScout({
     int stimpaks = 0,
     int psychos = 0,
     int vodkas = 0,
+    int keys = 0,
+    int lockpicks = 0,
   }) {
     final availableMeds = getStashItemCount('c_medkit');
     final availablePsycho = getStashItemCount('c_psycho');
     final availableVodka = getStashItemCount('c_vodka');
+    final availableKeys = getStashItemCount('c_key');
+    final availablePicks = getStashItemCount('c_lockpick');
 
     int remaining = GameConfig.maxLoadoutSlots;
     final deployMeds = max(0, min(stimpaks, min(availableMeds, remaining)));
@@ -166,9 +173,17 @@ class BunkerManager extends ChangeNotifier {
 
     final deployVodkas = max(0, min(vodkas, min(availableVodka, remaining)));
 
+    int toolRemaining = GameConfig.maxToolSlots;
+    final deployKeys = max(0, min(keys, min(availableKeys, toolRemaining)));
+    toolRemaining -= deployKeys;
+    final deployPicks =
+        max(0, min(lockpicks, min(availablePicks, toolRemaining)));
+
     if (deployMeds > 0) _consumeStashItem('c_medkit', deployMeds);
     if (deployPsychos > 0) _consumeStashItem('c_psycho', deployPsychos);
     if (deployVodkas > 0) _consumeStashItem('c_vodka', deployVodkas);
+    if (deployKeys > 0) _consumeStashItem('c_key', deployKeys);
+    if (deployPicks > 0) _consumeStashItem('c_lockpick', deployPicks);
 
     if (!hasAnyAvailableScout) {
       return ScoutCharacter(
@@ -177,6 +192,8 @@ class BunkerManager extends ChangeNotifier {
         medkits: deployMeds,
         psychos: deployPsychos,
         vodkas: deployVodkas,
+        keys: deployKeys,
+        lockpicks: deployPicks,
       );
     }
 
@@ -194,6 +211,8 @@ class BunkerManager extends ChangeNotifier {
       medkits: deployMeds,
       psychos: deployPsychos,
       vodkas: deployVodkas,
+      keys: deployKeys,
+      lockpicks: deployPicks,
       starterWeapon: starter.weapon,
       starterArmor: starter.armor,
     );
@@ -207,6 +226,7 @@ class BunkerManager extends ChangeNotifier {
     int unusedPsychos = 0,
     int unusedVodkas = 0,
     int unusedKeys = 0,
+    int unusedLockpicks = 0,
     int unusedStealthboys = 0,
     required bool survived,
     bool caughtSickness = false,
@@ -274,6 +294,7 @@ class BunkerManager extends ChangeNotifier {
         }
       }
       caps += autoScrapCaps;
+      scrap += autoScrapCaps;
       if (unusedMedkits > 0) {
         final medkitData =
             ItemDatabase.consumables.firstWhere((c) => c['id'] == 'c_medkit');
@@ -308,6 +329,14 @@ class BunkerManager extends ChangeNotifier {
             GameDatabase.consumables.firstWhere((c) => c.id == 'c_key');
         addItemToStash(Item.fromEquipmentItem(keyEq, quantity: unusedKeys));
         bankedCount += unusedKeys;
+      }
+      if (unusedLockpicks > 0) {
+        final pickEq =
+            GameDatabase.consumables.firstWhere((c) => c.id == 'c_lockpick');
+        addItemToStash(
+          Item.fromEquipmentItem(pickEq, quantity: unusedLockpicks),
+        );
+        bankedCount += unusedLockpicks;
       }
       final scrapNote = autoScrapCaps > 0 ? ' (+$autoScrapCaps SCRAP)' : '';
       lastDebrief =
@@ -356,6 +385,7 @@ class BunkerManager extends ChangeNotifier {
 
   Map<String, dynamic> toJson() => {
     'caps': caps,
+    'scrap': scrap,
     'expeditionCount': expeditionCount,
     'totalKills': totalKills,
     'ratsKilled': ratsKilled,
@@ -379,6 +409,7 @@ class BunkerManager extends ChangeNotifier {
     _isLoading = true;
     try {
       caps = json['caps'] as int? ?? caps;
+      scrap = json['scrap'] as int? ?? scrap;
       expeditionCount = json['expeditionCount'] as int? ?? 0;
       totalKills = json['totalKills'] as int? ?? 0;
       ratsKilled = json['ratsKilled'] as int? ?? 0;

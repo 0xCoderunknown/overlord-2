@@ -210,7 +210,15 @@ class ItemsData {
       type: ItemType.consumable,
       consumableEffect: ConsumableEffect.key,
       scrapValue: 3,
-      description: 'Brass master key used to breach reinforced vault safes.',
+      description: 'Brass master key. 100% guaranteed breach on locks.',
+    ),
+    EquipmentItem(
+      id: 'c_lockpick',
+      name: 'Makeshift Lockpick',
+      type: ItemType.consumable,
+      consumableEffect: ConsumableEffect.lockpick,
+      scrapValue: 2,
+      description: 'Bent wire & tension wrench. 60% success chance on locks.',
     ),
   ];
 

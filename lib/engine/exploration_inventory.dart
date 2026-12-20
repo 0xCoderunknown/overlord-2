@@ -95,9 +95,10 @@ extension ExplorationInventoryExtension on ExplorationController {
 
   void useMedkit() {
     if (!player.canEmergencyHeal) return;
+    final healAmt = player.medkitHealAmount;
     player.medkits--;
-    player.heal(50);
-    heroDamagePopup = '+50';
+    player.heal(healAmt);
+    heroDamagePopup = '+$healAmt';
     lastEventLog = '"Stings like rad-burns, but I\'m still breathing."';
     _notify();
   }
@@ -164,7 +165,7 @@ extension ExplorationInventoryExtension on ExplorationController {
     }
   }
 
-  void resolveRoomEvent({bool useKey = false}) {
+  void resolveRoomEvent({bool useKey = false, bool useLockpick = false}) {
     if (!currentRoom.hasUnresolvedEvent) return;
     final type = currentRoom.eventType;
     currentRoom.isEventResolved = true;
@@ -221,18 +222,41 @@ extension ExplorationInventoryExtension on ExplorationController {
         final equipped = _collectLootItem(
           item,
           fallbackLog:
-              '"Key worked! Packed ${item.name} and +15 Gold into my bag."',
+              '"Master Key worked! Packed ${item.name} and +15 Gold into my bag."',
           fallbackBanner: '+ ${item.name.toUpperCase()}',
         );
         player.gold += 15;
         if (equipped) {
           _setTransientEventLog(
-            '"Key worked! Equipped ${item.name} and +15 Gold."',
+            '"Master Key worked! Equipped ${item.name} and +15 Gold."',
           );
         }
-      } else {
-        final success = generator.rng.nextBool();
+      } else if (useLockpick && player.lockpicks > 0) {
+        player.lockpicks--;
+        final success = generator.rng.nextInt(100) < 60;
         if (success) {
+          final item = generator.rollSafeLoot(currentFloorIndex);
+          final equipped = _collectLootItem(
+            item,
+            fallbackLog: '"Picked clean! Packed ${item.name} and +12 Gold."',
+            fallbackBanner: '+ ${item.name.toUpperCase()}',
+          );
+          player.gold += 12;
+          if (equipped) {
+            _setTransientEventLog(
+              '"Picked clean! Equipped ${item.name} and +12 Gold."',
+            );
+          }
+        } else {
+          // Pick snapped — safe remains locked so the player can retry or pry.
+          currentRoom.isEventResolved = false;
+          lastEventLog =
+              '"Lockpick snapped! Safe is still sealed (${player.lockpicks} picks left)."';
+          _showTransientScrapBanner('PICK SNAPPED');
+        }
+      } else {
+        final roll = generator.rng.nextInt(100);
+        if (roll < 35) {
           final item = generator.rollSafeLoot(currentFloorIndex);
           final equipped = _collectLootItem(
             item,
@@ -245,12 +269,20 @@ extension ExplorationInventoryExtension on ExplorationController {
               '"Pried it open! Equipped ${item.name} and +8 Gold."',
             );
           }
-        } else {
+        } else if (roll < 70) {
           final dmg = 4 + generator.rng.nextInt(4);
           player.currentHp = (player.currentHp - dmg).clamp(0, player.maxHp);
           heroDamagePopup = '-$dmg';
-          lastEventLog = '"Safe latch snapped back! Sliced my hand for $dmg DMG."';
+          lastEventLog =
+              '"Safe trap snapped back! -$dmg HP and latch jammed shut."';
           _triggerHeroShake();
+          if (player.isDead) {
+            _playHeroDeathSequence(roomEpoch: _roomEpoch);
+          }
+        } else {
+          lastEventLog =
+              '"Pried too hard! Acid vial shattered—contents spoiled."';
+          _showTransientScrapBanner('LOOT SPOILED');
         }
       }
       _notify();
@@ -285,14 +317,20 @@ extension ExplorationInventoryExtension on ExplorationController {
     } else if (item.isConsumable) {
       switch (item.consumableEffect) {
         case ConsumableEffect.heal:
-          if (player.canEmergencyHeal) {
-            player.heal(50);
-            heroDamagePopup = '+50';
-            lastEventLog = '"Patched up with backpack Medkit (+50 HP)."';
-          } else {
-            player.medkits++;
-            lastEventLog = '"Strapped Medkit to utility belt."';
+          if (player.currentHp >= player.maxHp) {
+            player.backpack.insert(index, item);
+            lastEventLog = '"Already at full HP — save the Stimpak."';
+            _notify();
+            return;
           }
+          final healAmt = player.medkitHealAmount;
+          final before = player.currentHp;
+          player.heal(healAmt);
+          final actual = player.currentHp - before;
+          heroDamagePopup = '+$actual';
+          lastEventLog = actual < healAmt
+              ? '"Used Stimpak (+$actual HP — wasted ${healAmt - actual} HP)."'
+              : '"Used Stimpak (+$actual HP)."';
           break;
         case ConsumableEffect.psycho:
           if (player.psychoActive) {
@@ -320,6 +358,11 @@ extension ExplorationInventoryExtension on ExplorationController {
           player.keys++;
           player.pocketedKeys++;
           lastEventLog = '"Pocketed Master Key."';
+          break;
+        case ConsumableEffect.lockpick:
+          player.lockpicks++;
+          player.pocketedLockpicks++;
+          lastEventLog = '"Pocketed Makeshift Lockpick."';
           break;
         case ConsumableEffect.food:
           if (activeCombat?.status == CombatStatus.inProgress) {

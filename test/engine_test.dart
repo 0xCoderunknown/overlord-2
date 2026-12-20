@@ -691,6 +691,10 @@ void main() {
       final controller = ExplorationController(building: building, player: player);
 
       void moveAndClear(int floor, int room) {
+        if (building.floors[floor].rooms[room].isLocked) {
+          player.keys++;
+          expect(controller.unlockDoor(floor, room, useKey: true), isTrue);
+        }
         expect(controller.moveTo(floor, room), isTrue);
         if (controller.currentRoom.hasUnresolvedEnemy) {
           controller.executeCombatRound();
@@ -1160,6 +1164,84 @@ void main() {
       expect(player.currentHp, lessThan(100));
       expect(controller.lastEventLog, contains('[TRAP]'));
       expect(controller.scrapBannerText, contains('EMPTY'));
+    });
+
+    test('backpack Stimpak heals 50% maxHp anytime below full and clears critical prompt', () {
+      final building = BuildingGenerator().generateBuilding(
+        floorCount: 2,
+        roomsPerFloor: 3,
+        elevatorColumn: 2,
+        enemyChance: 0,
+      );
+      final medkit = GameDatabase.consumables.firstWhere((c) => c.id == 'c_medkit');
+      final bot = ScoutCharacter(name: 'Sentry Bot', maxHp: 130, medkits: 1);
+      final controller = ExplorationController(building: building, player: bot);
+      addTearDown(controller.dispose);
+
+      // Guard against pure waste at 100% HP
+      bot.backpack.add(medkit);
+      controller.equipFromBackpack(0);
+      expect(bot.backpack.length, 1);
+      expect(bot.currentHp, 130);
+
+      // Manual heal above 25% works (scales to 50% of 130 = 65 HP, capped at maxHp)
+      bot.currentHp = 100;
+      controller.equipFromBackpack(0);
+      expect(bot.backpack.isEmpty, isTrue);
+      expect(bot.currentHp, 130);
+      expect(controller.lastEventLog, contains('wasted'));
+
+      // Healing from critical HP (<=25%) clears canEmergencyHeal automatically
+      bot.currentHp = 20;
+      expect(bot.canEmergencyHeal, isTrue);
+      bot.backpack.add(medkit);
+      controller.equipFromBackpack(0);
+      expect(bot.currentHp, 85); // 20 + 65
+      expect(bot.canEmergencyHeal, isFalse);
+    });
+
+    test('locked bonus door blocks moveTo until unlocked via Master Key', () {
+      final lockedRoom = Room(
+        floorIndex: 0,
+        roomIndex: 0,
+        type: RoomType.storage,
+        contentType: ContentType.scrap,
+        scrapPile: ScrapPile(id: 'bonus_1', containedItem: null),
+        state: RoomState.outline,
+        isLocked: true,
+      );
+      final building = Building(
+        id: 'b_locked_door',
+        name: 'Locked Door Test',
+        floors: [
+          Floor(
+            floorIndex: 0,
+            rooms: [
+              lockedRoom,
+              Room(
+                floorIndex: 0,
+                roomIndex: 1,
+                type: RoomType.entrance,
+                contentType: ContentType.empty,
+                state: RoomState.active,
+              ),
+            ],
+          ),
+        ],
+      );
+      final player = ScoutCharacter(name: 'Vance', keys: 1);
+      final controller = ExplorationController(
+        building: building,
+        player: player,
+        buildingGenerator: BuildingGenerator(random: Random(1)),
+      )..currentRoomIndex = 1;
+      addTearDown(controller.dispose);
+
+      expect(controller.canMoveTo(0, 0), isFalse);
+      expect(controller.unlockDoor(0, 0, useKey: true), isTrue);
+      expect(player.keys, 0);
+      expect(lockedRoom.isLocked, isFalse);
+      expect(controller.moveTo(0, 0), isTrue);
     });
   });
 }

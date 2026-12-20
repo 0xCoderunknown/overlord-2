@@ -34,8 +34,9 @@ void main() {
     expect(find.textContaining('VAULT COMMAND CENTER'), findsOneWidget);
     expect(find.text('CHARACTERS'), findsOneWidget);
     expect(find.text('WEAPONS'), findsOneWidget);
-    expect(find.text('CHALLENGES'), findsOneWidget);
+    expect(find.text('WORKSHOP'), findsOneWidget);
     expect(find.text('MEDBAY'), findsOneWidget);
+    expect(find.textContaining('CHALLENGES'), findsOneWidget);
 
     // Open Quest Board -> Select Location -> Select Scout -> Deploy
     await tester.ensureVisible(find.text('>> QUEST BOARD <<'));
@@ -381,6 +382,43 @@ void main() {
 
     final catSpec = SpriteCatalog.forHero(ScoutCharacter(name: 'Alley Cat'));
     expect(catSpec.attackOrigin, isNotNull);
+  });
+
+  test('Cattle Prod uses thrust poke motion with cyan flash VFX', () {
+    final prod = WeaponCatalog.batteryArc;
+    expect(prod.isRanged, isFalse);
+    expect(prod.isThrust, isTrue);
+    expect(prod.flashColor, isNotNull);
+
+    final swingPose = SpriteMotionEngine.evaluate(
+      mode: SpriteAnimMode.heavy,
+      spriteHeight: 66,
+      idleValue: 0.0,
+      walkValue: 0.0,
+      attackProgress: 0.50,
+      deathValue: 0.0,
+      isWalking: false,
+      isShaking: false,
+      isLyingOnGround: false,
+      isRanged: false,
+      hasAura: false,
+    );
+    final pokePose = SpriteMotionEngine.evaluate(
+      mode: SpriteAnimMode.heavy,
+      spriteHeight: 66,
+      idleValue: 0.0,
+      walkValue: 0.0,
+      attackProgress: 0.50,
+      deathValue: 0.0,
+      isWalking: false,
+      isShaking: false,
+      isLyingOnGround: false,
+      isRanged: false,
+      hasAura: false,
+      isThrust: true,
+    );
+    expect(pokePose.weaponRecoilX, greaterThan(swingPose.weaponRecoilX));
+    expect(pokePose.weaponAngleDelta.abs(), lessThan(swingPose.weaponAngleDelta.abs()));
   });
 
   test('RoomBackgroundView maps every non-elevator RoomType to an existing backdrop', () {

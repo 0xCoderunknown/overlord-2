@@ -5,6 +5,7 @@ import '../../engine/exploration_controller.dart';
 import 'room/building_layout_metrics.dart';
 import 'room/pixel_room_view.dart';
 import 'room/room_hero_view.dart';
+import 'terminal/event_modal.dart';
 
 class BuildingViewport extends StatelessWidget {
   final ExplorationController controller;
@@ -135,6 +136,8 @@ class BuildingViewport extends StatelessWidget {
                                 isActive && controller.isEnemyLyingOnGround,
                             isAttackingEnemy:
                                 isActive && controller.isAttackingEnemy,
+                            showBossAura:
+                                isActive && controller.isBossIntroActive,
                             isHeroLyingOnGround:
                                 isActive && controller.isHeroLyingOnGround,
                             scrapBannerText:
@@ -147,10 +150,55 @@ class BuildingViewport extends StatelessWidget {
                             onTapRoom: () {
                               if (!controller.isScoutWalking &&
                                   !controller.isRidingElevator) {
-                                controller.moveTo(
-                                  room.floorIndex,
-                                  room.roomIndex,
-                                );
+                                if (room.isLocked) {
+                                  EventModal.showBreachModal(
+                                    context: context,
+                                    title: 'LOCKED BONUS DOOR',
+                                    message:
+                                        'Optional reinforced side room. Breach with a Master Key (100%), Lockpick (60%), or pry open (35%).',
+                                    player: controller.player,
+                                    onKey: () {
+                                      if (controller.unlockDoor(
+                                        room.floorIndex,
+                                        room.roomIndex,
+                                        useKey: true,
+                                      )) {
+                                        controller.moveTo(
+                                          room.floorIndex,
+                                          room.roomIndex,
+                                        );
+                                      }
+                                    },
+                                    onLockpick: () {
+                                      if (controller.unlockDoor(
+                                        room.floorIndex,
+                                        room.roomIndex,
+                                        useLockpick: true,
+                                      )) {
+                                        controller.moveTo(
+                                          room.floorIndex,
+                                          room.roomIndex,
+                                        );
+                                      }
+                                    },
+                                    onPry: () {
+                                      if (controller.unlockDoor(
+                                        room.floorIndex,
+                                        room.roomIndex,
+                                      )) {
+                                        controller.moveTo(
+                                          room.floorIndex,
+                                          room.roomIndex,
+                                        );
+                                      }
+                                    },
+                                  );
+                                } else {
+                                  controller.moveTo(
+                                    room.floorIndex,
+                                    room.roomIndex,
+                                  );
+                                }
                               }
                             },
                             onHeal: () => controller.useMedkit(),

@@ -30,6 +30,8 @@ class _MissionScreenState extends State<MissionScreen> {
   int _packedStimpaks = 0;
   int _packedPsychos = 0;
   int _packedVodkas = 0;
+  int _packedKeys = 0;
+  int _packedLockpicks = 0;
 
   @override
   void initState() {
@@ -43,6 +45,8 @@ class _MissionScreenState extends State<MissionScreen> {
     _packedStimpaks = 0;
     _packedPsychos = 0;
     _packedVodkas = 0;
+    _packedKeys = 0;
+    _packedLockpicks = 0;
   }
 
   Color _hazardColor(int level) => MissionContractBoard.hazardColor(level);
@@ -185,12 +189,17 @@ class _MissionScreenState extends State<MissionScreen> {
                     packedStimpaks: _packedStimpaks,
                     packedPsychos: _packedPsychos,
                     packedVodkas: _packedVodkas,
+                    packedKeys: _packedKeys,
+                    packedLockpicks: _packedLockpicks,
                     onStimpaksChanged: (v) =>
                         setState(() => _packedStimpaks = v),
                     onPsychosChanged: (v) =>
                         setState(() => _packedPsychos = v),
                     onVodkasChanged: (v) =>
                         setState(() => _packedVodkas = v),
+                    onKeysChanged: (v) => setState(() => _packedKeys = v),
+                    onLockpicksChanged: (v) =>
+                        setState(() => _packedLockpicks = v),
                   ),
                   const SizedBox(height: 6),
                   TerminalButton(
@@ -286,9 +295,13 @@ class _MissionScreenState extends State<MissionScreen> {
             packedStimpaks: _packedStimpaks,
             packedPsychos: _packedPsychos,
             packedVodkas: _packedVodkas,
+            packedKeys: _packedKeys,
+            packedLockpicks: _packedLockpicks,
             onStimpaksChanged: (v) => setState(() => _packedStimpaks = v),
             onPsychosChanged: (v) => setState(() => _packedPsychos = v),
             onVodkasChanged: (v) => setState(() => _packedVodkas = v),
+            onKeysChanged: (v) => setState(() => _packedKeys = v),
+            onLockpicksChanged: (v) => setState(() => _packedLockpicks = v),
           ),
           const SizedBox(height: 8),
           TerminalButton(
@@ -376,6 +389,8 @@ class _MissionScreenState extends State<MissionScreen> {
           packedStimpaks: _packedStimpaks,
           packedPsychos: _packedPsychos,
           packedVodkas: _packedVodkas,
+          packedKeys: _packedKeys,
+          packedLockpicks: _packedLockpicks,
         ),
       ),
     );

@@ -103,6 +103,8 @@ class SpriteVfxOverlayPainter extends CustomPainter {
   final double deathProgress;
   final Color? deathSparkColor;
   final Offset? effectOrigin;
+  final bool useFlashVfx;
+  final Color? flashColor;
 
   SpriteVfxOverlayPainter({
     required this.vfxAlpha,
@@ -111,6 +113,8 @@ class SpriteVfxOverlayPainter extends CustomPainter {
     required this.deathProgress,
     required this.deathSparkColor,
     this.effectOrigin,
+    this.useFlashVfx = false,
+    this.flashColor,
   });
 
   @override
@@ -119,10 +123,10 @@ class SpriteVfxOverlayPainter extends CustomPainter {
     final dh = size.height;
 
     if (showAttackVfx && vfxAlpha > 0) {
-      if (isRangedAttack) {
+      if (isRangedAttack || useFlashVfx) {
         final origin = effectOrigin ?? Offset(dw * 0.92, dh * 0.42);
-        final outer = Paint()
-          ..color = const Color(0xFFFFB300).withValues(alpha: vfxAlpha);
+        final outerColor = flashColor ?? const Color(0xFFFFB300);
+        final outer = Paint()..color = outerColor.withValues(alpha: vfxAlpha);
         final core = Paint()
           ..color = const Color(0xFFFFFFCC).withValues(alpha: vfxAlpha);
         canvas.drawRect(Rect.fromLTWH(origin.dx - 2, origin.dy - 4, 9, 8), outer);
@@ -168,5 +172,7 @@ class SpriteVfxOverlayPainter extends CustomPainter {
       oldDelegate.deathProgress != deathProgress ||
       oldDelegate.isRangedAttack != isRangedAttack ||
       oldDelegate.deathSparkColor != deathSparkColor ||
-      oldDelegate.effectOrigin != effectOrigin;
+      oldDelegate.effectOrigin != effectOrigin ||
+      oldDelegate.useFlashVfx != useFlashVfx ||
+      oldDelegate.flashColor != flashColor;
 }

@@ -407,6 +407,42 @@ void main() {
       expect(bunker.discoveredMixOutcomes[mix.id], contains(outcome));
       expect(bunker.describeMysteryMix(mix), isNot(equals(mix.baseDescription)));
     });
+
+    test('workshop buys with Caps, crafts with Scrap, and deploys Tool Belt keys/picks', () {
+      bunker.caps = 200;
+      bunker.scrap = 16;
+
+      expect(bunker.buySupply('c_lockpick'), isTrue);
+      expect(bunker.caps, equals(175));
+      expect(bunker.getStashItemCount('c_lockpick'), equals(1));
+
+      expect(bunker.craftSupply('c_key'), isTrue);
+      expect(bunker.scrap, equals(6));
+      expect(bunker.getStashItemCount('c_key'), equals(1));
+
+      expect(bunker.craftSupply('c_lockpick'), isTrue);
+      expect(bunker.scrap, equals(2));
+      expect(bunker.getStashItemCount('c_lockpick'), equals(2));
+
+      // Tool belt enforces 2-slot cap (keys + lockpicks)
+      final scout = bunker.deployExpeditionScout(keys: 1, lockpicks: 2);
+      expect(scout.keys, equals(1));
+      expect(scout.lockpicks, equals(1));
+      expect(bunker.getStashItemCount('c_key'), equals(0));
+      expect(bunker.getStashItemCount('c_lockpick'), equals(1));
+
+      // Unused tools bank back on extraction
+      bunker.completeExpedition(
+        goldEarned: 10,
+        lootedItems: const [],
+        unusedMedkits: 0,
+        unusedKeys: 1,
+        unusedLockpicks: 1,
+        survived: true,
+      );
+      expect(bunker.getStashItemCount('c_key'), equals(1));
+      expect(bunker.getStashItemCount('c_lockpick'), equals(2));
+    });
   });
 }
 

@@ -325,7 +325,9 @@ class _BackpackSheetState extends State<BackpackSheet> {
                                 (eq.consumableEffect ==
                                         ConsumableEffect.stealth ||
                                     eq.consumableEffect ==
-                                        ConsumableEffect.key);
+                                        ConsumableEffect.key ||
+                                    eq.consumableEffect ==
+                                        ConsumableEffect.lockpick);
 
                             final String actionLabel;
                             final Color actionColor;
@@ -338,11 +340,11 @@ class _BackpackSheetState extends State<BackpackSheet> {
                                   ? AppTheme.grey
                                   : PixelTheme.neonGreen;
                             } else if (isHeal) {
-                              actionLabel =
-                                  player.canEmergencyHeal ? 'HEAL' : 'BELT';
-                              actionColor = player.canEmergencyHeal
-                                  ? PixelTheme.neonGreen
-                                  : PixelTheme.elevatorCyan;
+                              final atFullHp = player.currentHp >= player.maxHp;
+                              actionLabel = atFullHp ? 'FULL' : 'HEAL';
+                              actionColor = atFullHp
+                                  ? AppTheme.grey
+                                  : PixelTheme.neonGreen;
                             } else if (isPsycho) {
                               actionLabel =
                                   player.psychoActive ? 'ACTIVE' : 'INJECT';

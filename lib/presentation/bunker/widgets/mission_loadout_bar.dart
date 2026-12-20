@@ -10,9 +10,13 @@ class MissionLoadoutBar extends StatelessWidget {
   final int packedStimpaks;
   final int packedPsychos;
   final int packedVodkas;
+  final int packedKeys;
+  final int packedLockpicks;
   final ValueChanged<int> onStimpaksChanged;
   final ValueChanged<int> onPsychosChanged;
   final ValueChanged<int> onVodkasChanged;
+  final ValueChanged<int>? onKeysChanged;
+  final ValueChanged<int>? onLockpicksChanged;
 
   const MissionLoadoutBar({
     super.key,
@@ -20,19 +24,27 @@ class MissionLoadoutBar extends StatelessWidget {
     required this.packedStimpaks,
     required this.packedPsychos,
     required this.packedVodkas,
+    this.packedKeys = 0,
+    this.packedLockpicks = 0,
     required this.onStimpaksChanged,
     required this.onPsychosChanged,
     required this.onVodkasChanged,
+    this.onKeysChanged,
+    this.onLockpicksChanged,
   });
 
   int get _totalPacked => packedStimpaks + packedPsychos + packedVodkas;
+  int get _totalTools => packedKeys + packedLockpicks;
 
   @override
   Widget build(BuildContext context) {
     final stimStock = bunker.getStashItemCount('c_medkit');
     final psyStock = bunker.getStashItemCount('c_psycho');
     final vodStock = bunker.getStashItemCount('c_vodka');
+    final keyStock = bunker.getStashItemCount('c_key');
+    final pickStock = bunker.getStashItemCount('c_lockpick');
     final canAddMore = _totalPacked < 5;
+    final canAddTool = _totalTools < 2;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,6 +106,41 @@ class MissionLoadoutBar extends StatelessWidget {
             ),
           ],
         ),
+        if (onKeysChanged != null && onLockpicksChanged != null) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Text(
+                'TOOL BELT ($_totalTools/2):',
+                style: AppTheme.retroText(
+                  color: PixelTheme.textMuted,
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(width: 6),
+              _LoadoutSlotControl(
+                label: 'KEY',
+                count: packedKeys,
+                stock: keyStock,
+                color: PixelTheme.warningAmber,
+                canAddMore: canAddTool,
+                onDec: () => onKeysChanged!(packedKeys - 1),
+                onInc: () => onKeysChanged!(packedKeys + 1),
+              ),
+              const SizedBox(width: 6),
+              _LoadoutSlotControl(
+                label: 'PICK',
+                count: packedLockpicks,
+                stock: pickStock,
+                color: PixelTheme.chestGold,
+                canAddMore: canAddTool,
+                onDec: () => onLockpicksChanged!(packedLockpicks - 1),
+                onInc: () => onLockpicksChanged!(packedLockpicks + 1),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

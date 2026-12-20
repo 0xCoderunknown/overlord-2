@@ -121,6 +121,9 @@ class ExplorationController extends ChangeNotifier {
         activeCombat!.status == CombatStatus.inProgress) {
       return false;
     }
+    if (building.floors[targetFloor].rooms[targetRoom].isLocked) {
+      return false;
+    }
 
     final target = building.getRoom(targetFloor, targetRoom);
     if (target == null || target.state == RoomState.unrevealed) return false;
@@ -138,6 +141,54 @@ class ExplorationController extends ChangeNotifier {
       return (targetFloor - currentFloorIndex).abs() == 1;
     }
 
+    return false;
+  }
+
+  /// Attempts to breach a locked adjacent bonus door using the 3-tier system:
+  /// Master Key (`100%`), Lockpick (`60%`), or Pry Open (`35%` • risky).
+  bool unlockDoor(
+    int targetFloor,
+    int targetRoom, {
+    bool useKey = false,
+    bool useLockpick = false,
+  }) {
+    final door = building.floors[targetFloor].rooms[targetRoom];
+    if (!door.isLocked) return true;
+
+    if (useKey && player.keys > 0) {
+      player.keys--;
+      door.isLocked = false;
+      lastEventLog = '"Master Key turned smooth—door unlocked!"';
+      _notify();
+      return true;
+    }
+    if (useLockpick && player.lockpicks > 0) {
+      player.lockpicks--;
+      if (generator.rng.nextInt(100) < 60) {
+        door.isLocked = false;
+        lastEventLog = '"Click! Lockpick popped the bonus door."';
+        _notify();
+        return true;
+      }
+      lastEventLog =
+          '"Lockpick snapped in the tumbler! (${player.lockpicks} picks left)."';
+      _notify();
+      return false;
+    }
+
+    // Pry Open (free, 35% success, 65% trap damage)
+    if (generator.rng.nextInt(100) < 35) {
+      door.isLocked = false;
+      lastEventLog = '"Forced the door open!"';
+      _notify();
+      return true;
+    }
+    final dmg = _applyTripwireDamage();
+    lastEventLog = '"[TRAP] Door latch snapped back! -$dmg HP, still locked."';
+    if (player.isDead) {
+      _playHeroDeathSequence(roomEpoch: _roomEpoch);
+    }
+    _notify();
     return false;
   }
 

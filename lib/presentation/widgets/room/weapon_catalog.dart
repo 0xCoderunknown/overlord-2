@@ -14,6 +14,8 @@ class HeldWeaponSpec {
   final bool isTwoHanded;
   final double restAngle;
   final Color? tintColor;
+  final bool isThrust;
+  final Color? flashColor;
 
   const HeldWeaponSpec({
     required this.assetPath,
@@ -25,6 +27,8 @@ class HeldWeaponSpec {
     this.isTwoHanded = false,
     this.restAngle = 0.0,
     this.tintColor,
+    this.isThrust = false,
+    this.flashColor,
   });
 }
 
@@ -127,6 +131,8 @@ class WeaponCatalog {
     gripAnchor: Offset(0.20, 0.78),
     muzzleAnchor: Offset(0.86, 0.14),
     isRanged: false,
+    isThrust: true,
+    flashColor: Color(0xFF00E5FF),
   );
 
   /// Returns `true` when [weapon] should animate with gun recoil + muzzle flash,

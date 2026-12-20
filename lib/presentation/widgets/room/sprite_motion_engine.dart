@@ -97,6 +97,7 @@ class SpriteMotionEngine {
     required bool isRanged,
     required bool hasAura,
     bool hasSplitLegs = false,
+    bool isThrust = false,
   }) {
     final walkPhase = walkValue * 2 * pi;
     final breath = isLyingOnGround ? 0.0 : sin(idleValue * 2 * pi);
@@ -125,8 +126,12 @@ class SpriteMotionEngine {
           : 0.0;
     }
 
-    final weaponRecoilX = isRanged ? -env * 3.0 : env * 3.2;
-    final weaponAngleDelta = isRanged ? -env * 0.18 : env * 1.25;
+    final weaponRecoilX = isRanged
+        ? -env * 3.0
+        : (isThrust ? env * 8.5 : env * 3.2);
+    final weaponAngleDelta = isRanged
+        ? -env * 0.18
+        : (isThrust ? env * 0.14 : env * 1.25);
 
     final strideAmp = mode == SpriteAnimMode.heavy ? 0.20 : 0.28;
     final liftAmp = mode == SpriteAnimMode.heavy ? 1.4 : 2.2;

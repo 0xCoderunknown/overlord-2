@@ -91,32 +91,124 @@ class EventModal extends StatelessWidget {
         ),
       );
     } else if (room.eventType == RoomEventType.lockedSafe) {
-      final hasKey = controller.player.keys > 0;
-      showDialog(
+      showBreachModal(
         context: context,
-        builder: (ctx) => EventModal(
-          title: 'SEALED FLOOR SAFE',
-          message: hasKey
-              ? 'Heavy steel safe. Use 1 Master Key for guaranteed Tier 2-3 salvage, or force it open at your own risk.'
-              : 'Heavy steel safe. No Master Keys left—you can try forcing the latch open (50% trap risk).',
-          confirmText: hasKey
-              ? 'USE MASTER KEY (${controller.player.keys})'
-              : 'FORCE LOCK (RISKY)',
-          cancelText: hasKey ? 'FORCE LOCK (RISKY)' : 'LEAVE',
-          accentColor: PixelTheme.warningAmber,
-          onConfirm: () {
-            Navigator.of(ctx).pop();
-            controller.resolveRoomEvent(useKey: hasKey);
-          },
-          onCancel: () {
-            Navigator.of(ctx).pop();
-            if (hasKey) {
-              controller.resolveRoomEvent(useKey: false);
-            }
-          },
-        ),
+        title: 'SEALED FLOOR SAFE',
+        message:
+            'Heavy steel safe. Choose how to breach it (pry risks trap damage or spoiling loot).',
+        player: controller.player,
+        onKey: () => controller.resolveRoomEvent(useKey: true),
+        onLockpick: () => controller.resolveRoomEvent(useLockpick: true),
+        onPry: () => controller.resolveRoomEvent(),
       );
     }
+  }
+
+  /// Reusable 3-tier breach dialog for **Locked Safes** and **Locked Doors**:
+  /// Master Key (`100%`), Lockpick (`60%`), or Pry Open (`35%` • risky).
+  static void showBreachModal({
+    required BuildContext context,
+    required String title,
+    required String message,
+    required ScoutCharacter player,
+    required VoidCallback onKey,
+    required VoidCallback onLockpick,
+    required VoidCallback onPry,
+  }) {
+    final hasKey = player.keys > 0;
+    final hasPick = player.lockpicks > 0;
+    showDialog(
+      context: context,
+      builder: (ctx) => Center(
+        child: Material(
+          color: AppTheme.transparent,
+          child: TerminalContainer(
+            width: 380,
+            padding: const EdgeInsets.all(16),
+            borderColor: PixelTheme.warningAmber,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  title,
+                  style: AppTheme.retroText(
+                    color: PixelTheme.warningAmber,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  message,
+                  style: AppTheme.retroText(
+                    color: AppTheme.white,
+                    fontSize: 11,
+                    height: 1.4,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 14),
+                if (hasKey) ...[
+                  TerminalButton(
+                    text: 'MASTER KEY (${player.keys}) • 100%',
+                    borderColor: PixelTheme.neonGreen,
+                    textColor: PixelTheme.roomVoid,
+                    backgroundColor: PixelTheme.neonGreen,
+                    padding: 10,
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      onKey();
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                ],
+                if (hasPick) ...[
+                  TerminalButton(
+                    text: 'LOCKPICK (${player.lockpicks}) • 60%',
+                    borderColor: PixelTheme.chestGold,
+                    textColor: PixelTheme.chestGold,
+                    padding: 10,
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      onLockpick();
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: TerminalButton(
+                        text: 'PRY OPEN • 35%',
+                        borderColor: PixelTheme.alertRed,
+                        textColor: PixelTheme.alertRed,
+                        padding: 10,
+                        onPressed: () {
+                          Navigator.of(ctx).pop();
+                          onPry();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TerminalButton(
+                        text: 'LEAVE',
+                        borderColor: PixelTheme.textMuted,
+                        textColor: PixelTheme.textMuted,
+                        padding: 10,
+                        onPressed: () => Navigator.of(ctx).pop(),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override

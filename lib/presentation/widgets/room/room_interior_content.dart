@@ -12,6 +12,7 @@ class RoomInteriorContent extends StatelessWidget {
   final bool isEnemyAggroed;
   final bool isEnemyLyingOnGround;
   final bool isAttackingEnemy;
+  final bool showBossAura;
   final String? scrapBannerText;
   final VoidCallback onSearchScrap;
   final VoidCallback? onTriggerEvent;
@@ -26,6 +27,7 @@ class RoomInteriorContent extends StatelessWidget {
     required this.isEnemyAggroed,
     required this.isEnemyLyingOnGround,
     this.isAttackingEnemy = false,
+    this.showBossAura = false,
     this.scrapBannerText,
     required this.onSearchScrap,
     this.onTriggerEvent,
@@ -116,6 +118,7 @@ class RoomInteriorContent extends StatelessWidget {
         isAggroed: isEnemyAggroed,
         isLyingOnGround: isEnemyLyingOnGround,
         isAttacking: isAttackingEnemy,
+        showBossAura: showBossAura,
       );
     }
 

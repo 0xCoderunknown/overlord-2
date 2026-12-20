@@ -25,6 +25,7 @@ class PixelRoomView extends StatelessWidget {
   final bool isEnemyAggroed;
   final bool isEnemyLyingOnGround;
   final bool isAttackingEnemy;
+  final bool showBossAura;
   final bool isHeroLyingOnGround;
   final String? scrapBannerText;
   final String? eventLog;
@@ -54,6 +55,7 @@ class PixelRoomView extends StatelessWidget {
     this.isEnemyAggroed = false,
     this.isEnemyLyingOnGround = false,
     this.isAttackingEnemy = false,
+    this.showBossAura = false,
     this.isHeroLyingOnGround = false,
     this.scrapBannerText,
     this.eventLog,
@@ -127,12 +129,18 @@ class PixelRoomView extends StatelessWidget {
   }
 
   Widget _buildOutlineRoom() {
+    final isBossOutline = room.type == RoomType.bossChamber;
+    final isLockedDoor = room.isLocked && !room.isElevator;
     final title = room.isElevator
         ? 'ELEVATOR'
-        : (room.type == RoomType.bossChamber ? 'WARNING: APEX' : 'SECTOR');
-    final titleColor = room.type == RoomType.bossChamber
+        : (isBossOutline
+            ? 'WARNING: APEX'
+            : (isLockedDoor ? 'LOCKED DOOR' : 'SECTOR'));
+    final titleColor = isBossOutline
         ? PixelTheme.alertRed
-        : (isMoveTarget ? PixelTheme.neonGreen : PixelTheme.textMuted);
+        : (isLockedDoor
+            ? PixelTheme.warningAmber
+            : (isMoveTarget ? PixelTheme.neonGreen : PixelTheme.textMuted));
 
     return GestureDetector(
       onTap: isMoveTarget ? onTapRoom : null,
@@ -143,8 +151,12 @@ class PixelRoomView extends StatelessWidget {
         decoration: BoxDecoration(
           color: PixelTheme.roomUnrevealed,
           border: Border.all(
-            color: isMoveTarget ? PixelTheme.neonGreen : PixelTheme.roomDiscoveredBorder,
-            width: isMoveTarget ? 2 : 1,
+            color: isLockedDoor
+                ? PixelTheme.warningAmber
+                : (isMoveTarget
+                    ? PixelTheme.neonGreen
+                    : PixelTheme.roomDiscoveredBorder),
+            width: (isMoveTarget || isLockedDoor) ? 2 : 1,
           ),
         ),
         child: Center(
@@ -152,13 +164,27 @@ class PixelRoomView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                room.isElevator ? Icons.swap_vert : Icons.meeting_room,
-                color: isMoveTarget ? PixelTheme.neonGreen : PixelTheme.textMuted,
+                room.isElevator
+                    ? Icons.swap_vert
+                    : (isLockedDoor ? Icons.lock : Icons.meeting_room),
+                color: isLockedDoor
+                    ? PixelTheme.warningAmber
+                    : (isMoveTarget ? PixelTheme.neonGreen : PixelTheme.textMuted),
                 size: 28,
               ),
               const SizedBox(height: 6),
               Text(title, style: PixelTheme.pixelStyle(fontSize: 9, fontWeight: FontWeight.bold, color: titleColor)),
-              if (isMoveTarget) ...[
+              if (isLockedDoor && isMoveTarget) ...[
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  color: PixelTheme.warningAmber,
+                  child: Text(
+                    'BREACH',
+                    style: PixelTheme.pixelStyle(fontSize: 8, fontWeight: FontWeight.bold, color: PixelTheme.roomVoid),
+                  ),
+                ),
+              ] else if (isMoveTarget) ...[
                 const SizedBox(height: 4),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -341,6 +367,7 @@ class PixelRoomView extends StatelessWidget {
       isEnemyAggroed: isEnemyAggroed,
       isEnemyLyingOnGround: isEnemyLyingOnGround,
       isAttackingEnemy: isAttackingEnemy,
+      showBossAura: showBossAura,
       scrapBannerText: scrapBannerText,
       onSearchScrap: onSearchScrap,
       onTriggerEvent: onTriggerEvent,

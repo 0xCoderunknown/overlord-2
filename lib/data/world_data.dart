@@ -123,12 +123,13 @@ class WorldData {
       trait: ScoutTrait.automaton,
       weapon: EquipmentItem(
         id: 'wpn_battery',
-        name: 'Car Battery Set',
+        name: '10 kVA Cattle Prod',
         type: ItemType.weapon,
         minStat: 4,
         maxStat: 15,
         scrapValue: 3,
-        description: 'Wild voltage arcs. Tanky chassis.',
+        description:
+            'Suspiciously shaped "massager" wired to deliver 10 kVA jolts.',
       ),
       armor: EquipmentItem(
         id: 'a_scrap_plate',

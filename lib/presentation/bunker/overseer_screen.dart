@@ -9,6 +9,7 @@ import 'challenges_screen.dart';
 import 'facility_screen.dart';
 import 'mission_screen.dart';
 import 'weapons_screen.dart';
+import 'workshop_screen.dart';
 import 'widgets/overseer_widgets.dart';
 
 class OverseerScreen extends StatefulWidget {
@@ -203,10 +204,35 @@ class _OverseerScreenState extends State<OverseerScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    OverseerStatBadge(
-                      label: 'CAPS',
-                      value: '${_bunker.caps}',
-                      color: PixelTheme.chestGold,
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        OverseerStatBadge(
+                          label: 'CAPS',
+                          value: '${_bunker.caps}',
+                          color: PixelTheme.chestGold,
+                        ),
+                        OverseerStatBadge(
+                          label: 'SCRAP',
+                          value: '${_bunker.scrap}',
+                          color: PixelTheme.elevatorCyan,
+                        ),
+                        InkWell(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ChallengesScreen(bunkerManager: _bunker),
+                            ),
+                          ),
+                          child: OverseerStatBadge(
+                            label: 'CHALLENGES',
+                            value:
+                                '${GameDatabase.challenges.where(_bunker.isChallengeCompleted).length}/${GameDatabase.challenges.length}',
+                            color: PixelTheme.neonGreen,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -260,14 +286,13 @@ class _OverseerScreenState extends State<OverseerScreen> {
       children: [
         Expanded(
           child: OverseerDeckTile(
-            title: 'CHALLENGES',
-            subtitle:
-                '${GameDatabase.challenges.where(_bunker.isChallengeCompleted).length}/${GameDatabase.challenges.length} UNLOCKED',
-            icon: Icons.emoji_events,
+            title: 'WORKSHOP',
+            subtitle: 'BUY & CRAFT',
+            icon: Icons.build,
             accent: PixelTheme.elevatorCyan,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => ChallengesScreen(bunkerManager: _bunker),
+                builder: (_) => WorkshopScreen(bunkerManager: _bunker),
               ),
             ),
           ),

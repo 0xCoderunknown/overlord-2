@@ -56,6 +56,7 @@ enum ConsumableEffect {
   buffout,
   stealth,
   key,
+  lockpick,
   material,
   food,
 }
@@ -260,6 +261,8 @@ class ScoutCharacter {
   int vodkas;
   int keys;
   int pocketedKeys;
+  int lockpicks;
+  int pocketedLockpicks;
   int stealthboys;
   int psychoRoomsLeft;
   int vodkaRoomsLeft;
@@ -279,8 +282,10 @@ class ScoutCharacter {
     this.medkits = 1,
     this.psychos = 0,
     this.vodkas = 0,
-    this.keys = 1,
+    this.keys = 0,
     this.pocketedKeys = 0,
+    this.lockpicks = 0,
+    this.pocketedLockpicks = 0,
     this.stealthboys = 0,
     this.psychoRoomsLeft = 0,
     this.vodkaRoomsLeft = 0,
@@ -330,6 +335,9 @@ class ScoutCharacter {
   bool get canEmergencyHeal =>
       medkits > 0 && currentHp <= (maxHp * 0.25).ceil();
 
+  /// Stimpak heals 50% of max HP so it scales cleanly across all scouts.
+  int get medkitHealAmount => (maxHp * 0.50).round();
+
   int rollDamage(Random rng) {
     final base = equippedWeapon.minStat +
         rng.nextInt(max(1, equippedWeapon.maxStat - equippedWeapon.minStat + 1));
@@ -364,6 +372,7 @@ class Room {
   RoomEventType eventType;
   bool isEventResolved;
   bool isBypassed;
+  bool isLocked;
 
   Room({
     required this.floorIndex,
@@ -377,6 +386,7 @@ class Room {
     this.eventType = RoomEventType.none,
     this.isEventResolved = false,
     this.isBypassed = false,
+    this.isLocked = false,
   });
 
   bool get isElevator => type == RoomType.elevator;

@@ -194,6 +194,23 @@ class BuildingGenerator {
       floors[groundFloorIndex].rooms[1].state = RoomState.outline;
     }
 
+    // Phase 2: Rare locked bonus doors strictly on optional dead-end room 0
+    // (non-ground, non-elevator, non-boss, non-objective) so main path never softlocks.
+    for (int f = 0; f < floors.length; f++) {
+      if (f == groundFloorIndex) continue;
+      final first = floors[f].rooms.first;
+      final isObjective = first.type == RoomType.bossChamber ||
+          first.eventType == RoomEventType.extractionBeacon ||
+          first.eventType == RoomEventType.rescueTarget ||
+          first.eventType == RoomEventType.scavengeCache;
+      final hasReward = first.hasUnsearchedScrap ||
+          first.hasUnresolvedEvent ||
+          first.hasUnresolvedEnemy;
+      if (!first.isElevator && !isObjective && hasReward && rng.nextInt(100) < 30) {
+        first.isLocked = true;
+      }
+    }
+
     return Building(
       id: id,
       name: name,

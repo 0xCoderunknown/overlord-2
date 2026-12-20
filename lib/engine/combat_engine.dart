@@ -137,7 +137,7 @@ class CombatEngine {
       return false;
     }
     player.medkits--;
-    player.heal(50);
+    player.heal(player.medkitHealAmount);
     return true;
   }
 

@@ -7,6 +7,7 @@ class GameConfig {
   static const int medbayCraftingTime = 240;
   static const int maxStashQuantity = 25;
   static const int maxLoadoutSlots = 5;
+  static const int maxToolSlots = 2;
 }
 
 class Item {
@@ -99,6 +100,8 @@ class Item {
 
     ConsumableEffect? ce;
     if (id == 'c_medkit') ce = ConsumableEffect.heal;
+    if (id == 'c_key' || type == 'key') ce = ConsumableEffect.key;
+    if (id == 'c_lockpick' || type == 'lockpick') ce = ConsumableEffect.lockpick;
 
     return EquipmentItem(
       id: id,
@@ -154,6 +157,10 @@ class Item {
       stackable = true;
     } else if (eq.consumableEffect == ConsumableEffect.key) {
       typeStr = 'key';
+      img = null;
+      stackable = true;
+    } else if (eq.consumableEffect == ConsumableEffect.lockpick) {
+      typeStr = 'lockpick';
       img = null;
       stackable = true;
     } else {
