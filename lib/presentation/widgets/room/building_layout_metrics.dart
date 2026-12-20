@@ -23,7 +23,7 @@ class BuildingLayoutMetrics {
 
   /// Fixed visual slot width constraining combatant nameplates so long names
   /// never push a fighter's feet or overflow room borders.
-  static const double combatantSlotWidth = 120.0;
+  static const double combatantSlotWidth = 132.0;
   static const double elevatorSlotWidth = 100.0;
 
   static const double roomScoutBottom = 22.0;

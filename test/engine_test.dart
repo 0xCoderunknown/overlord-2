@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:overlord_2/data/banter_database.dart';
 import 'package:overlord_2/data/game_database.dart';
 import 'package:overlord_2/domain/models.dart';
 import 'package:overlord_2/domain/vault_models.dart';
@@ -225,7 +226,7 @@ void main() {
 
     test('BanterEngine produces two-way exchanges for animals, ghouls, humans, robots, bosses, and tracks roundCount', () {
       final rat = Enemy(name: 'Mutated Rat', kind: EnemyKind.mutatedRat, maxHp: 16, minDamage: 2, maxDamage: 6);
-      final ghoul = Enemy(name: 'Feral Ghoul Pack', kind: EnemyKind.feralGhoul, maxHp: 44, minDamage: 8, maxDamage: 16);
+      final ghoul = Enemy(name: 'Feral Ghoul', kind: EnemyKind.feralGhoul, maxHp: 44, minDamage: 8, maxDamage: 16);
       final raider = Enemy(name: 'Raider Enforcer', kind: EnemyKind.raiderEnforcer, maxHp: 38, minDamage: 8, maxDamage: 14);
       final mech = Enemy(name: 'Pre-War Battlemech', kind: EnemyKind.battlemech, maxHp: 90, minDamage: 18, maxDamage: 28, isBoss: true);
       final behemoth = Enemy(name: 'Irradiated Behemoth', kind: EnemyKind.behemoth, maxHp: 85, minDamage: 20, maxDamage: 32, isBoss: true);
@@ -247,6 +248,50 @@ void main() {
       expect(BanterEngine.classify(mech), EnemySpeakerKind.robot);
       final mechEx = BanterEngine.buildExchange(enemy: mech, round: 1, isLowHp: false, seed: 0);
       expect(mechEx.enemyLine, startsWith('['));
+
+      // Matchup-aware robot banter: Sentry Bot vs Robot unlocks secret machine channel
+      final botVsBot = BanterEngine.buildExchange(
+        enemy: mech,
+        round: 1,
+        isLowHp: false,
+        seed: 0,
+        scoutName: 'Sentry Bot',
+      );
+      expect(botVsBot.enemyLine, '01001011 01001001 01001100 01001100');
+      expect(botVsBot.heroLine, 'MOV AX, NOPE // EXIT 1');
+
+      final botVsBotLow = BanterEngine.buildExchange(
+        enemy: mech,
+        round: 2,
+        isLowHp: true,
+        seed: 0,
+        scoutName: 'Sentry Bot',
+      );
+      expect(botVsBotLow.enemyLine, contains('0xDEAD'));
+      expect(botVsBotLow.heroLine, contains('SEGFAULT'));
+
+      // Sentry Bot matchup-specific replies against organics & bosses
+      expect(
+        BanterEngine.buildExchange(enemy: raider, round: 1, isLowHp: false, seed: 0, scoutName: 'Sentry Bot').heroLine,
+        isIn(BanterDatabase.sentryBotVsHuman),
+      );
+      expect(
+        BanterEngine.buildExchange(enemy: rat, round: 1, isLowHp: false, seed: 0, scoutName: 'Sentry Bot').heroLine,
+        isIn(BanterDatabase.sentryBotVsAnimal),
+      );
+      expect(
+        BanterEngine.buildExchange(enemy: ghoul, round: 1, isLowHp: false, seed: 0, scoutName: 'Sentry Bot').heroLine,
+        isIn(BanterDatabase.sentryBotVsGhoul),
+      );
+      expect(
+        BanterEngine.buildExchange(enemy: behemoth, round: 1, isLowHp: false, seed: 0, scoutName: 'Sentry Bot').heroLine,
+        isIn(BanterDatabase.sentryBotVsBoss),
+      );
+      final turkey = Enemy(name: 'Featherless Turkey', kind: EnemyKind.featherlessTurkey, maxHp: 75, minDamage: 15, maxDamage: 22, isBoss: true);
+      expect(
+        BanterEngine.buildExchange(enemy: turkey, round: 1, isLowHp: false, seed: 0, scoutName: 'Sentry Bot').heroLine,
+        BanterDatabase.sentryBotVsTurkey,
+      );
 
       final bossLowEx = BanterEngine.buildExchange(enemy: behemoth, round: 2, isLowHp: true, seed: 0);
       expect(bossLowEx.heroLine, contains('Bleeding'));
@@ -945,7 +990,127 @@ void main() {
       expect(player.psychoActive, isFalse);
       expect(player.vodkaActive, isFalse);
 
+      // Cannot activate Psycho or Vodka at 0 stock
+      expect(player.psychos, 0);
+      expect(player.vodkas, 0);
+      controller.activatePsycho();
+      controller.activateVodka();
+      expect(player.psychoActive, isFalse);
+      expect(player.vodkaActive, isFalse);
+
       controller.dispose();
+    });
+
+    test('scout traits apply combat bonuses and automaton blocks food sickness', () {
+      const fixedGun = EquipmentItem(
+        id: 'w_test',
+        name: 'Test Gun',
+        type: ItemType.weapon,
+        minStat: 10,
+        maxStat: 10,
+        scrapValue: 1,
+      );
+      const zeroArmor = EquipmentItem(
+        id: 'a_test',
+        name: 'Zero Armor',
+        type: ItemType.armor,
+        minStat: 0,
+        maxStat: 0,
+        scrapValue: 1,
+      );
+
+      // Alley Cat (+30% vs Mutated Rat / Feral Hound)
+      final cat = ScoutCharacter(
+        name: 'Alley Cat',
+        trait: ScoutTrait.ratHunter,
+        starterWeapon: fixedGun,
+        starterArmor: zeroArmor,
+      );
+      final rat = Enemy(
+        name: 'Mutated Rat',
+        kind: EnemyKind.mutatedRat,
+        maxHp: 50,
+        minDamage: 5,
+        maxDamage: 5,
+      );
+      final catCombat = CombatEngine(player: cat, enemy: rat, random: Random(0));
+      expect(catCombat.executePlayerStrike(), 13);
+
+      // Vance (veteran: 20% crit for +20% DMG over many swings)
+      final vance = ScoutCharacter(
+        name: 'Vance',
+        trait: ScoutTrait.veteran,
+        starterWeapon: fixedGun,
+        starterArmor: zeroArmor,
+      );
+      final dummy = Enemy(name: 'Raider', maxHp: 9999, minDamage: 1, maxDamage: 1);
+      final vanceCombat = CombatEngine(player: vance, enemy: dummy, random: Random(1));
+      final hits = List.generate(30, (_) => vanceCombat.executePlayerStrike());
+      expect(hits, contains(12));
+      expect(hits, contains(10));
+
+      // Shina (agile: 15% dodge chance negates enemy counter-attack)
+      final shina = ScoutCharacter(
+        name: 'Shina',
+        trait: ScoutTrait.agile,
+        starterWeapon: fixedGun,
+        starterArmor: zeroArmor,
+      );
+      final shinaDummy = Enemy(name: 'Raider', maxHp: 9999, minDamage: 10, maxDamage: 10);
+      final shinaCombat = CombatEngine(player: shina, enemy: shinaDummy, random: Random(2));
+      final results = List.generate(40, (_) => shinaCombat.executeEnemyStrike(10));
+      expect(results.any((r) => r.enemyDamageDealt == 0), isTrue);
+
+      // Sentry Bot (automaton: immune to 100% poison-risk food)
+      final bot = ScoutCharacter(
+        name: 'Sentry Bot',
+        trait: ScoutTrait.automaton,
+        starterWeapon: fixedGun,
+        starterArmor: zeroArmor,
+        backpack: [
+          const EquipmentItem(
+            id: 'f_bad',
+            name: 'Toxic Stew',
+            type: ItemType.consumable,
+            minStat: 10,
+            maxStat: 100,
+            scrapValue: 1,
+            consumableEffect: ConsumableEffect.food,
+          ),
+        ],
+      );
+      final bld = BuildingGenerator(random: Random(0)).generateBuilding(
+        floorCount: 1,
+        roomsPerFloor: 2,
+        elevatorColumn: 1,
+        enemyChance: 0,
+      );
+      final ctrl = ExplorationController(building: bld, player: bot);
+      ctrl.equipFromBackpack(0);
+      expect(bot.caughtSickness, isFalse);
+      ctrl.dispose();
+    });
+
+    test('Haunted Home excludes clean pre-war drones and battlemechs', () {
+      final gen = BuildingGenerator(random: Random(42));
+      for (int i = 0; i < 10; i++) {
+        final bld = gen.generateBuilding(
+          floorCount: 4,
+          roomsPerFloor: 4,
+          elevatorColumn: 3,
+          enemyChance: 100,
+          isHaunted: true,
+          objectiveType: MissionObjectiveType.boss,
+        );
+        for (final floor in bld.floors) {
+          for (final room in floor.rooms) {
+            final e = room.enemy;
+            if (e == null) continue;
+            expect(e.kind, isNot(EnemyKind.securityDrone));
+            expect(e.kind, isNot(EnemyKind.battlemech));
+          }
+        }
+      }
     });
   });
 }

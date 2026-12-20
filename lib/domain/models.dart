@@ -60,6 +60,35 @@ enum ConsumableEffect {
   food,
 }
 
+enum ScoutTrait {
+  none,
+  veteran,
+  agile,
+  scavenger,
+  automaton,
+  ratHunter,
+}
+
+extension ScoutTraitInfo on ScoutTrait {
+  String get label => switch (this) {
+        ScoutTrait.none => '',
+        ScoutTrait.veteran => 'VETERAN',
+        ScoutTrait.agile => 'AGILE',
+        ScoutTrait.scavenger => 'SCAVENGER',
+        ScoutTrait.automaton => 'AUTOMATON',
+        ScoutTrait.ratHunter => 'PEST HUNTER',
+      };
+
+  String get shortEffect => switch (this) {
+        ScoutTrait.none => '',
+        ScoutTrait.veteran => '20% Crit (+20% DMG)',
+        ScoutTrait.agile => '15% Dodge',
+        ScoutTrait.scavenger => '+15% Scrap Loot',
+        ScoutTrait.automaton => 'No Food Sickness',
+        ScoutTrait.ratHunter => '+30% vs Rats/Hounds',
+      };
+}
+
 class ScoutStarter {
   final String id;
   final String name;
@@ -70,6 +99,7 @@ class ScoutStarter {
   final EquipmentItem weapon;
   final EquipmentItem armor;
   final String? unlockChallengeId;
+  final ScoutTrait trait;
 
   const ScoutStarter({
     required this.id,
@@ -81,6 +111,7 @@ class ScoutStarter {
     required this.weapon,
     required this.armor,
     this.unlockChallengeId,
+    this.trait = ScoutTrait.none,
   });
 }
 
@@ -220,6 +251,7 @@ class Enemy {
 
 class ScoutCharacter {
   final String name;
+  final ScoutTrait trait;
   final int maxHp;
   int currentHp;
   int gold;
@@ -241,6 +273,7 @@ class ScoutCharacter {
 
   ScoutCharacter({
     required this.name,
+    this.trait = ScoutTrait.none,
     this.maxHp = 100,
     this.gold = 0,
     this.medkits = 1,
@@ -370,6 +403,9 @@ class Building {
   final List<Floor> floors;
   final int groundFloorIndex;
   final MissionObjectiveType objectiveType;
+  final Set<String> unlockedIds;
+  final bool isHaunted;
+  final int? maxLootTier;
 
   const Building({
     required this.id,
@@ -377,6 +413,9 @@ class Building {
     required this.floors,
     this.groundFloorIndex = 0,
     this.objectiveType = MissionObjectiveType.boss,
+    this.unlockedIds = const {},
+    this.isHaunted = false,
+    this.maxLootTier,
   });
 
   String floorLabel(int floorIndex) {

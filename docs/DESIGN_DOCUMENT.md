@@ -75,10 +75,10 @@ Each sub-step is scoped for 1–2 sessions with unit/widget test verification be
 
 ### Stage 2: Close the Economy Loop (Store & Triage)
 - [ ] **2.1 Vault Store (`StoreScreen`):** Buy scarce Medkits, clean rations (*Purified Water*, *Canned Dog Food*), `Burial Cloth`, and re-clone buried scouts using extracted Coins + `BunkerManager` tests.
-- [ ] **2.2 Pre-Launch Triage Warning:** Warn before launching with `0` Medkits or low/injured state.
+- [x] **2.2 Pre-Launch Triage Warning:** Warn before launching with `0` Medkits or low/injured state.
 
 ### Stage 3: Location Identity & Room Depth
-- [ ] **3.1 Location-Specific Enemy Pools:** Dedicated spooky threats/bosses for *Haunted Home* instead of shared floor pools + generator tests.
+- [x] **3.1 Location-Specific Enemy Pools:** Dedicated spooky threats/bosses for *Haunted Home* instead of shared floor pools + generator tests.
 - [ ] **3.2 Interactive Terminals & Tiered Safes (T1–T3):** Breach terminals in empty rooms to reveal unexplored rooms on the floor or disarm tripwires.
 - [ ] **3.3 Biome Room Visuals:** Subtle wall/prop variations in `RoomBackgroundView` per location (Clinic monitors, Haunted cobwebs, Black-Site blast doors).
 
@@ -88,7 +88,7 @@ Each sub-step is scoped for 1–2 sessions with unit/widget test verification be
 - [ ] **4.3 Boss Signature Moves:** Telegraphed heavy charge or 50% HP phase shift on Apex Bosses.
 
 ### Stage 5: Scout Traits
-- [ ] **5.1 Scout Passive Traits:** Mechanical quirks per scout (e.g. *Sentry Bot* poison immunity, *Alley Cat* beast bonus, *Shina* dodge/crit) + `CombatEngine` tests.
+- [x] **5.1 Scout Passive Traits:** Mechanical quirks per scout (e.g. *Sentry Bot* poison immunity, *Alley Cat* beast bonus, *Shina* dodge/crit) + `CombatEngine` tests.
 
 ### Stage 6: Audio, Haptics & `1.0` Release Polish
 - [ ] **6.1 Offline Retro SFX & Haptics:** Local 8-bit hit, block, elevator clank, safe-unlock, and flatline audio + mute toggle.

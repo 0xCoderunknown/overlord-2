@@ -156,6 +156,17 @@ class SelectedScoutDossier extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (selected.trait != ScoutTrait.none)
+                      Text(
+                        '${selected.trait.label}: ${selected.trait.shortEffect}',
+                        style: AppTheme.retroText(
+                          color: PixelTheme.warningAmber,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                   ],
                 ),
               ),

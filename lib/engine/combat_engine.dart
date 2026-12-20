@@ -60,7 +60,14 @@ class CombatEngine {
   int executePlayerStrike() {
     if (status != CombatStatus.inProgress) return 0;
     roundCount++;
-    final pDmg = player.rollDamage(rng);
+    int pDmg = player.rollDamage(rng);
+    if (player.trait == ScoutTrait.ratHunter &&
+        (enemy.kind == EnemyKind.mutatedRat ||
+            enemy.kind == EnemyKind.feralHound)) {
+      pDmg = max(1, (pDmg * 1.30).round());
+    } else if (player.trait == ScoutTrait.veteran && rng.nextInt(100) < 20) {
+      pDmg = max(1, (pDmg * 1.20).round());
+    }
     enemy.currentHp = max(0, enemy.currentHp - pDmg);
 
     if (enemy.isDead) {
@@ -79,6 +86,17 @@ class CombatEngine {
         narrative:
             '${player.name} struck ${enemy.name} for $pDmg DMG! Target eliminated! Bounty +${enemy.bountyGold} Gold awarded.',
         status: CombatStatus.victory,
+      );
+    }
+
+    if (player.trait == ScoutTrait.agile && rng.nextInt(100) < 15) {
+      return CombatRoundResult(
+        playerDamageDealt: pDmg,
+        enemyDamageDealt: 0,
+        damageAbsorbedByArmor: 0,
+        narrative:
+            '${player.name} hit for $pDmg DMG and dodged ${enemy.name}\'s counter!',
+        status: CombatStatus.inProgress,
       );
     }
 

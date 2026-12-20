@@ -189,6 +189,7 @@ class BunkerManager extends ChangeNotifier {
     }
     return ScoutCharacter(
       name: starter.name,
+      trait: starter.trait,
       maxHp: starter.maxHp,
       medkits: deployMeds,
       psychos: deployPsychos,

@@ -26,7 +26,7 @@ Enemies spawn dynamically based on the facility floor level, escalating towards 
 | Name | HP | Damage | Bounty | Flavor Profile |
 |---|---|---|---|---|
 | **Security Drone** | 52 | 13 – 19 | 30 Gold | Pre-war automated patrol drone. Cold and laser-accurate. |
-| **Feral Ghoul Pack** | 48 | 12 – 17 | 26 Gold | Irradiated human remnants attacking in manic bursts. |
+| **Feral Ghoul** | 48 | 12 – 17 | 26 Gold | Irradiated human remnant attacking in manic bursts. |
 
 ### Tier 4: Pinnacle Apex Bosses (Top Floor Boss Chamber)
 | Name | HP | Damage | Bounty | Special Ability / Flavor |
@@ -78,10 +78,10 @@ $$\text{Net Damage Taken} = \max(0, \text{Enemy Roll} - \text{Armor DR Roll})$$
 
 ### Wasteland Rations (Out-of-Combat Only)
 * **Purified Water:** $+15\text{ HP}$ (safe).
-* **Canned Dog Food:** $+10\text{ HP}$ (safe).
-* **Rad-Radish:** $+12\text{ HP}$ ($25\%$ rad-burn risk).
-* **Dirty Water:** $+8\text{ HP}$ ($35\%$ sickness risk).
-* **Spoiled Canned Meat:** $+15\text{ HP}$ ($40\%$ food poisoning risk).
+* **Canned Dog Food:** $+12\text{ HP}$ (safe).
+* **Rad-Radish:** $+18\text{ HP}$ ($25\%$ rad-burn risk).
+* **Dirty Water:** $+16\text{ HP}$ ($35\%$ sickness risk).
+* **Spoiled Canned Meat:** $+25\text{ HP}$ ($40\%$ food poisoning risk).
 
 ### Medbay Synthesis & Disposal Materials
 * **Used Syringe**, **Irradiated Herb**, **Expired Chemicals** — scavenged from Medical Cabinets for Medbay Medkit crafting or risky mystery-shot cooking.

@@ -62,7 +62,7 @@ No split minimaps or detached battle arenas. Everything happens right inside the
 |---|---|---|
 | **Tier 1 (Ground)** | Mutated Rat (`22 HP`), Feral Hound (`28 HP`) | Staple Gun (`5-9 DMG`), Rebar Club, Phonebook Vest (`2-4 DR`) |
 | **Tier 2 (Mid)** | Desperate Scrapper (`36 HP`), Raider Enforcer (`44 HP`) | Pipe Pistol (`9-15 DMG`), Modified Nailgun, Motorcycle Leathers |
-| **Tier 3 (Upper)** | Security Drone (`52 HP`), Feral Ghoul Pack (`48 HP`) | Service Rifle (`16-26 DMG`), Plasma Torch, Riot Suit, Power Frame |
+| **Tier 3 (Upper)** | Security Drone (`52 HP`), Feral Ghoul (`48 HP`) | Service Rifle (`16-26 DMG`), Plasma Torch, Riot Suit, Power Frame |
 | **Tier 4 (Roof Boss)** | **Featherless Turkey** (`75 HP`, martial artist bird), Battlemech, Behemoth | Tier 3 scrap-pile gear + big Gold bounties |
 
 > Full stat tables and formulas: [Bestiary & Loot Compendium](docs/BESTIARY_AND_LOOT.md) · Design notes: [Design Document](docs/DESIGN_DOCUMENT.md)

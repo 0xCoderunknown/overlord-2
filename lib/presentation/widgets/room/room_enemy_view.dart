@@ -124,6 +124,7 @@ class RoomEnemyView extends StatelessWidget {
                   fontSize: 7,
                   fontWeight: FontWeight.bold,
                   color: PixelTheme.alertRed,
+                  letterSpacing: 0.2,
                 ),
               ),
             ),

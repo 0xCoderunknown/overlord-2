@@ -45,11 +45,7 @@ class _MissionScreenState extends State<MissionScreen> {
     _packedVodkas = 0;
   }
 
-  Color _hazardColor(int level) {
-    if (level >= 3) return AppTheme.alertRed;
-    if (level == 2) return AppTheme.orangeAccent;
-    return PixelTheme.neonGreen;
-  }
+  Color _hazardColor(int level) => MissionContractBoard.hazardColor(level);
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +135,7 @@ class _MissionScreenState extends State<MissionScreen> {
                     ),
                     color: AppTheme.bgBlack,
                     child: Text(
-                      'TARGET: T${contract.hazardLevel} ${'★' * contract.hazardLevel} • ${contract.title}',
+                      'TARGET: ${MissionContractBoard.hazardLabel(contract.hazardLevel)} ${'★' * contract.hazardLevel} • ${contract.title}',
                       style: AppTheme.retroText(
                         color: _hazardColor(contract.hazardLevel),
                         fontSize: 10.5,
@@ -310,7 +306,68 @@ class _MissionScreenState extends State<MissionScreen> {
     );
   }
 
-  void _launchExpedition(BunkerManager bunker, ExpeditionContract contract) {
+  Future<void> _launchExpedition(
+    BunkerManager bunker,
+    ExpeditionContract contract,
+  ) async {
+    if (_packedStimpaks == 0) {
+      final hasStashMeds = bunker.getStashItemCount('c_medkit') > 0;
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppTheme.bgBlack,
+          shape: const RoundedRectangleBorder(
+            side: BorderSide(color: PixelTheme.warningAmber, width: 2),
+          ),
+          title: Text(
+            '⚠ 0 STIMPAKS PACKED',
+            style: AppTheme.retroText(
+              color: PixelTheme.warningAmber,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            hasStashMeds
+                ? 'You have Stimpaks in the Vault stash. Deploy without emergency healing?'
+                : 'No Stimpaks in stash. Deploy unprotected into T${contract.hazardLevel}?',
+            style: AppTheme.retroText(
+              color: PixelTheme.textLight,
+              fontSize: 10.5,
+              height: 1.35,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(
+                'BACK',
+                style: AppTheme.retroText(
+                  color: PixelTheme.textMuted,
+                  fontSize: 10,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: PixelTheme.warningAmber,
+                shape: const RoundedRectangleBorder(),
+              ),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(
+                'DEPLOY ANYWAY',
+                style: AppTheme.retroText(
+                  color: PixelTheme.roomVoid,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => ExpeditionScreen(

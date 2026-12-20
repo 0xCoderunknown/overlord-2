@@ -74,6 +74,7 @@ class RoomHeroView extends StatelessWidget {
                 fontSize: 7,
                 fontWeight: FontWeight.bold,
                 color: PixelTheme.neonGreen,
+                letterSpacing: 0.2,
               ),
             ),
           ),

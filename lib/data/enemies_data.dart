@@ -57,13 +57,13 @@ class EnemiesData {
           description: 'Pre-war automated patrol drone. Cold and laser-accurate.',
         ),
         Enemy(
-          name: 'Feral Ghoul Pack',
+          name: 'Feral Ghoul',
           kind: EnemyKind.feralGhoul,
           maxHp: 48,
           minDamage: 12,
           maxDamage: 17,
           bountyGold: 26,
-          description: 'Irradiated human remnants attacking in manic bursts.',
+          description: 'Irradiated human remnant attacking in manic bursts.',
         ),
       ];
 

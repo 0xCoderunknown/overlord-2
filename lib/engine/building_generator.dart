@@ -85,7 +85,10 @@ class BuildingGenerator {
         final objCol = elevatorColumn == 0 ? roomsPerFloor - 1 : 0;
         if (f == objectiveFloor && r == objCol) {
           if (actualObjective == MissionObjectiveType.boss) {
-            final boss = _rollBoss(bountyMultiplier: bountyMultiplier);
+            final boss = _rollBoss(
+              bountyMultiplier: bountyMultiplier,
+              isHaunted: isHaunted,
+            );
             rooms.add(Room(
               floorIndex: f,
               roomIndex: r,
@@ -147,11 +150,12 @@ class BuildingGenerator {
           enemy = _rollEnemyForFloor(
             (f - groundFloorIndex).abs(),
             bountyMultiplier: bountyMultiplier,
+            isHaunted: isHaunted,
           );
         } else if (roll < enemyChance + scrapChance) {
           contentType = ContentType.scrap;
           scrapPile = generateScrapPile(
-            f,
+            (f - groundFloorIndex).abs(),
             unlockedIds: unlockedIds,
             isHaunted: isHaunted,
             maxLootTier: maxLootTier,
@@ -196,6 +200,9 @@ class BuildingGenerator {
       floors: floors,
       groundFloorIndex: groundFloorIndex,
       objectiveType: actualObjective,
+      unlockedIds: unlockedIds,
+      isHaunted: isHaunted,
+      maxLootTier: maxLootTier,
     );
   }
 
@@ -204,9 +211,23 @@ class BuildingGenerator {
     return '"${pool[rng.nextInt(pool.length)]}"';
   }
 
-  Enemy _rollEnemyForFloor(int floorIndex, {int bountyMultiplier = 1}) {
-    List<Enemy> pool;
-    if (floorIndex == 0) {
+  Enemy _rollEnemyForFloor(
+    int floorIndex, {
+    int bountyMultiplier = 1,
+    bool isHaunted = false,
+  }) {
+    final List<Enemy> pool;
+    if (isHaunted) {
+      // Haunted Home favors eerie beasts & ghouls (no clean pre-war drones).
+      final hauntedAll = [
+        ...GameDatabase.getTier1Enemies(),
+        ...GameDatabase.getTier3Enemies()
+            .where((e) => e.kind == EnemyKind.feralGhoul),
+      ];
+      pool = floorIndex == 0
+          ? GameDatabase.getTier1Enemies()
+          : hauntedAll;
+    } else if (floorIndex == 0) {
       pool = GameDatabase.getTier1Enemies();
     } else if (floorIndex == 1) {
       pool = GameDatabase.getTier2Enemies();
@@ -227,8 +248,11 @@ class BuildingGenerator {
     );
   }
 
-  Enemy _rollBoss({int bountyMultiplier = 1}) {
-    final bosses = GameDatabase.getApexBosses();
+  Enemy _rollBoss({int bountyMultiplier = 1, bool isHaunted = false}) {
+    final allBosses = GameDatabase.getApexBosses();
+    final bosses = isHaunted
+        ? allBosses.where((b) => b.kind != EnemyKind.battlemech).toList()
+        : allBosses;
     final template = bosses[rng.nextInt(bosses.length)];
     return Enemy(
       name: template.name,
@@ -247,9 +271,10 @@ class BuildingGenerator {
     Set<String> unlockedIds = const {},
     bool isHaunted = false,
     int? maxLootTier,
+    int bonusLootChance = 0,
   }) {
-    // 30% chance to find loot in scrap pile (40% in Haunted Home)
-    final hasLoot = rng.nextInt(100) < (isHaunted ? 40 : 30);
+    // 30% chance to find loot in scrap pile (40% in Haunted Home) + scout trait
+    final hasLoot = rng.nextInt(100) < (isHaunted ? 40 : 30) + bonusLootChance;
     EquipmentItem? item;
 
     if (hasLoot) {
@@ -299,20 +324,20 @@ class BuildingGenerator {
     final rawTier = min(3, floorIndex + 1);
     final tier = maxLootTier != null ? min(rawTier, maxLootTier) : rawTier;
 
-    // 30% Weapon, 20% Armor, 20% Fallout Food, 15% Utility Consumable, 15% Medbay Material
-    if (roll < 30) {
+    // 28% Weapon, 17% Armor, 18% Fallout Food, 25% Utility Consumable, 12% Medbay Material
+    if (roll < 28) {
       final weapons = GameDatabase.getWeaponsByTier(
         tier,
         unlockedIds: unlockedIds,
       );
       return weapons[rng.nextInt(weapons.length)];
-    } else if (roll < 50) {
+    } else if (roll < 45) {
       final armors = GameDatabase.getArmorsByTier(tier);
       return armors[rng.nextInt(armors.length)];
-    } else if (roll < 70) {
+    } else if (roll < 63) {
       final foods = GameDatabase.foods;
       return foods[rng.nextInt(foods.length)];
-    } else if (roll < 85) {
+    } else if (roll < 88) {
       final consumables = GameDatabase.consumables;
       return consumables[rng.nextInt(consumables.length)];
     } else {

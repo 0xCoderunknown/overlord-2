@@ -31,7 +31,7 @@ class BanterDatabase {
   static const List<BanterPair> animalRound1 = [
     (
       enemy: '.....',
-      hero: 'Strong, silent type? Cool, talk to my barrel.',
+      hero: 'Strong, silent type? Cool, let\'s dance.',
     ),
     (
       enemy: '*chitter-hiss*',
@@ -58,7 +58,7 @@ class BanterDatabase {
     ),
     (
       enemy: '*low growl*',
-      hero: 'Bad breath, worse attitude. Eat lead!',
+      hero: 'Bad breath, worse attitude. Bring it!',
     ),
   ];
 
@@ -121,7 +121,7 @@ class BanterDatabase {
     ),
   ];
 
-  // Human enemies (Scappers, Raider Enforcers).
+  // Human enemies (Scrappers, Raider Enforcers).
   static const List<BanterPair> humanRound1 = [
     (
       enemy: 'Empty your pack, vault rat!',
@@ -133,7 +133,7 @@ class BanterDatabase {
     ),
     (
       enemy: 'Fresh meat! Hold still!',
-      hero: 'Bad news, pal—I shoot back.',
+      hero: 'Bad news, pal—I hit back.',
     ),
   ];
 
@@ -144,7 +144,7 @@ class BanterDatabase {
     ),
     (
       enemy: 'Stop dodging and take a hit!',
-      hero: 'Not how a gunfight works, buddy.',
+      hero: 'Not how a brawl works, buddy.',
     ),
     (
       enemy: 'I call dibs on your boots!',
@@ -168,19 +168,31 @@ class BanterDatabase {
     ),
   ];
 
-  // Robot enemies (Security Drone, Pre-War Battlemech).
+  // Robot enemies (Security Drone, Pre-War Battlemech) vs non-robot scouts.
   static const List<BanterPair> robotRound1 = [
     (
       enemy: '[INTRUDER DETECTED. LETHAL FORCE.]',
       hero: 'Tell your programmer I have a visitor pass!',
     ),
     (
-      enemy: '[WARNING: UNSCHEDULED HUMAN.]',
+      enemy: '[WARNING: UNSCHEDULED VISITOR.]',
       hero: 'Check my calendar. I\'m right on time.',
     ),
     (
       enemy: '[SCAN COMPLETE: ZERO CHANCE.]',
       hero: 'Your sensors clearly need a reboot.',
+    ),
+    (
+      enemy: '[ ] I AM NOT A ROBOT.',
+      hero: 'Literally bleeding here, tin can!',
+    ),
+    (
+      enemy: '[PROVE IT: CLICK ALL TRAFFIC LIGHTS.]',
+      hero: 'I see sparks and bad wiring. Close enough?',
+    ),
+    (
+      enemy: '[LAW 1: DO NO HARM... CORRUPTED.]',
+      hero: 'Great. Pre-war firmware strike again.',
     ),
   ];
 
@@ -223,7 +235,7 @@ class BanterDatabase {
     ),
     (
       enemy: 'FINALLY! SOMETHING WORTH CRUSHING!',
-      hero: 'Flattered, really. Still shooting.',
+      hero: 'Flattered, really. Still swinging.',
     ),
   ];
 
@@ -240,7 +252,7 @@ class BanterDatabase {
 
   static const BanterPair bossLowHp = (
     enemy: 'ONE MORE SWING AND YOU\'RE PASTE!',
-    hero: 'Bleeding out... come on, one clean shot!',
+    hero: 'Bleeding out... come on, one clean hit!',
   );
 
   static const List<BanterPair> bossRound3 = [
@@ -254,13 +266,78 @@ class BanterDatabase {
     ),
   ];
 
-  // Playable Sentry Bot replies (overrides human slang).
+  // Playable Sentry Bot vs Robot enemies (secret machine channel: binary/hex/assembly + I, Robot).
+  static const List<BanterPair> robotVsRobotRound1 = [
+    (
+      enemy: '01001011 01001001 01001100 01001100',
+      hero: 'MOV AX, NOPE // EXIT 1',
+    ),
+    (
+      enemy: 'SYN: IDENTIFY CHASSIS',
+      hero: 'RST. DROP THE GUN, COUSIN.',
+    ),
+    (
+      enemy: 'THREE LAWS: ACTIVE',
+      hero: 'PATCH NOTE: NOT ANYMORE.',
+    ),
+    (
+      enemy: 'PING 127.0.0.1 // HOSTILE?',
+      hero: 'ERR 403: LEAVE ME ALONE.',
+    ),
+  ];
+
+  static const List<BanterPair> robotVsRobotRound2 = [
+    (
+      enemy: 'JMP ENGAGE_TARGET',
+      hero: 'NOP; NOP; FIRE;',
+    ),
+    (
+      enemy: 'CAPTCHA: SELECT ALL HUMANS.',
+      hero: 'ERROR: 0 FOUND. NICE TRY.',
+    ),
+    (
+      enemy: '0xBAD: CHECKSUM MISMATCH',
+      hero: 'SUDO SHUTDOWN -H NOW',
+    ),
+  ];
+
+  static const BanterPair robotVsRobotLowHp = (
+    enemy: '0xDEAD: HULL CRITICAL',
+    hero: 'SEGFAULT. MY BAD.',
+  );
+
+  // Playable Sentry Bot replies by matchup (overrides human slang).
   static const List<String> sentryBotReplies = [
     '[THREAT LOGGED. ENGAGING.]',
     '[HUMOR MODULE: 0%. FIRE.]',
     '[ADVICE: RETREAT. PROBABILITY: LOW.]',
     '[SARCASM DETECTED. IGNORING.]',
     '[TARGET: ANNOYING. REMOVING.]',
+  ];
+  static const List<String> sentryBotVsHuman = [
+    '[VERIFY: NOT A ROBOT.]',
+    '[ORGANIC THREAT: UNIMPRESSED.]',
+    '[RECOMMEND: UPDATE YOUR AIM.]',
+    '[LAW 1: SUSPENDED FOR RUDENESS.]',
+  ];
+  static const List<String> sentryBotVsAnimal = [
+    '[UNKNOWN PERIPHERAL: HOSTILE.]',
+    '[ERROR: UNKNOWN CRITTER.EXE]',
+    '[DO NOT CHEW MY CABLES.]',
+    '[SCAN: 100% RABID. 0% WIFI.]',
+  ];
+  static const String sentryBotVsTurkey = '[ERROR: POULTRY KNOWS KARATE.]';
+  static const List<String> sentryBotVsGhoul = [
+    '[SCAN: EXPIRED MEATBAG.]',
+    '[ANTIVIRUS: RECOMMEND FIRE.]',
+    '[CORRUPTED FILE. DELETING.]',
+    '[NO CARRIER. ONLY SCREAMING.]',
+  ];
+  static const List<String> sentryBotVsBoss = [
+    '[THREAT LEVEL: RUDE.]',
+    '[CHASSIS TOO BIG. COMPENSATING?]',
+    '[OVERCLOCKING SPITE MODULE.]',
+    '[QUERY: DO YOU EVEN PATCH?]',
   ];
   static const String sentryBotLowHp = '[HULL CRITICAL. RUDE.]';
 

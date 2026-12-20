@@ -77,9 +77,8 @@ extension ExplorationInventoryExtension on ExplorationController {
 
   void activatePsycho() {
     if (player.psychoActive) return;
-    if (player.psychos > 0) {
-      player.psychos--;
-    }
+    if (player.psychos <= 0) return;
+    player.psychos--;
     _applyPsychoDose();
     _notify();
   }
@@ -307,7 +306,8 @@ extension ExplorationInventoryExtension on ExplorationController {
   }
 
   void _consumeFood(EquipmentItem food) {
-    final poisonRisk = player.vodkaActive ? 0 : food.maxStat;
+    final immune = player.vodkaActive || player.trait == ScoutTrait.automaton;
+    final poisonRisk = immune ? 0 : food.maxStat;
     if (poisonRisk > 0 && generator.rng.nextInt(100) < poisonRisk) {
       final dmg = 4 + generator.rng.nextInt(4);
       player.currentHp = (player.currentHp - dmg).clamp(1, player.maxHp);

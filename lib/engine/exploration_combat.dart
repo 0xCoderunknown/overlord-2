@@ -305,7 +305,13 @@ extension ExplorationCombatExtension on ExplorationController {
       if (slain.isBoss) sessionBossesKilled++;
     }
 
-    targetRoom.scrapPile = generator.generateScrapPile(currentFloorIndex);
+    targetRoom.scrapPile = generator.generateScrapPile(
+      (currentFloorIndex - building.groundFloorIndex).abs(),
+      unlockedIds: building.unlockedIds,
+      isHaunted: building.isHaunted,
+      maxLootTier: building.maxLootTier,
+      bonusLootChance: player.trait == ScoutTrait.scavenger ? 15 : 0,
+    );
     targetRoom.state = RoomState.cleared;
     _revealAdjacentRooms(currentFloorIndex, currentRoomIndex);
     _resetIdleTimer();

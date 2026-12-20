@@ -53,6 +53,11 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('>> DEPLOY SHINA <<'));
+    await tester.pumpAndSettle();
+
+    // Confirm the pre-launch triage warning when deploying with 0 Stimpaks
+    expect(find.text('⚠ 0 STIMPAKS PACKED'), findsOneWidget);
+    await tester.tap(find.text('DEPLOY ANYWAY'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
@@ -175,7 +180,7 @@ void main() {
       'Desperate Scrapper': 'assets/images/enemies/scrapper_body.png',
       'Raider Enforcer': 'assets/images/enemy.png',
       'Security Drone': 'assets/images/enemies/security_drone.png',
-      'Feral Ghoul Pack': 'assets/images/enemies/feral_ghoul.png',
+      'Feral Ghoul': 'assets/images/enemies/feral_ghoul.png',
       'Featherless Turkey': 'assets/images/enemies/featherless_turkey.png',
       'Pre-War Battlemech': 'assets/images/enemies/battlemech.png',
       'Irradiated Behemoth': 'assets/images/enemies/behemoth.png',

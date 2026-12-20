@@ -9,11 +9,19 @@ class MissionContractBoard extends StatelessWidget {
 
   const MissionContractBoard({super.key, required this.onSelectContract});
 
-  Color _hazardColor(int level) {
-    if (level >= 3) return AppTheme.alertRed;
-    if (level == 2) return AppTheme.orangeAccent;
-    return PixelTheme.neonGreen;
-  }
+  static Color hazardColor(int level) => switch (level) {
+        >= 4 => AppTheme.alertRed,
+        3 => AppTheme.orangeAccent,
+        2 => PixelTheme.warningAmber,
+        _ => PixelTheme.neonGreen,
+      };
+
+  static String hazardLabel(int level) => switch (level) {
+        >= 4 => 'DEATH',
+        3 => 'HARD',
+        2 => 'MEDIUM',
+        _ => 'EASY',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +57,8 @@ class MissionContractBoard extends StatelessWidget {
   }
 
   Widget _buildContractCard(ExpeditionContract contract) {
-    final color = _hazardColor(contract.hazardLevel);
+    final color = hazardColor(contract.hazardLevel);
+    final label = hazardLabel(contract.hazardLevel);
 
     return InkWell(
       onTap: () => onSelectContract(contract),
@@ -71,10 +80,10 @@ class MissionContractBoard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'T${contract.hazardLevel}',
+                    label,
                     style: AppTheme.retroText(
                       color: color,
-                      fontSize: 12,
+                      fontSize: 9.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
