@@ -189,9 +189,9 @@ class SpriteCatalog {
       EnemyKind.securityDrone => const UnitSpriteSpec(
           assetPath: 'assets/images/enemies/security_drone.png',
           mode: SpriteAnimMode.floating,
-          width: 52,
-          height: 54,
-          attackOrigin: Offset(0.76, 0.94),
+          width: 42,
+          height: 44,
+          attackOrigin: Offset(0.76, 0.90),
         ),
       EnemyKind.feralGhoul => const UnitSpriteSpec(
           assetPath: 'assets/images/enemies/feral_ghoul.png',

@@ -13,6 +13,7 @@ import 'package:overlord_2/presentation/bunker/facility_screen.dart';
 import 'package:overlord_2/presentation/bunker/mission_screen.dart';
 import 'package:overlord_2/presentation/bunker/overseer_screen.dart';
 import 'package:overlord_2/presentation/bunker/widgets/medbay_beds_panel.dart';
+import 'package:overlord_2/presentation/bunker/widgets/workshop_panel.dart';
 import 'package:overlord_2/presentation/screens/expedition_screen.dart';
 import 'package:overlord_2/presentation/widgets/backpack_sheet.dart';
 import 'package:overlord_2/presentation/widgets/building_viewport.dart';
@@ -48,7 +49,7 @@ void main() {
     expect(find.text('QUEST BOARD'), findsOneWidget);
     expect(find.text('HAUNTED HOME'), findsOneWidget);
 
-    await tester.tap(find.text('INDUSTRIAL DEPOT'));
+    await tester.tap(find.text('ABANDONED CLINIC'));
     await tester.pumpAndSettle();
 
     expect(find.text('SELECT SCOUT TO DEPLOY'), findsOneWidget);
@@ -113,7 +114,9 @@ void main() {
     expect(find.text('HAUNTED HOME'), findsOneWidget);
     expect(find.text('BLACK-SITE BUNKER'), findsOneWidget);
 
-    await tester.tap(find.text('HAUNTED HOME'));
+    // HAUNTED HOME is locked on a fresh bunker; ABANDONED CLINIC is always open.
+    expect(find.textContaining('LOCKED: DEFEAT 1 APEX BOSS'), findsOneWidget);
+    await tester.tap(find.text('ABANDONED CLINIC'));
     await tester.pumpAndSettle();
 
     expect(find.text('SELECT SCOUT TO DEPLOY'), findsOneWidget);
@@ -576,5 +579,69 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('LOCKED BONUS DOOR'), findsOneWidget);
+  });
+
+  testWidgets('WorkshopPanel switches between MARKET and WORKSHOP tabs cleanly', (
+    WidgetTester tester,
+  ) async {
+    final bunker = BunkerManager();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: WorkshopPanel(bunker: bunker)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('MARKET • CAPS'), findsOneWidget);
+    expect(find.text('WORKSHOP • SCRAP'), findsOneWidget);
+    expect(find.textContaining('BUY'), findsWidgets);
+
+    await tester.tap(find.text('WORKSHOP • SCRAP'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('CRAFT'), findsWidgets);
+    expect(find.textContaining('USED SYRINGE'), findsOneWidget);
+    expect(find.textContaining('+1 SYR'), findsNothing);
+  });
+
+  test('SecurityDrone is smaller/higher and unarmed lunge differs from static', () {
+    final droneSpec = SpriteCatalog.forEnemy(
+      GameDatabase.getTier3Enemies().first,
+    );
+    expect(droneSpec.width, 42);
+    expect(droneSpec.height, 44);
+
+    final hoverPose = SpriteMotionEngine.evaluate(
+      mode: SpriteAnimMode.floating,
+      spriteHeight: 44,
+      idleValue: 0.0,
+      walkValue: 0.0,
+      attackProgress: 0.0,
+      deathValue: 0.0,
+      isWalking: false,
+      isShaking: false,
+      isLyingOnGround: false,
+      isRanged: true,
+      hasAura: false,
+    );
+    expect(hoverPose.offsetY, lessThanOrEqualTo(-17.0));
+
+    final lungePose = SpriteMotionEngine.evaluate(
+      mode: SpriteAnimMode.quadruped,
+      spriteHeight: 40,
+      idleValue: 0.0,
+      walkValue: 0.0,
+      attackProgress: 0.50,
+      deathValue: 0.0,
+      isWalking: false,
+      isShaking: false,
+      isLyingOnGround: false,
+      isRanged: false,
+      hasAura: false,
+      isUnarmedLunge: true,
+    );
+    expect(lungePose.offsetX, greaterThan(12.0));
   });
 }

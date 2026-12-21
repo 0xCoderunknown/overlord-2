@@ -3,11 +3,17 @@ import '../../../core/app_theme.dart';
 import '../../../core/pixel_theme.dart';
 import '../../../data/game_database.dart';
 import '../../../domain/models.dart';
+import '../../../engine/bunker_manager.dart';
 
 class MissionContractBoard extends StatelessWidget {
   final ValueChanged<ExpeditionContract> onSelectContract;
+  final BunkerManager? bunkerManager;
 
-  const MissionContractBoard({super.key, required this.onSelectContract});
+  const MissionContractBoard({
+    super.key,
+    required this.onSelectContract,
+    this.bunkerManager,
+  });
 
   static Color hazardColor(int level) => switch (level) {
         >= 4 => AppTheme.alertRed,
@@ -57,16 +63,23 @@ class MissionContractBoard extends StatelessWidget {
   }
 
   Widget _buildContractCard(ExpeditionContract contract) {
-    final color = hazardColor(contract.hazardLevel);
+    final unlocked = bunkerManager?.isContractUnlocked(contract) ?? true;
+    final lockReason = unlocked
+        ? ''
+        : (bunkerManager?.contractLockReason(contract) ?? 'LOCKED');
+    final color = unlocked ? hazardColor(contract.hazardLevel) : AppTheme.grey;
     final label = hazardLabel(contract.hazardLevel);
 
     return InkWell(
-      onTap: () => onSelectContract(contract),
+      onTap: unlocked ? () => onSelectContract(contract) : null,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppTheme.bgBlack,
-          border: Border.all(color: color, width: 1.5),
+          border: Border.all(
+            color: unlocked ? color : PixelTheme.borderPixel,
+            width: 1.5,
+          ),
         ),
         child: Row(
           children: [
@@ -116,15 +129,17 @@ class MissionContractBoard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    contract.subtitle.toUpperCase(),
+                    unlocked
+                        ? contract.subtitle.toUpperCase()
+                        : 'LOCKED: $lockReason',
                     style: AppTheme.retroText(
-                      color: AppTheme.grey,
+                      color: unlocked ? AppTheme.grey : PixelTheme.warningAmber,
                       fontSize: 10,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (contract.lootFocus.isNotEmpty) ...[
+                  if (unlocked && contract.lootFocus.isNotEmpty) ...[
                     const SizedBox(height: 5),
                     Text(
                       'LOOT: ${contract.lootFocus}',
@@ -140,7 +155,11 @@ class MissionContractBoard extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: color, size: 22),
+            Icon(
+              unlocked ? Icons.chevron_right : Icons.lock,
+              color: unlocked ? color : PixelTheme.borderPixel,
+              size: 22,
+            ),
           ],
         ),
       ),

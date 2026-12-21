@@ -58,6 +58,7 @@ class ExplorationController extends ChangeNotifier {
   int sessionKills = 0;
   int sessionRatsKilled = 0;
   int sessionBossesKilled = 0;
+  final Set<String> _usedBanterLines = {};
 
   ExplorationController({
     required this.building,
@@ -189,7 +190,7 @@ class ExplorationController extends ChangeNotifier {
       _notify();
       return true;
     }
-    final dmg = _applyTripwireDamage();
+    final dmg = _applyTripwireDamage(resolveCurrentEvent: false);
     lastEventLog = '"[TRAP] Door latch snapped back! -$dmg HP, still locked."';
     if (player.isDead) {
       _playHeroDeathSequence(roomEpoch: _roomEpoch);
@@ -272,6 +273,7 @@ class ExplorationController extends ChangeNotifier {
     _resetIdleTimer();
 
     if (currentRoom.hasUnresolvedEnemy) {
+      _usedBanterLines.clear();
       activeCombat = CombatEngine(
         player: player,
         enemy: currentRoom.enemy!,
@@ -289,10 +291,6 @@ class ExplorationController extends ChangeNotifier {
       isAutoCombatActive = false;
       isBossIntroActive = false;
       if (currentRoom.hasUnresolvedEvent &&
-          currentRoom.eventType == RoomEventType.tripwire &&
-          !currentRoom.hasUnsearchedScrap) {
-        _triggerTripwire();
-      } else if (currentRoom.hasUnresolvedEvent &&
           currentRoom.eventType != RoomEventType.tripwire) {
         lastEventLog = switch (currentRoom.eventType) {
           RoomEventType.lockedSafe =>

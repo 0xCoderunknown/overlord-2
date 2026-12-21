@@ -62,10 +62,11 @@ class BanterDatabase {
     ),
   ];
 
-  static const BanterPair animalLowHp = (
-    enemy: '*frantic hiss*',
-    hero: 'Not becoming pest food today!',
-  );
+  static const List<BanterPair> animalLowHpPool = [
+    (enemy: '*frantic hiss*', hero: 'Not becoming pest food today!'),
+    (enemy: '*desperate snap*', hero: 'Still faster than you, flea-bag!'),
+    (enemy: '*ragged wheeze-hiss*', hero: 'One more hit... stay standing!'),
+  ];
 
   static const List<BanterPair> animalRound3 = [
     (
@@ -105,10 +106,11 @@ class BanterDatabase {
     ),
   ];
 
-  static const BanterPair ghoulLowHp = (
-    enemy: '*hungry screech*',
-    hero: 'Not on today\'s ghoul menu!',
-  );
+  static const List<BanterPair> ghoulLowHpPool = [
+    (enemy: '*hungry screech*', hero: 'Not on today\'s ghoul menu!'),
+    (enemy: '*wet rattle*', hero: 'Running low on blood—wrapping this up!'),
+    (enemy: '*rabid click*', hero: 'Back off, corpse! One clean shot!'),
+  ];
 
   static const List<BanterPair> ghoulRound3 = [
     (
@@ -152,10 +154,11 @@ class BanterDatabase {
     ),
   ];
 
-  static const BanterPair humanLowHp = (
-    enemy: 'You\'re bleeding out! Drop it!',
-    hero: 'Still breathing... that\'s all I need!',
-  );
+  static const List<BanterPair> humanLowHpPool = [
+    (enemy: 'You\'re bleeding out! Drop it!', hero: 'Still breathing... that\'s all I need!'),
+    (enemy: 'Look at you—barely standing!', hero: 'Funny. You still look worse.'),
+    (enemy: 'Just give up, vault rat!', hero: 'Not until I check your pockets.'),
+  ];
 
   static const List<BanterPair> humanRound3 = [
     (
@@ -207,10 +210,11 @@ class BanterDatabase {
     ),
   ];
 
-  static const BanterPair robotLowHp = (
-    enemy: '[VITALITY CRITICAL. PREPARING MOP.]',
-    hero: 'A mop?! Oh, that\'s cold, tin can!',
-  );
+  static const List<BanterPair> robotLowHpPool = [
+    (enemy: '[VITALITY CRITICAL. PREPARING MOP.]', hero: 'A mop?! Oh, that\'s cold, tin can!'),
+    (enemy: '[EST. SURVIVAL: 4%.]', hero: 'Good thing I never read the odds!'),
+    (enemy: '[ALERT: LEAKING HUMAN.]', hero: 'Keep laughing—you\'re next!'),
+  ];
 
   static const List<BanterPair> robotRound3 = [
     (
@@ -250,10 +254,11 @@ class BanterDatabase {
     ),
   ];
 
-  static const BanterPair bossLowHp = (
-    enemy: 'ONE MORE SWING AND YOU\'RE PASTE!',
-    hero: 'Bleeding out... come on, one clean hit!',
-  );
+  static const List<BanterPair> bossLowHpPool = [
+    (enemy: 'ONE MORE SWING AND YOU\'RE PASTE!', hero: 'Bleeding out... come on, one clean hit!'),
+    (enemy: 'ALREADY CRAWLING? PATHETIC!', hero: 'Wait till you see my second wind!'),
+    (enemy: 'SAY GOODNIGHT, SCAVENGER!', hero: 'Still vertical. Not done yet!'),
+  ];
 
   static const List<BanterPair> bossRound3 = [
     (
@@ -301,10 +306,11 @@ class BanterDatabase {
     ),
   ];
 
-  static const BanterPair robotVsRobotLowHp = (
-    enemy: '0xDEAD: HULL CRITICAL',
-    hero: 'SEGFAULT. MY BAD.',
-  );
+  static const List<BanterPair> robotVsRobotLowHpPool = [
+    (enemy: '0xDEAD: HULL CRITICAL', hero: 'SEGFAULT. MY BAD.'),
+    (enemy: 'KERNEL PANIC IMMINENT', hero: 'REBOOTING IN SPITE.'),
+    (enemy: 'BATTERY: 3%. ACCEPT FATE.', hero: 'ERR: FATE.EXE NOT FOUND.'),
+  ];
 
   // Playable Sentry Bot replies by matchup (overrides human slang).
   static const List<String> sentryBotReplies = [
@@ -339,7 +345,11 @@ class BanterDatabase {
     '[OVERCLOCKING SPITE MODULE.]',
     '[QUERY: DO YOU EVEN PATCH?]',
   ];
-  static const String sentryBotLowHp = '[HULL CRITICAL. RUDE.]';
+  static const List<String> sentryBotLowHpPool = [
+    '[HULL CRITICAL. RUDE.]',
+    '[WARNING: SPARE PARTS RUNNING LOW.]',
+    '[DIAGNOSTIC: OW.]',
+  ];
 
   // Playable Alley Cat replies (non-verbal feral cat attitude).
   static const List<String> alleyCatReplies = [
@@ -349,7 +359,11 @@ class BanterDatabase {
     '*low feral growl*',
     '*tail flicks* ...',
   ];
-  static const String alleyCatLowHp = '*ragged hiss*';
+  static const List<String> alleyCatLowHpPool = [
+    '*ragged hiss*',
+    '*desperate yowl*',
+    '*ears pinned, claws shaking*',
+  ];
 
   static const List<String> emptyScrapQuips = [
     '"Nothing but rusted tins and rat droppings."',

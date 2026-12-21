@@ -4,16 +4,20 @@ part of 'bunker_manager.dart';
 class WorkshopRecipe {
   final String itemId;
   final String label;
+  final String effectText;
   final int capsCost;
   final int scrapCost;
   final String? materialId;
+  final String? materialLabel;
 
   const WorkshopRecipe({
     required this.itemId,
     required this.label,
+    required this.effectText,
     required this.capsCost,
     required this.scrapCost,
     this.materialId,
+    this.materialLabel,
   });
 }
 
@@ -21,36 +25,44 @@ extension BunkerWorkshopExtension on BunkerManager {
   static const List<WorkshopRecipe> recipes = [
     WorkshopRecipe(
       itemId: 'c_lockpick',
-      label: 'LOCKPICK (60%)',
+      label: 'Makeshift Lockpick',
+      effectText: 'Opens locked doors & safes (60% chance)',
       capsCost: 25,
       scrapCost: 4,
     ),
     WorkshopRecipe(
       itemId: 'c_key',
-      label: 'MASTER KEY (100%)',
+      label: 'Master Key',
+      effectText: 'Opens locked doors & safes (100% guaranteed)',
       capsCost: 75,
       scrapCost: 10,
     ),
     WorkshopRecipe(
       itemId: 'c_medkit',
-      label: 'STIMPAK (+50%)',
+      label: 'Stimpak',
+      effectText: 'Heals 50% max HP anytime below full',
       capsCost: 120,
       scrapCost: 6,
       materialId: 'med_syringe',
+      materialLabel: 'Used Syringe',
     ),
     WorkshopRecipe(
       itemId: 'c_vodka',
-      label: 'VODKA',
+      label: 'Wasteland Vodka',
+      effectText: '-30% damage taken & food-safe (3 rooms)',
       capsCost: 85,
       scrapCost: 6,
       materialId: 'med_herb',
+      materialLabel: 'Irradiated Herb',
     ),
     WorkshopRecipe(
       itemId: 'c_psycho',
-      label: 'PSYCHO',
+      label: 'Combat Psycho',
+      effectText: '+30% damage for 3 rooms (addiction risk)',
       capsCost: 95,
       scrapCost: 8,
       materialId: 'chem_expired',
+      materialLabel: 'Expired Chemicals',
     ),
   ];
 

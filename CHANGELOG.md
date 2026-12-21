@@ -6,9 +6,16 @@ Notable player-facing changes for **Overlord 2**. Versioning: `0.1.x` · Dates: 
 
 ## [Unreleased]
 
+- _No unreleased changes yet._
+
+---
+
+## [0.1.1] - 21-12-2026
+
 - **Scrap Economy, Workshop, Lockpicks & Locked Doors:** Added universal `Scrap` (persisted + earned from extracted gear), `Makeshift Lockpick` (`60%`), a dedicated **Workshop & Vendor** room in the Overseer 2×2 hub (`CHALLENGES` moved to a clickable header badge beside `CAPS`/`SCRAP`; buy with Caps or craft with Scrap/materials), a `2`-slot `KEY`/`PICK` Tool Belt on deploy (`0`-default, banked on extraction; no more free starting key), 3-tier **Locked Safe** breaching (`Master Key 100%`, `Lockpick 60%`, `PRY 35%` risking traps or spoiled loot), and rare **Locked Bonus Doors** on optional dead-end rooms.
 - **10 kVA Cattle Prod, Stimpak & Boss Aura Fixes:** Turned Sentry Bot's starter into the `10 kVA Cattle Prod` (forward poke + cyan zap flash), made backpack Stimpaks heal `50% max HP` anytime below full (guarded at `100%`, auto-clearing the `≤25%` emergency prompt), and changed the Apex Boss aura to a soft radial glow shown only during the intro announcement.
 - **Objective Spawning, Locked Doors & Stability Fixes:** Fixed all-basement buildings (`G0` + `G-1`) overwriting the Apex Boss/objective with the `ENTRANCE`, made adjacent **Locked Bonus Doors** tappable with a `BREACH` prompt, blocked Medbay double-unlock/free-craft/infinite-claim exploits and gated debug buttons, prevented dead scouts from self-healing or moving, aligned safe/cache loot with basement depth and unlocks (including gating `Plasma Torch` behind `APEX SURVIVOR`), fixed `STIM +50%` HUD/item labels, unified Vault stash lookups onto `GameDatabase`, preserved all `ConsumableEffect` types across Vault round-trips, expanded abandon-mission warnings to cover all loot/gold/tools, and hardened compact-screen layouts against overflow.
+- **Combat Feel, Progression Gates, Traps & Workshop Redo:** Removed empty-room walk-in traps (traps only trigger on world scrap piles, locked safes, and failed door pries), expanded low-HP banter into non-repeating per-fight pools, shrunk and elevated **Security Drone** (`42×44`), added `CRIT!`/`PEST!`/`DODGE!`/`ROBOT IMMUNE` trait feedback popups, gated `MEDIUM`/`HARD`/`DEATH` contracts behind milestones, added unarmed enemy lunge attacks, per-weapon motion profiles, and archetype-specific death collapses, redesigned **Market & Workshop** into clean `MARKET • CAPS` / `WORKSHOP • SCRAP` tabs with icons and full material names, and guaranteed minimum loot/sustain rooms per mission.
 
 ---
 

@@ -72,6 +72,7 @@ class _MissionScreenState extends State<MissionScreen> {
         child: isStep2
             ? _buildCharacterStep()
             : MissionContractBoard(
+                bunkerManager: widget.bunkerManager,
                 onSelectContract: (contract) => setState(() {
                   _selectedContract = contract;
                   _resetLoadoutFor(contract);

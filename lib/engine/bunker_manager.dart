@@ -116,6 +116,24 @@ class BunkerManager extends ChangeNotifier {
     return unlockedIds.contains(starter.unlockChallengeId);
   }
 
+  /// Milestone-based difficulty unlock ladder so new players don't walk
+  /// straight into `HARD`/`DEATH` contracts before gearing up.
+  bool isContractUnlocked(ExpeditionContract contract) =>
+      switch (contract.hazardLevel) {
+        <= 1 => true,
+        2 => expeditionCount >= 1 || totalKills >= 5,
+        3 => bossesKilled >= 1 || expeditionCount >= 3,
+        _ => totalKills >= 25 || unlockedIds.length >= 2,
+      };
+
+  String contractLockReason(ExpeditionContract contract) =>
+      switch (contract.hazardLevel) {
+        <= 1 => '',
+        2 => 'COMPLETE 1 RUN (OR 5 KILLS)',
+        3 => 'DEFEAT 1 APEX BOSS (OR 3 RUNS)',
+        _ => '25 KILLS (OR 2 CHALLENGES)',
+      };
+
   void selectStarter(String starterId) {
     final starter = GameDatabase.starters.firstWhere(
       (s) => s.id == starterId,

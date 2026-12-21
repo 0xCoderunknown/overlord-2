@@ -149,8 +149,10 @@ extension ExplorationInventoryExtension on ExplorationController {
     }
   }
 
-  int _applyTripwireDamage() {
-    currentRoom.isEventResolved = true;
+  int _applyTripwireDamage({bool resolveCurrentEvent = true}) {
+    if (resolveCurrentEvent) {
+      currentRoom.isEventResolved = true;
+    }
     final raw = 4 + generator.rng.nextInt(4); // 4-7 dmg
     final dr = player.rollArmorReduction(generator.rng);
     final dmg = (raw - dr).clamp(1, 99);
@@ -158,15 +160,6 @@ extension ExplorationInventoryExtension on ExplorationController {
     heroDamagePopup = '-$dmg';
     _triggerHeroShake();
     return dmg;
-  }
-
-  void _triggerTripwire() {
-    final dmg = _applyTripwireDamage();
-    lastEventLog = '"[TRAP] Tripped a rusted wire! Shrapnel hit for $dmg DMG."';
-
-    if (player.isDead) {
-      _playHeroDeathSequence(roomEpoch: _roomEpoch);
-    }
   }
 
   void resolveRoomEvent({bool useKey = false, bool useLockpick = false}) {
@@ -430,7 +423,12 @@ extension ExplorationInventoryExtension on ExplorationController {
       final healAmt = food.minStat;
       player.heal(healAmt);
       heroDamagePopup = '+$healAmt';
-      lastEventLog = '"Downed ${food.name}. Feels good enough. (+$healAmt HP)"';
+      final immunityTag =
+          (food.maxStat > 0 && player.trait == ScoutTrait.automaton)
+              ? ' (ROBOT IMMUNE)'
+              : '';
+      lastEventLog =
+          '"Downed ${food.name}. Feels good enough. (+$healAmt HP)$immunityTag"';
     }
   }
 

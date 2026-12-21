@@ -13,6 +13,9 @@ class CombatRoundResult {
   final int damageAbsorbedByArmor;
   final String narrative;
   final CombatStatus status;
+  final bool heroCrit;
+  final bool heroDodged;
+  final bool pestBonus;
 
   const CombatRoundResult({
     required this.playerDamageDealt,
@@ -20,6 +23,9 @@ class CombatRoundResult {
     required this.damageAbsorbedByArmor,
     required this.narrative,
     required this.status,
+    this.heroCrit = false,
+    this.heroDodged = false,
+    this.pestBonus = false,
   });
 }
 
@@ -28,6 +34,8 @@ class CombatEngine {
   final Enemy enemy;
   final Random rng;
   int roundCount = 0;
+  bool lastPlayerStrikeCrit = false;
+  bool lastPlayerStrikePest = false;
 
   CombatEngine({
     required this.player,
@@ -60,13 +68,17 @@ class CombatEngine {
   int executePlayerStrike() {
     if (status != CombatStatus.inProgress) return 0;
     roundCount++;
+    lastPlayerStrikeCrit = false;
+    lastPlayerStrikePest = false;
     int pDmg = player.rollDamage(rng);
     if (player.trait == ScoutTrait.ratHunter &&
         (enemy.kind == EnemyKind.mutatedRat ||
             enemy.kind == EnemyKind.feralHound)) {
       pDmg = max(1, (pDmg * 1.30).round());
+      lastPlayerStrikePest = true;
     } else if (player.trait == ScoutTrait.veteran && rng.nextInt(100) < 20) {
       pDmg = max(1, (pDmg * 1.20).round());
+      lastPlayerStrikeCrit = true;
     }
     enemy.currentHp = max(0, enemy.currentHp - pDmg);
 
@@ -86,6 +98,8 @@ class CombatEngine {
         narrative:
             '${player.name} struck ${enemy.name} for $pDmg DMG! Target eliminated! Bounty +${enemy.bountyGold} Gold awarded.',
         status: CombatStatus.victory,
+        heroCrit: lastPlayerStrikeCrit,
+        pestBonus: lastPlayerStrikePest,
       );
     }
 
@@ -97,6 +111,9 @@ class CombatEngine {
         narrative:
             '${player.name} hit for $pDmg DMG and dodged ${enemy.name}\'s counter!',
         status: CombatStatus.inProgress,
+        heroCrit: lastPlayerStrikeCrit,
+        heroDodged: true,
+        pestBonus: lastPlayerStrikePest,
       );
     }
 

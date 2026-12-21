@@ -2,6 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models.dart';
 import '../../../domain/weapon_visual.dart';
 
+/// Motion & recoil profile for modular held weapons.
+enum WeaponMotionProfile {
+  quickPop,
+  pistolSnap,
+  heavyBlast,
+  burstRifle,
+  beamPulse,
+  heavySlam,
+  wideSweep,
+  thrustPoke,
+}
+
 /// Visual specification for a modular side-view held weapon overlay.
 /// All anchors are normalized `(0..1)` coordinates inside the weapon sprite.
 class HeldWeaponSpec {
@@ -16,6 +28,7 @@ class HeldWeaponSpec {
   final Color? tintColor;
   final bool isThrust;
   final Color? flashColor;
+  final WeaponMotionProfile motionProfile;
 
   const HeldWeaponSpec({
     required this.assetPath,
@@ -29,6 +42,7 @@ class HeldWeaponSpec {
     this.tintColor,
     this.isThrust = false,
     this.flashColor,
+    this.motionProfile = WeaponMotionProfile.pistolSnap,
   });
 }
 
@@ -45,6 +59,7 @@ class WeaponCatalog {
     gripAnchor: Offset(0.35, 0.56),
     muzzleAnchor: Offset(0.98, 0.58),
     isRanged: true,
+    motionProfile: WeaponMotionProfile.quickPop,
   );
 
   static const HeldWeaponSpec pipePistol = HeldWeaponSpec(
@@ -54,6 +69,7 @@ class WeaponCatalog {
     gripAnchor: Offset(0.18, 0.65),
     muzzleAnchor: Offset(0.98, 0.36),
     isRanged: true,
+    motionProfile: WeaponMotionProfile.pistolSnap,
   );
 
   static const HeldWeaponSpec nailgun = HeldWeaponSpec(
@@ -64,6 +80,7 @@ class WeaponCatalog {
     muzzleAnchor: Offset(0.98, 0.30),
     isRanged: true,
     isTwoHanded: true,
+    motionProfile: WeaponMotionProfile.burstRifle,
   );
 
   static const HeldWeaponSpec plasmaTorch = HeldWeaponSpec(
@@ -74,6 +91,7 @@ class WeaponCatalog {
     muzzleAnchor: Offset(0.98, 0.38),
     isRanged: true,
     isTwoHanded: true,
+    motionProfile: WeaponMotionProfile.beamPulse,
   );
 
   static const HeldWeaponSpec shotgun = HeldWeaponSpec(
@@ -84,6 +102,7 @@ class WeaponCatalog {
     muzzleAnchor: Offset(0.99, 0.32),
     isRanged: true,
     isTwoHanded: true,
+    motionProfile: WeaponMotionProfile.heavyBlast,
   );
 
   static const HeldWeaponSpec serviceRifle = HeldWeaponSpec(
@@ -94,6 +113,7 @@ class WeaponCatalog {
     muzzleAnchor: Offset(0.99, 0.37),
     isRanged: true,
     isTwoHanded: true,
+    motionProfile: WeaponMotionProfile.burstRifle,
   );
 
   static const HeldWeaponSpec rebarClub = HeldWeaponSpec(
@@ -103,6 +123,7 @@ class WeaponCatalog {
     gripAnchor: Offset(0.20, 0.78),
     muzzleAnchor: Offset(0.86, 0.22),
     isRanged: false,
+    motionProfile: WeaponMotionProfile.wideSweep,
   );
 
   // Temporary distinct-tint fallbacks until dedicated melee sprites finish
@@ -113,6 +134,7 @@ class WeaponCatalog {
     gripAnchor: Offset(0.20, 0.78),
     muzzleAnchor: Offset(0.82, 0.22),
     isRanged: false,
+    motionProfile: WeaponMotionProfile.heavySlam,
   );
 
   static const HeldWeaponSpec nailBat = HeldWeaponSpec(
@@ -122,6 +144,7 @@ class WeaponCatalog {
     gripAnchor: Offset(0.20, 0.78),
     muzzleAnchor: Offset(0.84, 0.20),
     isRanged: false,
+    motionProfile: WeaponMotionProfile.heavySlam,
   );
 
   static const HeldWeaponSpec batteryArc = HeldWeaponSpec(

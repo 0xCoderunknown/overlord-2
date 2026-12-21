@@ -473,6 +473,25 @@ void main() {
       deadScout.currentHp = 0;
       expect(deadScout.canEmergencyHeal, isFalse);
     });
+
+    test('enforces milestone difficulty unlock ladder on contracts', () {
+      final [easy, medium, hard, death] = GameDatabase.contracts;
+      expect(bunker.isContractUnlocked(easy), isTrue);
+      expect(bunker.isContractUnlocked(medium), isFalse);
+      expect(bunker.isContractUnlocked(hard), isFalse);
+      expect(bunker.isContractUnlocked(death), isFalse);
+
+      bunker.expeditionCount = 1;
+      expect(bunker.isContractUnlocked(medium), isTrue);
+      expect(bunker.isContractUnlocked(hard), isFalse);
+
+      bunker.bossesKilled = 1;
+      expect(bunker.isContractUnlocked(hard), isTrue);
+      expect(bunker.isContractUnlocked(death), isFalse);
+
+      bunker.totalKills = 25;
+      expect(bunker.isContractUnlocked(death), isTrue);
+    });
   });
 }
 

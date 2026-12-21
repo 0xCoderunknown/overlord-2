@@ -308,8 +308,43 @@ void main() {
         seed: 0,
         scoutName: 'Sentry Bot',
       );
-      expect(botVsBotLow.enemyLine, contains('0xDEAD'));
-      expect(botVsBotLow.heroLine, contains('SEGFAULT'));
+      expect(
+        BanterDatabase.robotVsRobotLowHpPool.any(
+          (p) => p.enemy == botVsBotLow.enemyLine && p.hero == botVsBotLow.heroLine,
+        ),
+        isTrue,
+      );
+
+      // Low-HP banter never repeats back-to-back within the same duel
+      final used = <String>{};
+      final lowR2 = BanterEngine.buildExchange(
+        enemy: mech,
+        round: 2,
+        isLowHp: true,
+        seed: 0,
+        scoutName: 'Sentry Bot',
+        usedLines: used,
+      );
+      final lowR3 = BanterEngine.buildExchange(
+        enemy: mech,
+        round: 3,
+        isLowHp: true,
+        seed: 0,
+        scoutName: 'Sentry Bot',
+        usedLines: used,
+      );
+      final lowR4 = BanterEngine.buildExchange(
+        enemy: mech,
+        round: 4,
+        isLowHp: true,
+        seed: 0,
+        scoutName: 'Sentry Bot',
+        usedLines: used,
+      );
+      expect(
+        {lowR2.enemyLine, lowR3.enemyLine, lowR4.enemyLine}.length,
+        equals(3),
+      );
 
       // Sentry Bot matchup-specific replies against organics & bosses
       expect(
@@ -335,7 +370,12 @@ void main() {
       );
 
       final bossLowEx = BanterEngine.buildExchange(enemy: behemoth, round: 2, isLowHp: true, seed: 0);
-      expect(bossLowEx.heroLine, contains('Bleeding'));
+      expect(
+        BanterDatabase.bossLowHpPool.any(
+          (p) => p.enemy == bossLowEx.enemyLine && p.hero == bossLowEx.heroLine,
+        ),
+        isTrue,
+      );
 
       final botEx = BanterEngine.buildExchange(
         enemy: raider,

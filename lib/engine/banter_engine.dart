@@ -58,33 +58,78 @@ class BanterEngine {
     return ScoutSpeakerKind.human;
   }
 
+  static String _pickLine(
+    List<String> pool,
+    int index,
+    Set<String>? usedLines,
+  ) {
+    if (usedLines != null) {
+      for (int offset = 0; offset < pool.length; offset++) {
+        final candidate = pool[(index + offset) % pool.length];
+        if (!usedLines.contains(candidate)) {
+          usedLines.add(candidate);
+          return candidate;
+        }
+      }
+    }
+    return pool[index % pool.length];
+  }
+
+  static BanterPair _pickPair(
+    List<BanterPair> pool,
+    int index,
+    Set<String>? usedLines,
+  ) {
+    if (usedLines != null) {
+      for (int offset = 0; offset < pool.length; offset++) {
+        final candidate = pool[(index + offset) % pool.length];
+        final key = '${candidate.enemy}|${candidate.hero}';
+        if (!usedLines.contains(key)) {
+          usedLines.add(key);
+          return candidate;
+        }
+      }
+    }
+    return pool[index % pool.length];
+  }
+
   static BanterExchange buildExchange({
     required Enemy enemy,
     required int round,
     required bool isLowHp,
     int seed = 0,
     String scoutName = '',
+    Set<String>? usedLines,
   }) {
     final kind = classify(enemy);
     final scoutKind = classifyScout(scoutName);
 
     if (kind == EnemySpeakerKind.robot && scoutKind == ScoutSpeakerKind.robot) {
-      return _resolveRobotVsRobot(round, isLowHp, seed);
+      return _resolveRobotVsRobot(round, isLowHp, seed, usedLines);
     }
 
     final raw = switch (kind) {
-      EnemySpeakerKind.animal => _resolveAnimal(enemy, round, isLowHp, seed),
-      EnemySpeakerKind.ghoul => _resolveGhoul(round, isLowHp, seed),
-      EnemySpeakerKind.robot => _resolveRobot(round, isLowHp, seed),
-      EnemySpeakerKind.boss => _resolveBoss(round, isLowHp, seed),
-      EnemySpeakerKind.human => _resolveHuman(round, isLowHp, seed),
+      EnemySpeakerKind.animal =>
+        _resolveAnimal(enemy, round, isLowHp, seed, usedLines),
+      EnemySpeakerKind.ghoul => _resolveGhoul(round, isLowHp, seed, usedLines),
+      EnemySpeakerKind.robot => _resolveRobot(round, isLowHp, seed, usedLines),
+      EnemySpeakerKind.boss => _resolveBoss(round, isLowHp, seed, usedLines),
+      EnemySpeakerKind.human => _resolveHuman(round, isLowHp, seed, usedLines),
     };
 
     if (scoutKind == ScoutSpeakerKind.human) return raw;
 
     return BanterExchange(
       enemyLine: raw.enemyLine,
-      heroLine: _heroOverrideFor(scoutKind, enemy, kind, round, isLowHp, seed),
+      heroLine: _heroOverrideFor(
+        scoutKind,
+        enemy,
+        kind,
+        round,
+        isLowHp,
+        seed,
+        usedLines,
+      ),
     );
   }
 
@@ -95,9 +140,16 @@ class BanterEngine {
     int round,
     bool isLowHp,
     int seed,
+    Set<String>? usedLines,
   ) {
     if (scoutKind == ScoutSpeakerKind.robot) {
-      if (isLowHp) return BanterDatabase.sentryBotLowHp;
+      if (isLowHp) {
+        return _pickLine(
+          BanterDatabase.sentryBotLowHpPool,
+          seed + round,
+          usedLines,
+        );
+      }
       if (enemy.kind == EnemyKind.featherlessTurkey) {
         return BanterDatabase.sentryBotVsTurkey;
       }
@@ -108,34 +160,59 @@ class BanterEngine {
         EnemySpeakerKind.boss => BanterDatabase.sentryBotVsBoss,
         EnemySpeakerKind.robot => BanterDatabase.sentryBotReplies,
       };
-      return pool[(seed + round) % pool.length];
+      return _pickLine(pool, seed + round, usedLines);
     }
-    if (isLowHp) return BanterDatabase.alleyCatLowHp;
-    final pool = BanterDatabase.alleyCatReplies;
-    return pool[(seed + round) % pool.length];
+    if (isLowHp) {
+      return _pickLine(
+        BanterDatabase.alleyCatLowHpPool,
+        seed + round,
+        usedLines,
+      );
+    }
+    return _pickLine(BanterDatabase.alleyCatReplies, seed + round, usedLines);
   }
 
-  static BanterExchange _resolveRobotVsRobot(int round, bool isLowHp, int seed) {
-    if (isLowHp) return BanterExchange.fromPair(BanterDatabase.robotVsRobotLowHp);
+  static BanterExchange _resolveRobotVsRobot(
+    int round,
+    bool isLowHp,
+    int seed,
+    Set<String>? usedLines,
+  ) {
+    if (isLowHp) {
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.robotVsRobotLowHpPool, seed + round, usedLines),
+      );
+    }
     if (round <= 1) {
-      final pool = BanterDatabase.robotVsRobotRound1;
-      return BanterExchange.fromPair(pool[seed % pool.length]);
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.robotVsRobotRound1, seed, usedLines),
+      );
     }
     final later = [
       ...BanterDatabase.robotVsRobotRound2,
       ...BanterDatabase.robotVsRobotRound1,
     ];
-    return BanterExchange.fromPair(later[(seed + round) % later.length]);
+    return BanterExchange.fromPair(_pickPair(later, seed + round, usedLines));
   }
 
-  static BanterExchange _resolveGhoul(int round, bool isLowHp, int seed) {
+  static BanterExchange _resolveGhoul(
+    int round,
+    bool isLowHp,
+    int seed,
+    Set<String>? usedLines,
+  ) {
     if (round <= 1) {
-      final pool = BanterDatabase.ghoulRound1;
-      return BanterExchange.fromPair(pool[seed % pool.length]);
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.ghoulRound1, seed, usedLines),
+      );
     }
-    if (isLowHp) return BanterExchange.fromPair(BanterDatabase.ghoulLowHp);
+    if (isLowHp) {
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.ghoulLowHpPool, seed + round, usedLines),
+      );
+    }
     final later = [...BanterDatabase.ghoulRound2, ...BanterDatabase.ghoulRound3];
-    return BanterExchange.fromPair(later[(seed + round) % later.length]);
+    return BanterExchange.fromPair(_pickPair(later, seed + round, usedLines));
   }
 
   static BanterExchange _resolveAnimal(
@@ -143,74 +220,107 @@ class BanterEngine {
     int round,
     bool isLowHp,
     int seed,
+    Set<String>? usedLines,
   ) {
     if (round <= 1) {
       if (enemy.kind == EnemyKind.featherlessTurkey) {
-        final pool = BanterDatabase.turkeyOpening;
-        return BanterExchange.fromPair(pool[seed % pool.length]);
+        return BanterExchange.fromPair(
+          _pickPair(BanterDatabase.turkeyOpening, seed, usedLines),
+        );
       }
-      final pool = BanterDatabase.animalRound1;
-      return BanterExchange.fromPair(pool[seed % pool.length]);
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.animalRound1, seed, usedLines),
+      );
     }
-    if (isLowHp && round == 2) {
-      return BanterExchange.fromPair(BanterDatabase.animalLowHp);
+    if (isLowHp) {
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.animalLowHpPool, seed + round, usedLines),
+      );
     }
     if (round == 2) {
-      final pool = BanterDatabase.animalRound2;
-      return BanterExchange.fromPair(pool[seed % pool.length]);
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.animalRound2, seed, usedLines),
+      );
     }
     final pool = [
       ...BanterDatabase.animalRound3,
       ...BanterDatabase.animalRound2,
-      BanterDatabase.animalLowHp,
     ];
-    return BanterExchange.fromPair(pool[(seed + round) % pool.length]);
+    return BanterExchange.fromPair(_pickPair(pool, seed + round, usedLines));
   }
 
-  static BanterExchange _resolveHuman(int round, bool isLowHp, int seed) {
+  static BanterExchange _resolveHuman(
+    int round,
+    bool isLowHp,
+    int seed,
+    Set<String>? usedLines,
+  ) {
     if (round <= 1) {
-      final pool = BanterDatabase.humanRound1;
-      return BanterExchange.fromPair(pool[seed % pool.length]);
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.humanRound1, seed, usedLines),
+      );
     }
-    if (isLowHp && round == 2) {
-      return BanterExchange.fromPair(BanterDatabase.humanLowHp);
+    if (isLowHp) {
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.humanLowHpPool, seed + round, usedLines),
+      );
     }
     if (round == 2) {
-      final pool = BanterDatabase.humanRound2;
-      return BanterExchange.fromPair(pool[seed % pool.length]);
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.humanRound2, seed, usedLines),
+      );
     }
     final pool = [
       ...BanterDatabase.humanRound3,
       ...BanterDatabase.humanRound2,
-      BanterDatabase.humanLowHp,
     ];
-    return BanterExchange.fromPair(pool[(seed + round) % pool.length]);
+    return BanterExchange.fromPair(_pickPair(pool, seed + round, usedLines));
   }
 
-  static BanterExchange _resolveRobot(int round, bool isLowHp, int seed) {
+  static BanterExchange _resolveRobot(
+    int round,
+    bool isLowHp,
+    int seed,
+    Set<String>? usedLines,
+  ) {
     if (round <= 1) {
-      final pool = BanterDatabase.robotRound1;
-      return BanterExchange.fromPair(pool[seed % pool.length]);
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.robotRound1, seed, usedLines),
+      );
     }
-    if (isLowHp) return BanterExchange.fromPair(BanterDatabase.robotLowHp);
+    if (isLowHp) {
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.robotLowHpPool, seed + round, usedLines),
+      );
+    }
     final pool = [
       ...BanterDatabase.robotRound2,
       ...BanterDatabase.robotRound3,
     ];
-    return BanterExchange.fromPair(pool[(seed + round) % pool.length]);
+    return BanterExchange.fromPair(_pickPair(pool, seed + round, usedLines));
   }
 
-  static BanterExchange _resolveBoss(int round, bool isLowHp, int seed) {
+  static BanterExchange _resolveBoss(
+    int round,
+    bool isLowHp,
+    int seed,
+    Set<String>? usedLines,
+  ) {
     if (round <= 1) {
-      final pool = BanterDatabase.bossRound1;
-      return BanterExchange.fromPair(pool[seed % pool.length]);
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.bossRound1, seed, usedLines),
+      );
     }
-    if (isLowHp) return BanterExchange.fromPair(BanterDatabase.bossLowHp);
+    if (isLowHp) {
+      return BanterExchange.fromPair(
+        _pickPair(BanterDatabase.bossLowHpPool, seed + round, usedLines),
+      );
+    }
     final pool = [
       ...BanterDatabase.bossRound2,
       ...BanterDatabase.bossRound3,
     ];
-    return BanterExchange.fromPair(pool[(seed + round) % pool.length]);
+    return BanterExchange.fromPair(_pickPair(pool, seed + round, usedLines));
   }
 
   static String emptyScrapQuip(int seed) {

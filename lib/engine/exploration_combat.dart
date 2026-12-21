@@ -129,6 +129,7 @@ extension ExplorationCombatExtension on ExplorationController {
         isLowHp: player.currentHp <= (player.maxHp * 0.25).ceil(),
         seed: currentFloorIndex * 7 + currentRoomIndex,
         scoutName: player.name,
+        usedLines: _usedBanterLines,
       ),
       roomEpoch: roomEpoch,
       combatEpoch: combatEpoch,
@@ -148,6 +149,7 @@ extension ExplorationCombatExtension on ExplorationController {
             isLowHp: player.currentHp <= (player.maxHp * 0.25).ceil(),
             seed: currentFloorIndex * 7 + currentRoomIndex,
             scoutName: player.name,
+            usedLines: _usedBanterLines,
           ),
           roomEpoch: roomEpoch,
           combatEpoch: combatEpoch,
@@ -170,6 +172,9 @@ extension ExplorationCombatExtension on ExplorationController {
       }
 
       final pDmg = activeCombat!.executePlayerStrike();
+      final hitLabel = activeCombat!.lastPlayerStrikeCrit
+          ? 'CRIT -$pDmg'
+          : (activeCombat!.lastPlayerStrikePest ? 'PEST -$pDmg' : '-$pDmg');
 
       // Check if enemy reached 0 HP: 0.5s standing -> 1.0s lying on ground -> scrap
       if (activeCombat!.enemy.isDead) {
@@ -177,7 +182,7 @@ extension ExplorationCombatExtension on ExplorationController {
         isAutoCombatActive = false;
         isAttackingHero = true;
         isShakingEnemy = true;
-        enemyDamagePopup = '-$pDmg';
+        enemyDamagePopup = hitLabel;
         _notify();
 
         if (!await _wait(
@@ -210,7 +215,7 @@ extension ExplorationCombatExtension on ExplorationController {
 
       isAttackingHero = true;
       isShakingEnemy = true;
-      enemyDamagePopup = '-$pDmg';
+      enemyDamagePopup = hitLabel;
       _notify();
 
       if (!await _wait(
@@ -250,10 +255,12 @@ extension ExplorationCombatExtension on ExplorationController {
 
       final result = activeCombat!.executeEnemyStrike(pDmg);
       isAttackingEnemy = true;
-      isShakingHero = true;
-      heroDamagePopup = result.enemyDamageDealt > 0
-          ? '-${result.enemyDamageDealt}'
-          : 'BLOCKED';
+      isShakingHero = !result.heroDodged;
+      heroDamagePopup = result.heroDodged
+          ? 'DODGE!'
+          : (result.enemyDamageDealt > 0
+              ? '-${result.enemyDamageDealt}'
+              : 'BLOCKED');
       _notify();
 
       if (!await _wait(

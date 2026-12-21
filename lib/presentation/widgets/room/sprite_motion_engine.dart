@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'sprite_catalog.dart';
+import 'weapon_catalog.dart';
 
 /// Immutable frame snapshot computed by [SpriteMotionEngine].
 /// Keeps timing, wind-up/cleave curves, gun recoil, and death collapse math
@@ -98,6 +99,8 @@ class SpriteMotionEngine {
     required bool hasAura,
     bool hasSplitLegs = false,
     bool isThrust = false,
+    WeaponMotionProfile? motionProfile,
+    bool isUnarmedLunge = false,
   }) {
     final walkPhase = walkValue * 2 * pi;
     final breath = isLyingOnGround ? 0.0 : sin(idleValue * 2 * pi);
@@ -126,12 +129,23 @@ class SpriteMotionEngine {
           : 0.0;
     }
 
-    final weaponRecoilX = isRanged
-        ? -env * 3.0
-        : (isThrust ? env * 8.5 : env * 3.2);
-    final weaponAngleDelta = isRanged
-        ? -env * 0.18
-        : (isThrust ? env * 0.14 : env * 1.25);
+    final profile = motionProfile ??
+        (isThrust
+            ? WeaponMotionProfile.thrustPoke
+            : (isRanged
+                ? WeaponMotionProfile.pistolSnap
+                : WeaponMotionProfile.wideSweep));
+
+    final (weaponRecoilX, weaponAngleDelta) = switch (profile) {
+      WeaponMotionProfile.quickPop => (-env * 1.8, -env * 0.10),
+      WeaponMotionProfile.pistolSnap => (-env * 3.0, -env * 0.18),
+      WeaponMotionProfile.heavyBlast => (-env * 5.8, -env * 0.34),
+      WeaponMotionProfile.burstRifle => (-env * 3.6, -env * 0.14),
+      WeaponMotionProfile.beamPulse => (-env * 2.0, -env * 0.06),
+      WeaponMotionProfile.heavySlam => (env * 2.4, env * 1.65),
+      WeaponMotionProfile.wideSweep => (env * 3.2, env * 1.25),
+      WeaponMotionProfile.thrustPoke => (env * 8.5, env * 0.14),
+    };
 
     final strideAmp = mode == SpriteAnimMode.heavy ? 0.20 : 0.28;
     final liftAmp = mode == SpriteAnimMode.heavy ? 1.4 : 2.2;
@@ -141,44 +155,62 @@ class SpriteMotionEngine {
     final backLegLiftY = canArticulate ? -max(0.0, cosStride) * liftAmp : 0.0;
     final frontLegLiftY = canArticulate ? -max(0.0, -cosStride) * liftAmp : 0.0;
 
+    // Slight short-circuit jitter for heavy robots/bosses during collapse
+    final deathJitter = (deathP > 0.55 && deathP < 0.92)
+        ? sin(deathP * 42.0) * 1.2
+        : 0.0;
+    // Small bounce settle when floating drone hits the concrete rail
+    final droneDropY = deathP < 0.72
+        ? (deathP / 0.72) * 30.0
+        : 30.0 - sin(((deathP - 0.72) / 0.28) * pi) * 4.5;
+
+    final lungeReach = isUnarmedLunge ? (mode == SpriteAnimMode.quadruped ? 18.0 : 14.0) : 0.0;
+
     final (offsetX, offsetY, bodyAngle, scaleX, scaleY) = switch (mode) {
       SpriteAnimMode.floating => (
-          env * (isRanged ? -2.2 : 5.5),
-          -5.0 + breath * 3.5 + deathP * 14.0,
-          (isShaking ? -0.14 : 0.0) + env * 0.10 - deathP * 0.9,
+          env * (isRanged ? -2.2 : (isUnarmedLunge ? lungeReach : 5.5)),
+          -18.0 + breath * 3.5 + droneDropY,
+          (isShaking ? -0.14 : 0.0) + env * 0.10 - deathP * 1.35,
           1.0,
-          1.0 - deathP * 0.18,
+          1.0 - deathP * 0.20,
         ),
       SpriteAnimMode.quadruped => (
-          env * 7.5,
-          (isWalking ? -stride.abs() * 3.2 : 0.0) + deathP * spriteHeight * 0.18,
-          hitTilt + (isWalking ? stride * 0.05 : 0.0) + env * 0.07 - deathP * 0.12,
-          1.0 + breath * 0.015 + deathP * 0.08,
-          1.0 - breath * 0.025 - deathP * 0.50,
+          env * (isUnarmedLunge ? lungeReach : 7.5) - deathP * 6.0,
+          (isWalking ? -stride.abs() * 3.2 : 0.0) +
+              (isUnarmedLunge && env > 0 ? -env * 4.0 : 0.0) +
+              deathP * spriteHeight * 0.22,
+          hitTilt +
+              (isWalking ? stride * 0.05 : 0.0) +
+              env * (isUnarmedLunge ? 0.16 : 0.07) -
+              deathP * 0.28,
+          1.0 + breath * 0.015 + deathP * 0.10,
+          1.0 - breath * 0.025 - deathP * 0.54,
         ),
       SpriteAnimMode.heavy => (
-          env * (isRanged ? -1.8 : 5.0),
+          env * (isRanged ? -1.8 : (isUnarmedLunge ? lungeReach : 5.0)) +
+              deathJitter,
           (isWalking ? -stride.abs() * (hasSplitLegs ? 1.1 : 1.8) : 0.0) +
-              deathP * spriteHeight * 0.20,
+              deathP * spriteHeight * 0.24,
           (isShaking ? -0.05 : 0.0) +
               (isWalking
                   ? (hasSplitLegs ? 0.02 + stride * 0.015 : stride * 0.03)
                   : 0.0) +
               env * 0.06 -
-              deathP * 1.25,
+              deathP * 1.32,
           1.0,
-          1.0 + breath * 0.016,
+          1.0 + breath * 0.016 - deathP * 0.10,
         ),
       _ => (
-          env * (isRanged ? -1.8 : 6.0),
+          env * (isRanged ? -1.8 : (isUnarmedLunge ? lungeReach : 6.0)) -
+              deathP * 5.0,
           (isWalking ? -stride.abs() * (hasSplitLegs ? 1.4 : 2.6) : 0.0) +
-              deathP * spriteHeight * 0.22,
+              deathP * spriteHeight * 0.24,
           hitTilt +
               (isWalking
                   ? (hasSplitLegs ? 0.035 + stride * 0.02 : 0.05 + stride * 0.04)
                   : 0.0) +
-              env * (isRanged ? -0.04 : 0.11) -
-              deathP * 1.25,
+              env * (isRanged ? -0.04 : (isUnarmedLunge ? 0.18 : 0.11)) -
+              deathP * 1.35,
           1.0,
           1.0 + breath * 0.022,
         ),

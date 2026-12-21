@@ -177,6 +177,10 @@ class BuildingGenerator {
             isHaunted: isHaunted,
             maxLootTier: maxLootTier,
           );
+          // Only world-spawned scrap piles (not enemy drops/boss caches) can be booby-trapped.
+          if (rng.nextInt(100) < 17) {
+            eventType = RoomEventType.tripwire;
+          }
         } else {
           contentType = ContentType.empty;
           ambient = _pickIndoorLore(type, rng, isHaunted: isHaunted);
@@ -185,8 +189,6 @@ class BuildingGenerator {
             eventType = RoomEventType.medCabinet;
           } else if (evRoll < 25) {
             eventType = RoomEventType.lockedSafe;
-          } else if (evRoll < 42) {
-            eventType = RoomEventType.tripwire;
           }
         }
 
@@ -209,6 +211,50 @@ class BuildingGenerator {
     if (groundFloorIndex < floors.length &&
         floors[groundFloorIndex].rooms.length > 1) {
       floors[groundFloorIndex].rooms[1].state = RoomState.outline;
+    }
+
+    // Guarantee minimum sustain/loot per mission so runs are never starved by bad RNG.
+    final tierBonus = (maxLootTier != null && maxLootTier >= 4)
+        ? 10
+        : ((maxLootTier != null && maxLootTier >= 3) ? 5 : 0);
+    final hasMedOrSafe = floors.any(
+      (fl) => fl.rooms.any(
+        (rm) =>
+            rm.eventType == RoomEventType.medCabinet ||
+            rm.eventType == RoomEventType.lockedSafe,
+      ),
+    );
+    final hasWorldScrap = floors.any(
+      (fl) => fl.rooms.any((rm) => rm.hasUnsearchedScrap),
+    );
+    if (!hasMedOrSafe || !hasWorldScrap) {
+      final eligible = floors
+          .expand((fl) => fl.rooms)
+          .where(
+            (rm) =>
+                !rm.isElevator &&
+                rm.type != RoomType.entrance &&
+                rm.type != RoomType.bossChamber &&
+                rm.contentType == ContentType.empty &&
+                rm.eventType == RoomEventType.none,
+          )
+          .toList();
+      if (eligible.isNotEmpty) {
+        final pick = eligible[rng.nextInt(eligible.length)];
+        if ((maxLootTier ?? 1) >= 2 && !hasMedOrSafe) {
+          pick.eventType = rng.nextBool()
+              ? RoomEventType.medCabinet
+              : RoomEventType.lockedSafe;
+        } else if (!hasWorldScrap) {
+          pick.scrapPile = generateScrapPile(
+            (pick.floorIndex - groundFloorIndex).abs(),
+            unlockedIds: unlockedIds,
+            isHaunted: isHaunted,
+            maxLootTier: maxLootTier,
+            bonusLootChance: tierBonus,
+          );
+        }
+      }
     }
 
     // Phase 2: Rare locked bonus doors strictly on optional dead-end room 0
@@ -307,8 +353,12 @@ class BuildingGenerator {
     int? maxLootTier,
     int bonusLootChance = 0,
   }) {
-    // 30% chance to find loot in scrap pile (40% in Haunted Home) + scout trait
-    final hasLoot = rng.nextInt(100) < (isHaunted ? 40 : 30) + bonusLootChance;
+    // 30% base (+10% Haunted Home, +5% HARD, +10% DEATH) + scout trait
+    final tierBonus = (maxLootTier != null && maxLootTier >= 4)
+        ? 10
+        : ((maxLootTier != null && maxLootTier >= 3) ? 5 : 0);
+    final hasLoot = rng.nextInt(100) <
+        (isHaunted ? 40 : 30) + tierBonus + bonusLootChance;
     EquipmentItem? item;
 
     if (hasLoot) {

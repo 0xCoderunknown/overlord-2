@@ -204,6 +204,8 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
             hasAura: widget.auraColor != null,
             hasSplitLegs: useArticulatedLegs,
             isThrust: weapon?.isThrust ?? false,
+            motionProfile: weapon?.motionProfile,
+            isUnarmedLunge: weapon == null && !widget.isRangedAttack,
           );
 
           Offset? effectOrigin;
