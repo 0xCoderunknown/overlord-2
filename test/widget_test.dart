@@ -35,7 +35,7 @@ void main() {
     expect(find.byType(OverseerScreen), findsOneWidget);
     expect(find.textContaining('VAULT COMMAND CENTER'), findsOneWidget);
     expect(find.text('CHARACTERS'), findsOneWidget);
-    expect(find.text('WEAPONS'), findsOneWidget);
+    expect(find.text('ARMORY'), findsOneWidget);
     expect(find.text('WORKSHOP'), findsOneWidget);
     expect(find.text('MEDBAY'), findsOneWidget);
     expect(find.textContaining('CHALLENGES'), findsOneWidget);
@@ -627,7 +627,7 @@ void main() {
       isRanged: true,
       hasAura: false,
     );
-    expect(hoverPose.offsetY, lessThanOrEqualTo(-17.0));
+    expect(hoverPose.offsetY, lessThanOrEqualTo(-5.0));
 
     final lungePose = SpriteMotionEngine.evaluate(
       mode: SpriteAnimMode.quadruped,

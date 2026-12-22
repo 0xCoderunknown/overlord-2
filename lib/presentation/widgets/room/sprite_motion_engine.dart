@@ -169,7 +169,7 @@ class SpriteMotionEngine {
     final (offsetX, offsetY, bodyAngle, scaleX, scaleY) = switch (mode) {
       SpriteAnimMode.floating => (
           env * (isRanged ? -2.2 : (isUnarmedLunge ? lungeReach : 5.5)),
-          -18.0 + breath * 3.5 + droneDropY,
+          -6.0 + breath * 3.5 + droneDropY,
           (isShaking ? -0.14 : 0.0) + env * 0.10 - deathP * 1.35,
           1.0,
           1.0 - deathP * 0.20,

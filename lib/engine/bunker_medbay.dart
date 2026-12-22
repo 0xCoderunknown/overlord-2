@@ -25,6 +25,7 @@ extension BunkerMedbayExtension on BunkerManager {
     _consumeStashItem('c_medkit', 1);
     stats.condition = ScoutCondition.healthy;
     stats.recoveryRunsLeft = 0;
+    stats.savedHp = null;
     _notify();
     return true;
   }

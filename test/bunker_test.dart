@@ -546,6 +546,32 @@ void main() {
       expect(bunker.lastDebrief, equals('KEEP ME'));
       expect(bunker.traderFeedback, contains('STASH FULL'));
     });
+
+    test('persists scout HP on extract and passively heals resting scouts', () {
+      bunker.selectStarter('starter_vance');
+      bunker.completeExpedition(
+        goldEarned: 10,
+        lootedItems: const [],
+        unusedMedkits: 0,
+        survived: true,
+        remainingHp: 10,
+      );
+      expect(bunker.statsFor('starter_vance').savedHp, equals(10));
+
+      // Deploying bruised Vance starts at 10 HP
+      final bruised = bunker.deployExpeditionScout();
+      expect(bruised.currentHp, equals(10));
+
+      // Running Shina heals resting Vance by +35% maxHp (10 -> 45)
+      bunker.completeExpedition(
+        goldEarned: 10,
+        lootedItems: const [],
+        unusedMedkits: 0,
+        survived: true,
+        starterId: 'char_shina',
+      );
+      expect(bunker.statsFor('starter_vance').savedHp, equals(45));
+    });
   });
 }
 

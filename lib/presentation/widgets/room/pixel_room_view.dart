@@ -32,6 +32,7 @@ class PixelRoomView extends StatelessWidget {
   final BanterExchange? banter;
   final bool isHeroReplyingToBanter;
   final bool hidePendingReveal;
+  final bool isUnderground;
   final VoidCallback onTapRoom;
   final VoidCallback onHeal;
   final VoidCallback onSearchScrap;
@@ -62,6 +63,7 @@ class PixelRoomView extends StatelessWidget {
     this.banter,
     this.isHeroReplyingToBanter = false,
     this.hidePendingReveal = false,
+    this.isUnderground = false,
     required this.onTapRoom,
     required this.onHeal,
     required this.onSearchScrap,
@@ -227,6 +229,7 @@ class PixelRoomView extends StatelessWidget {
               roomType: room.type,
               isActive: isActive,
               isCleared: room.state == RoomState.cleared,
+              isUnderground: isUnderground,
             ),
 
             // Room Header Banner

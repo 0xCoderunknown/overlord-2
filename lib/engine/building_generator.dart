@@ -168,6 +168,7 @@ class BuildingGenerator {
             (f - groundFloorIndex).abs(),
             bountyMultiplier: bountyMultiplier,
             isHaunted: isHaunted,
+            hpScale: (maxLootTier != null && maxLootTier <= 1) ? 0.75 : 1.0,
           );
         } else if (roll < enemyChance + scrapChance) {
           contentType = ContentType.scrap;
@@ -279,8 +280,12 @@ class BuildingGenerator {
     // Phase 2: Rare locked bonus doors strictly on optional dead-end room 0
     // (non-ground, non-elevator, non-boss, non-objective, non-trader) — always
     // guarantee a high-value payoff (lockedSafe or medCabinet) behind the door.
+    // Cap EASY difficulty to at most 1 locked bonus door per building.
+    int lockedDoorsAdded = 0;
+    final maxLockedDoors = (maxLootTier != null && maxLootTier <= 1) ? 1 : 99;
     for (int f = 0; f < floors.length; f++) {
       if (f == groundFloorIndex) continue;
+      if (lockedDoorsAdded >= maxLockedDoors) break;
       final first = floors[f].rooms.first;
       final isObjective = first.type == RoomType.bossChamber ||
           first.eventType == RoomEventType.extractionBeacon ||
@@ -292,6 +297,7 @@ class BuildingGenerator {
           first.hasUnresolvedEnemy;
       if (!first.isElevator && !isObjective && hasReward && rng.nextInt(100) < 30) {
         first.isLocked = true;
+        lockedDoorsAdded++;
         if (first.eventType == RoomEventType.none ||
             first.eventType == RoomEventType.tripwire) {
           first.eventType = rng.nextBool()
@@ -322,6 +328,7 @@ class BuildingGenerator {
     int floorIndex, {
     int bountyMultiplier = 1,
     bool isHaunted = false,
+    double hpScale = 1.0,
   }) {
     final List<Enemy> pool;
     if (isHaunted) {
@@ -346,7 +353,7 @@ class BuildingGenerator {
     return Enemy(
       name: template.name,
       kind: template.kind,
-      maxHp: template.maxHp,
+      maxHp: max(1, (template.maxHp * hpScale).round()),
       minDamage: template.minDamage,
       maxDamage: template.maxDamage,
       bountyGold: template.bountyGold * bountyMultiplier,

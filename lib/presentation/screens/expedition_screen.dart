@@ -158,6 +158,7 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
           keep(player.stealthboys, _controller.initialStealthboys),
       survived: true,
       earlyExit: isEarlyExit,
+      remainingHp: player.currentHp,
       caughtSickness: player.caughtSickness,
       becameAddicted: player.isAddicted,
       kills: _controller.sessionKills,

@@ -6,12 +6,14 @@ class RoomBackgroundView extends StatelessWidget {
   final RoomType roomType;
   final bool isActive;
   final bool isCleared;
+  final bool isUnderground;
 
   const RoomBackgroundView({
     super.key,
     required this.roomType,
     required this.isActive,
     required this.isCleared,
+    this.isUnderground = false,
   });
 
   /// Maps each non-elevator [RoomType] to its custom `720×380` dark cutaway backdrop.
@@ -67,6 +69,50 @@ class RoomBackgroundView extends StatelessWidget {
               color: PixelTheme.roomVoid.withValues(alpha: dimAlpha),
             ),
           ),
+          // Underground hanging lamp + diffused warm halo into dark corners
+          if (isUnderground) ...[
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.0, -0.58),
+                  radius: 0.92,
+                  colors: [
+                    const Color(0xFFFFB300).withValues(alpha: 0.12),
+                    const Color(0x00000000),
+                    const Color(0xFF04070E).withValues(alpha: isActive ? 0.52 : 0.68),
+                  ],
+                  stops: const [0.0, 0.36, 1.0],
+                ),
+              ),
+            ),
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 2,
+                      height: 8,
+                      child: ColoredBox(color: Color(0xFF2B313B)),
+                    ),
+                    SizedBox(
+                      width: 14,
+                      height: 4,
+                      child: ColoredBox(color: Color(0xFF3E4652)),
+                    ),
+                    SizedBox(
+                      width: 6,
+                      height: 4,
+                      child: ColoredBox(color: Color(0xFFFFD54F)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           // Crisp walking-rail highlight aligned with roomScoutBottom (18px from bottom)
           Positioned(
             left: 0,

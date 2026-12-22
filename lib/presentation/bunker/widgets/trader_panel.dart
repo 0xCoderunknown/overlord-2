@@ -17,6 +17,20 @@ class TraderPanel extends StatelessWidget {
 
   const TraderPanel({super.key, required this.bunker});
 
+  static Color _slotRarityColor(TraderShelfSlot slot) => switch (slot.itemId) {
+        'c_medkit' => PixelTheme.chestGold,
+        'c_psycho' || 'c_vodka' || 'c_key' => PixelTheme.elevatorCyan,
+        'c_lockpick' => PixelTheme.neonGreen,
+        _ => AppTheme.grey,
+      };
+
+  static String _slotRarityTag(TraderShelfSlot slot) => switch (slot.itemId) {
+        'c_medkit' => '★ JACKPOT',
+        'c_psycho' || 'c_vodka' || 'c_key' => 'RARE',
+        'c_lockpick' => 'SUPPLY',
+        _ => 'DUD',
+      };
+
   void _launchTraderMission(BuildContext context) {
     bunker.ensureTraderHourCurrent();
     final available = GameDatabase.starters
@@ -249,17 +263,22 @@ class TraderPanel extends StatelessWidget {
                         bunker.caps >= BunkerTraderExtension.shelfRevealCost)
                     ? () => bunker.revealTraderShelfSlot(slot.index)
                     : null,
-                child: Container(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutBack,
                   width: 112,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.bgBlack,
+                    color: slot.revealed
+                        ? _slotRarityColor(slot).withValues(alpha: 0.14)
+                        : AppTheme.bgBlack,
                     border: Border.all(
+                      width: slot.revealed ? 1.5 : 1,
                       color: slot.revealed
-                          ? PixelTheme.neonGreen
+                          ? _slotRarityColor(slot)
                           : (bunker.caps >=
                                   BunkerTraderExtension.shelfRevealCost
                               ? PixelTheme.warningAmber
@@ -270,12 +289,12 @@ class TraderPanel extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        slot.revealed ? 'OPENED' : '???',
+                        slot.revealed ? _slotRarityTag(slot) : '???',
                         style: AppTheme.retroText(
                           color: slot.revealed
-                              ? PixelTheme.neonGreen
+                              ? _slotRarityColor(slot)
                               : PixelTheme.warningAmber,
-                          fontSize: 11,
+                          fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

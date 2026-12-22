@@ -233,7 +233,8 @@ class BunkerManager extends ChangeNotifier {
       );
       selectedStarterId = starter.id;
     }
-    return ScoutCharacter(
+    final deployStats = statsFor(starter.id);
+    final deployed = ScoutCharacter(
       name: starter.name,
       trait: starter.trait,
       maxHp: starter.maxHp,
@@ -245,6 +246,10 @@ class BunkerManager extends ChangeNotifier {
       starterWeapon: starter.weapon,
       starterArmor: starter.armor,
     );
+    if (deployStats.savedHp != null) {
+      deployed.currentHp = deployStats.savedHp!.clamp(1, starter.maxHp);
+    }
+    return deployed;
   }
 
   /// Records lifetime & per-character kills/runs/level, unlocks, and banks Caps/supplies.
@@ -259,6 +264,7 @@ class BunkerManager extends ChangeNotifier {
     int unusedStealthboys = 0,
     required bool survived,
     bool earlyExit = false,
+    int? remainingHp,
     bool caughtSickness = false,
     bool becameAddicted = false,
     String? starterId,
@@ -273,7 +279,7 @@ class BunkerManager extends ChangeNotifier {
     bossesKilled += bossKills;
     statsFor(activeId).recordRun(kills: kills);
 
-    // Tick down recovery for other resting scouts
+    // Tick down recovery & passively heal resting scouts (+35% maxHp per run)
     for (final entry in characterStats.entries) {
       if (entry.key == activeId) continue;
       final s = entry.value;
@@ -283,10 +289,29 @@ class BunkerManager extends ChangeNotifier {
           s.condition = ScoutCondition.healthy;
         }
       }
+      if (s.condition != ScoutCondition.dead && s.savedHp != null) {
+        final maxHp = GameDatabase.starters
+            .where((st) => st.id == entry.key)
+            .map((st) => st.maxHp)
+            .firstOrNull ?? 100;
+        final healed = s.savedHp! + (maxHp * 0.35).round();
+        s.savedHp = healed >= maxHp ? null : healed;
+      }
+    }
+
+    // Persist active scout HP on extract (full HP clears savedHp)
+    final activeStats = statsFor(activeId);
+    if (survived && remainingHp != null) {
+      final maxHp = GameDatabase.starters
+          .where((st) => st.id == activeId)
+          .map((st) => st.maxHp)
+          .firstOrNull ?? 100;
+      activeStats.savedHp = remainingHp >= maxHp ? null : remainingHp.clamp(1, maxHp);
+    } else if (!survived) {
+      activeStats.savedHp = null;
     }
 
     // Apply post-run trauma, addiction, or ration sickness if a Medbay bed is open
-    final activeStats = statsFor(activeId);
     if (!survived && hasFreeMedbayBed) {
       activeStats.condition = ScoutCondition.injured;
       activeStats.recoveryRunsLeft = 2;

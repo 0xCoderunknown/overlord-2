@@ -487,6 +487,7 @@ class CharacterStats {
   ScoutCondition condition;
   int recoveryRunsLeft;
   bool isBuried;
+  int? savedHp;
 
   CharacterStats({
     this.runs = 0,
@@ -495,6 +496,7 @@ class CharacterStats {
     this.condition = ScoutCondition.healthy,
     this.recoveryRunsLeft = 0,
     this.isBuried = false,
+    this.savedHp,
   });
 
   bool get isAvailable =>
@@ -519,6 +521,7 @@ class CharacterStats {
     'condition': condition.name,
     'recoveryRunsLeft': recoveryRunsLeft,
     'isBuried': isBuried,
+    if (savedHp != null) 'savedHp': savedHp,
   };
 
   factory CharacterStats.fromJson(Map<String, dynamic> json) {
@@ -534,6 +537,7 @@ class CharacterStats {
       condition: cond,
       recoveryRunsLeft: json['recoveryRunsLeft'] as int? ?? 0,
       isBuried: json['isBuried'] as bool? ?? false,
+      savedHp: json['savedHp'] as int?,
     );
   }
 }

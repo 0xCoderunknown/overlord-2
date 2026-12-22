@@ -117,6 +117,8 @@ class BuildingViewport extends StatelessWidget {
                             room: room,
                             isActive: isActive,
                             isMoveTarget: isMoveTarget,
+                            isUnderground: room.floorIndex <
+                                controller.building.groundFloorIndex,
                             player: controller.player,
                             combat: isActive ? controller.activeCombat : null,
                             isShakingHero:

@@ -99,7 +99,14 @@ class RoomEnemyView extends StatelessWidget {
       offset: slideOffset,
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOut,
-      child: Column(
+      child: Transform.translate(
+        offset: Offset(
+          0,
+          (spec.mode == SpriteAnimMode.floating && !isLyingOnGround)
+              ? -12.0
+              : 0.0,
+        ),
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (enemy.isBoss && !isLyingOnGround) ...[
@@ -181,6 +188,7 @@ class RoomEnemyView extends StatelessWidget {
             ],
           ),
         ],
+        ),
       ),
     );
   }
