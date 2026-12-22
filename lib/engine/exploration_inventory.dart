@@ -211,10 +211,10 @@ extension ExplorationInventoryExtension on ExplorationController {
 
     if (type == RoomEventType.medCabinet) {
       player.medkits++;
-      final mat = generator.rollCraftingMaterial();
-      player.backpack.add(mat);
-      lastEventLog = '"Found a Medkit and ${mat.name} inside the cabinet!"';
-      _showTransientScrapBanner('+1 MED / ${mat.name.toUpperCase()}');
+      final bonus = generator.rollMedCabinetBonus();
+      player.backpack.add(bonus);
+      lastEventLog = '"Found a Stimpak and ${bonus.name} inside the cabinet!"';
+      _showTransientScrapBanner('+1 STIM / ${bonus.name.toUpperCase()}');
       _notify();
       return;
     }

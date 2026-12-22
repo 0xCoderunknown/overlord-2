@@ -318,7 +318,7 @@ extension ExplorationCombatExtension on ExplorationController {
       unlockedIds: building.unlockedIds,
       isHaunted: building.isHaunted,
       maxLootTier: building.maxLootTier,
-      bonusLootChance: player.trait == ScoutTrait.scavenger ? 15 : 0,
+      bonusLootChance: player.trait == ScoutTrait.scavenger ? 10 : 0,
     );
     targetRoom.state = RoomState.cleared;
     _revealAdjacentRooms(currentFloorIndex, currentRoomIndex);

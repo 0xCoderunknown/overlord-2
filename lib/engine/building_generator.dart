@@ -387,12 +387,12 @@ class BuildingGenerator {
     int? maxLootTier,
     int bonusLootChance = 0,
   }) {
-    // 30% base (+10% Haunted Home, +5% HARD, +10% DEATH) + scout trait
+    // 22% base (+6% Haunted Home, +4% HARD, +8% DEATH) + scout trait
     final tierBonus = (maxLootTier != null && maxLootTier >= 4)
-        ? 10
-        : ((maxLootTier != null && maxLootTier >= 3) ? 5 : 0);
+        ? 8
+        : ((maxLootTier != null && maxLootTier >= 3) ? 4 : 0);
     final hasLoot = rng.nextInt(100) <
-        (isHaunted ? 40 : 30) + tierBonus + bonusLootChance;
+        (isHaunted ? 28 : 22) + tierBonus + bonusLootChance;
     EquipmentItem? item;
 
     if (hasLoot) {
@@ -424,9 +424,10 @@ class BuildingGenerator {
     );
   }
 
-  EquipmentItem rollCraftingMaterial() {
-    final mats = GameDatabase.craftingMaterials;
-    return mats[rng.nextInt(mats.length)];
+  EquipmentItem rollMedCabinetBonus() {
+    const ids = ['c_buffout', 'c_psycho', 'c_vodka'];
+    final id = ids[rng.nextInt(ids.length)];
+    return GameDatabase.consumables.firstWhere((c) => c.id == id);
   }
 
   EquipmentItem _rollScrapItem(
@@ -439,17 +440,17 @@ class BuildingGenerator {
     final rawTier = min(3, floorIndex + 1);
     final tier = maxLootTier != null ? min(rawTier, maxLootTier) : rawTier;
 
-    // 32% Weapon, 20% Armor, 18% Fallout Food, 30% Utility Consumable
-    if (roll < 32) {
+    // 20% Weapon, 12% Armor, 30% Fallout Food, 38% Utility Consumable
+    if (roll < 20) {
       final weapons = GameDatabase.getWeaponsByTier(
         tier,
         unlockedIds: unlockedIds,
       );
       return weapons[rng.nextInt(weapons.length)];
-    } else if (roll < 52) {
+    } else if (roll < 32) {
       final armors = GameDatabase.getArmorsByTier(tier);
       return armors[rng.nextInt(armors.length)];
-    } else if (roll < 70) {
+    } else if (roll < 62) {
       final foods = GameDatabase.foods;
       return foods[rng.nextInt(foods.length)];
     } else {

@@ -85,7 +85,7 @@ extension ScoutTraitInfo on ScoutTrait {
         ScoutTrait.none => '',
         ScoutTrait.veteran => '20% Crit (+20% DMG)',
         ScoutTrait.agile => '15% Dodge',
-        ScoutTrait.scavenger => '+15% Scrap Loot',
+        ScoutTrait.scavenger => '+10% Loot Chance',
         ScoutTrait.automaton => 'No Food Sickness',
         ScoutTrait.ratHunter => '+30% vs Rats/Hounds',
       };

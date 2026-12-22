@@ -184,7 +184,7 @@ class WorldData {
       scrapChance: 40,
       bountyMultiplier: 1,
       hazardLevel: 1,
-      lootFocus: 'T1 SCRAP & SYRINGES',
+      lootFocus: 'T1 GEAR & MEDS',
     ),
     ExpeditionContract(
       id: 'contract_depot',

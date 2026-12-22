@@ -161,36 +161,36 @@ extension BunkerTraderExtension on BunkerManager {
     final roll = r.nextInt(100);
     final revealed =
         index < traderShelfRevealed.length && traderShelfRevealed[index];
-    // Rebalanced mystery odds (40% troll refund, 25% Lockpick, 25% mid, 10% Stimpak)
-    if (roll < 10) {
+    // Tightened mystery odds (60% dud refund, 18% Lockpick, 16% mid, 6% Stimpak)
+    if (roll < 6) {
       return TraderShelfSlot(
         index: index,
         revealed: revealed,
         label: '+1 STIMPAK',
         itemId: 'c_medkit',
       );
-    } else if (roll < 18) {
+    } else if (roll < 11) {
       return TraderShelfSlot(
         index: index,
         revealed: revealed,
         label: '+1 PSYCHO',
         itemId: 'c_psycho',
       );
-    } else if (roll < 26) {
+    } else if (roll < 16) {
       return TraderShelfSlot(
         index: index,
         revealed: revealed,
         label: '+1 VODKA',
         itemId: 'c_vodka',
       );
-    } else if (roll < 35) {
+    } else if (roll < 22) {
       return TraderShelfSlot(
         index: index,
         revealed: revealed,
         label: '+1 MASTER KEY',
         itemId: 'c_key',
       );
-    } else if (roll < 60) {
+    } else if (roll < 40) {
       return TraderShelfSlot(
         index: index,
         revealed: revealed,

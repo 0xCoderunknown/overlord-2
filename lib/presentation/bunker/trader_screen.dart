@@ -8,6 +8,7 @@ import '../screens/expedition_screen.dart';
 import '../widgets/terminal/terminal_button.dart';
 import '../widgets/terminal/terminal_container.dart';
 import 'widgets/overseer_widgets.dart';
+import 'widgets/trader_mystery_card.dart';
 
 /// Vault 42 **Trader** screen with 2 tabs:
 /// - `MARKET`: 6 guaranteed essentials in a zero-scroll 3×2 grid
@@ -102,20 +103,7 @@ class _TraderScreenState extends State<TraderScreen> {
                     ),
                   ],
                 ),
-                if (bunker.traderFeedback != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    bunker.traderFeedback!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.retroText(
-                      color: PixelTheme.warningAmber,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Expanded(
                   child: TabBarView(
                     children: [
@@ -174,18 +162,30 @@ class _TraderMarketTab extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              entry.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.retroText(
-                color: canBuy ? AppTheme.white : PixelTheme.textMuted,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              children: [
+                TraderItemIcon(
+                  itemId: entry.itemId,
+                  color: canBuy ? PixelTheme.neonGreen : PixelTheme.textMuted,
+                  size: 26,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    entry.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.retroText(
+                      color: canBuy ? AppTheme.white : PixelTheme.textMuted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
             ),
             Text(
-              'OWNED: $owned/${GameConfig.maxStashQuantity}',
+              '$owned/${GameConfig.maxStashQuantity}',
               style: AppTheme.retroText(
                 color: isFull ? PixelTheme.warningAmber : PixelTheme.textMuted,
                 fontSize: 9,
@@ -199,7 +199,7 @@ class _TraderMarketTab extends StatelessWidget {
                   ? PixelTheme.neonGreen.withValues(alpha: 0.14)
                   : PixelTheme.roomVoid,
               child: Text(
-                isFull ? 'FULL' : 'BUY • ${entry.cost}C',
+                isFull ? 'FULL' : '${entry.cost}C',
                 style: AppTheme.retroText(
                   color: canBuy ? PixelTheme.neonGreen : PixelTheme.borderPixel,
                   fontSize: 9.5,
@@ -218,20 +218,6 @@ class _TraderGambleTab extends StatelessWidget {
   final BunkerManager bunker;
 
   const _TraderGambleTab({required this.bunker});
-
-  static Color _slotColor(TraderShelfSlot slot) => switch (slot.itemId) {
-        'c_medkit' => PixelTheme.chestGold,
-        'c_psycho' || 'c_vodka' || 'c_key' => PixelTheme.elevatorCyan,
-        'c_lockpick' => PixelTheme.neonGreen,
-        _ => AppTheme.grey,
-      };
-
-  static String _slotTag(TraderShelfSlot slot) => switch (slot.itemId) {
-        'c_medkit' => '★ JACKPOT',
-        'c_psycho' || 'c_vodka' || 'c_key' => 'RARE',
-        'c_lockpick' => 'SUPPLY',
-        _ => 'DUD',
-      };
 
   void _launchTraderMission(BuildContext context) {
     bunker.ensureTraderHourCurrent();
@@ -349,7 +335,7 @@ class _TraderGambleTab extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              '5-CARD MYSTERY BOARD • NEXT FLIP: ${nextCost}C',
+              'NEXT: ${nextCost}C',
               style: AppTheme.retroText(
                 color: PixelTheme.chestGold,
                 fontSize: 9.5,
@@ -357,22 +343,29 @@ class _TraderGambleTab extends StatelessWidget {
               ),
             ),
             Text(
-              'RESETS IN ${minsLeft}m OR AFTER RUN',
+              'RESET ${minsLeft}m',
               style: AppTheme.retroText(
                 color: PixelTheme.textMuted,
-                fontSize: 8.5,
+                fontSize: 9,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (int i = 0; i < slots.length; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
-                Expanded(child: _buildMysteryCard(slots[i], nextCost)),
+                Expanded(
+                  child: TraderMysteryCard(
+                    slot: slots[i],
+                    nextCost: nextCost,
+                    canFlip: !slots[i].revealed && bunker.caps >= nextCost,
+                    onFlip: () => bunker.revealTraderShelfSlot(slots[i].index),
+                  ),
+                ),
               ],
             ],
           ),
@@ -445,55 +438,6 @@ class _TraderGambleTab extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildMysteryCard(TraderShelfSlot slot, int nextCost) {
-    final canFlip = !slot.revealed && bunker.caps >= nextCost;
-    final color = slot.revealed ? _slotColor(slot) : PixelTheme.warningAmber;
-    return InkWell(
-      onTap: canFlip ? () => bunker.revealTraderShelfSlot(slot.index) : null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 240),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: slot.revealed
-              ? color.withValues(alpha: 0.14)
-              : AppTheme.bgBlack,
-          border: Border.all(
-            color: slot.revealed
-                ? color
-                : (canFlip ? PixelTheme.warningAmber : PixelTheme.borderPixel),
-            width: slot.revealed ? 1.5 : 1,
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              slot.revealed ? _slotTag(slot) : '???',
-              textAlign: TextAlign.center,
-              style: AppTheme.retroText(
-                color: slot.revealed
-                    ? color
-                    : (canFlip ? PixelTheme.warningAmber : PixelTheme.borderPixel),
-                fontSize: 10.5,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              slot.revealed ? slot.label : '${nextCost}C',
-              textAlign: TextAlign.center,
-              style: AppTheme.retroText(
-                color: slot.revealed ? AppTheme.white : PixelTheme.textMuted,
-                fontSize: 9.5,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

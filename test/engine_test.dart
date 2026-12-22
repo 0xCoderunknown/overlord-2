@@ -482,7 +482,11 @@ void main() {
       expect(player.backpack.length, bagBefore + 1);
       expect(
         player.backpack.last.consumableEffect,
-        ConsumableEffect.material,
+        isIn([
+          ConsumableEffect.buffout,
+          ConsumableEffect.psycho,
+          ConsumableEffect.vodka,
+        ]),
       );
       expect(controller.currentRoom.hasUnresolvedEvent, isFalse);
     });
