@@ -5,9 +5,9 @@ import '../../../domain/vault_models.dart';
 import '../../../engine/bunker_manager.dart';
 import '../../widgets/terminal/pixel_item_icon.dart';
 import '../../widgets/terminal/terminal_container.dart';
+import 'trader_panel.dart';
 
-/// Redesigned Vault 42 Market & Workshop panel with two clear tabs:
-/// **MARKET (Caps)** for instant vendor purchases and **WORKSHOP (Scrap)** for crafting.
+/// Vault 42 **Shady Trader (Caps)** & **Workshop (Scrap)** shell.
 class WorkshopPanel extends StatefulWidget {
   final BunkerManager bunker;
 
@@ -18,14 +18,22 @@ class WorkshopPanel extends StatefulWidget {
 }
 
 class _WorkshopPanelState extends State<WorkshopPanel> {
-  bool _isMarketTab = true;
+  bool _isTraderTab = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.bunker.ensureTraderHourCurrent();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final bunker = widget.bunker;
     return TerminalContainer(
       borderColor:
-          _isMarketTab ? PixelTheme.chestGold : PixelTheme.elevatorCyan,
+          _isTraderTab ? PixelTheme.chestGold : PixelTheme.elevatorCyan,
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,17 +48,17 @@ class _WorkshopPanelState extends State<WorkshopPanel> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _TabPill(
-                    label: 'MARKET • CAPS',
-                    selected: _isMarketTab,
+                    label: 'SHADY TRADER • CAPS',
+                    selected: _isTraderTab,
                     color: PixelTheme.chestGold,
-                    onTap: () => setState(() => _isMarketTab = true),
+                    onTap: () => setState(() => _isTraderTab = true),
                   ),
                   const SizedBox(width: 8),
                   _TabPill(
                     label: 'WORKSHOP • SCRAP',
-                    selected: !_isMarketTab,
+                    selected: !_isTraderTab,
                     color: PixelTheme.elevatorCyan,
-                    onTap: () => setState(() => _isMarketTab = false),
+                    onTap: () => setState(() => _isTraderTab = false),
                   ),
                 ],
               ),
@@ -64,24 +72,22 @@ class _WorkshopPanelState extends State<WorkshopPanel> {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            _isMarketTab
-                ? 'Spend Caps for instant field gear — no crafting materials needed.'
-                : 'Spend Scrap + salvage materials to fabricate supplies.',
-            style: AppTheme.retroText(
-              color: PixelTheme.textMuted,
-              fontSize: 9.5,
-            ),
-          ),
           const SizedBox(height: 10),
-          for (final r in BunkerWorkshopExtension.recipes) ...[
-            _RecipeCard(
-              bunker: bunker,
-              recipe: r,
-              isMarketMode: _isMarketTab,
+          if (_isTraderTab) ...[
+            TraderPanel(bunker: bunker),
+          ] else ...[
+            Text(
+              'Spend universal Scrap to craft reliable field supplies anytime.',
+              style: AppTheme.retroText(
+                color: PixelTheme.textMuted,
+                fontSize: 9.5,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
+            for (final r in BunkerWorkshopExtension.recipes) ...[
+              _WorkshopCard(bunker: bunker, recipe: r),
+              const SizedBox(height: 8),
+            ],
           ],
         ],
       ),
@@ -128,16 +134,11 @@ class _TabPill extends StatelessWidget {
   }
 }
 
-class _RecipeCard extends StatelessWidget {
+class _WorkshopCard extends StatelessWidget {
   final BunkerManager bunker;
   final WorkshopRecipe recipe;
-  final bool isMarketMode;
 
-  const _RecipeCard({
-    required this.bunker,
-    required this.recipe,
-    required this.isMarketMode,
-  });
+  const _WorkshopCard({required this.bunker, required this.recipe});
 
   static String _iconTypeFor(String itemId) => switch (itemId) {
         'c_lockpick' => 'lockpick',
@@ -159,26 +160,17 @@ class _RecipeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final stock = bunker.getStashItemCount(recipe.itemId);
     final isFull = stock >= GameConfig.maxStashQuantity;
-    final hasMat = recipe.materialId == null ||
-        bunker.getStashItemCount(recipe.materialId!) > 0;
-    final matCount = recipe.materialId == null
-        ? 0
-        : bunker.getStashItemCount(recipe.materialId!);
-    final canAct = isMarketMode
-        ? (!isFull && bunker.caps >= recipe.capsCost)
-        : (!isFull && bunker.scrap >= recipe.scrapCost && hasMat);
-
+    final canAct = !isFull && bunker.scrap >= recipe.scrapCost;
     final accent = _accentFor(recipe.itemId);
     final iconType = _iconTypeFor(recipe.itemId);
-    final buttonColor =
-        isMarketMode ? PixelTheme.chestGold : PixelTheme.elevatorCyan;
 
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppTheme.bgBlack,
         border: Border.all(
-          color: canAct ? accent.withValues(alpha: 0.65) : PixelTheme.borderPixel,
+          color:
+              canAct ? accent.withValues(alpha: 0.65) : PixelTheme.borderPixel,
         ),
       ),
       child: Row(
@@ -222,28 +214,14 @@ class _RecipeCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 2,
-                  children: [
-                    Text(
-                      'OWNED: $stock/${GameConfig.maxStashQuantity}',
-                      style: AppTheme.retroText(
-                        color: isFull ? PixelTheme.warningAmber : PixelTheme.neonGreen,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    if (!isMarketMode && recipe.materialLabel != null)
-                      Text(
-                        'NEEDS: 1× ${recipe.materialLabel!.toUpperCase()} ($matCount)',
-                        style: AppTheme.retroText(
-                          color: hasMat ? PixelTheme.elevatorCyan : PixelTheme.alertRed,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                  ],
+                Text(
+                  'OWNED: $stock/${GameConfig.maxStashQuantity}',
+                  style: AppTheme.retroText(
+                    color:
+                        isFull ? PixelTheme.warningAmber : PixelTheme.neonGreen,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             ),
@@ -252,27 +230,22 @@ class _RecipeCard extends StatelessWidget {
           TextButton(
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              backgroundColor:
-                  canAct ? buttonColor.withValues(alpha: 0.16) : Colors.transparent,
+              backgroundColor: canAct
+                  ? PixelTheme.elevatorCyan.withValues(alpha: 0.16)
+                  : Colors.transparent,
               side: BorderSide(
-                color: canAct ? buttonColor : PixelTheme.borderPixel,
+                color:
+                    canAct ? PixelTheme.elevatorCyan : PixelTheme.borderPixel,
               ),
               shape: const RoundedRectangleBorder(),
             ),
-            onPressed: canAct
-                ? () => isMarketMode
-                    ? bunker.buySupply(recipe.itemId)
-                    : bunker.craftSupply(recipe.itemId)
-                : null,
+            onPressed: canAct ? () => bunker.craftSupply(recipe.itemId) : null,
             child: Text(
-              isFull
-                  ? 'FULL'
-                  : (isMarketMode
-                      ? 'BUY\n${recipe.capsCost} CAPS'
-                      : 'CRAFT\n${recipe.scrapCost} SCRAP'),
+              isFull ? 'FULL' : 'CRAFT\n${recipe.scrapCost} SCRAP',
               textAlign: TextAlign.center,
               style: AppTheme.retroText(
-                color: canAct ? buttonColor : PixelTheme.borderPixel,
+                color:
+                    canAct ? PixelTheme.elevatorCyan : PixelTheme.borderPixel,
                 fontSize: 9.5,
                 fontWeight: FontWeight.bold,
               ),

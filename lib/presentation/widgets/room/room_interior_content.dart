@@ -38,6 +38,7 @@ class RoomInteriorContent extends StatelessWidget {
         RoomEventType.extractionBeacon =>
           'assets/images/props/extraction_beacon.png',
         RoomEventType.rescueTarget => 'assets/images/props/rescue_survivor.png',
+        RoomEventType.fieldTrader => 'assets/images/props/rescue_survivor.png',
         RoomEventType.scavengeCache => 'assets/images/props/supply_cache.png',
         _ => 'assets/images/props/med_cabinet.png',
       };
@@ -142,6 +143,12 @@ class RoomInteriorContent extends StatelessWidget {
             45.0,
             48.0,
           ),
+        RoomEventType.fieldTrader => (
+            'FIELD TRADER',
+            PixelTheme.chestGold,
+            45.0,
+            48.0,
+          ),
         RoomEventType.scavengeCache => (
             'SUPPLY CACHE',
             PixelTheme.chestGold,
@@ -180,6 +187,12 @@ class RoomInteriorContent extends StatelessWidget {
               fit: BoxFit.contain,
               alignment: Alignment.bottomCenter,
               filterQuality: FilterQuality.none,
+              color: room.eventType == RoomEventType.fieldTrader
+                  ? PixelTheme.chestGold.withValues(alpha: 0.72)
+                  : null,
+              colorBlendMode: room.eventType == RoomEventType.fieldTrader
+                  ? BlendMode.modulate
+                  : null,
             ),
           ],
         ),

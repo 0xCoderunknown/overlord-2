@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/pixel_theme.dart';
@@ -22,6 +23,11 @@ class ExpeditionScreen extends StatefulWidget {
   final int packedVodkas;
   final int packedKeys;
   final int packedLockpicks;
+  final int? seed;
+  final bool isTraderMission;
+  final String? fallenScoutId;
+  final int? fallenScoutFloor;
+  final int? fallenScoutRoom;
 
   const ExpeditionScreen({
     super.key,
@@ -32,6 +38,11 @@ class ExpeditionScreen extends StatefulWidget {
     this.packedVodkas = 0,
     this.packedKeys = 0,
     this.packedLockpicks = 0,
+    this.seed,
+    this.isTraderMission = false,
+    this.fallenScoutId,
+    this.fallenScoutFloor,
+    this.fallenScoutRoom,
   });
 
   @override
@@ -74,7 +85,9 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
 
   void _startNewExpedition() {
     final activeContract = widget.contract ?? GameDatabase.contracts[1];
-    final generator = BuildingGenerator();
+    final generator = BuildingGenerator(
+      random: widget.seed != null ? Random(widget.seed!) : null,
+    );
     final building = generator.generateBuilding(
       name: activeContract.title,
       floorCount: activeContract.floorCount,
@@ -100,10 +113,19 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
         ) ??
         ScoutCharacter(name: 'Vance');
 
+    final fallenName = widget.fallenScoutId == null
+        ? null
+        : GameDatabase.starters
+            .where((s) => s.id == widget.fallenScoutId)
+            .map((s) => s.name)
+            .firstOrNull;
     _controller = ExplorationController(
       building: building,
       player: player,
       buildingGenerator: generator,
+      fallenScoutToRescueName: fallenName,
+      fallenScoutFloor: widget.fallenScoutFloor,
+      fallenScoutRoom: widget.fallenScoutRoom,
     );
     _controller.addListener(_onControllerUpdate);
     _lastCamFloor = null;
@@ -115,22 +137,39 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
 
   void _extractToBunker() {
     final player = _controller.player;
+    final isEarlyExit = !_controller.isObjectiveComplete;
+    int keep(int current, int initial) =>
+        isEarlyExit ? (current < initial ? current : initial) : current;
+    final keepMeds = isEarlyExit
+        ? keep(
+            player.medkits,
+            _controller.initialMedkits + _controller.purchasedTraderMedkits,
+          )
+        : player.medkits;
     widget.bunkerManager?.completeExpedition(
       goldEarned: player.gold,
-      lootedItems: player.backpack,
-      unusedMedkits: player.medkits,
-      unusedPsychos: player.psychos,
-      unusedVodkas: player.vodkas,
-      unusedKeys: player.keys,
-      unusedLockpicks: player.lockpicks,
-      unusedStealthboys: player.stealthboys,
+      lootedItems: isEarlyExit ? const [] : player.backpack,
+      unusedMedkits: keepMeds,
+      unusedPsychos: keep(player.psychos, _controller.initialPsychos),
+      unusedVodkas: keep(player.vodkas, _controller.initialVodkas),
+      unusedKeys: keep(player.keys, _controller.initialKeys),
+      unusedLockpicks: keep(player.lockpicks, _controller.initialLockpicks),
+      unusedStealthboys:
+          keep(player.stealthboys, _controller.initialStealthboys),
       survived: true,
+      earlyExit: isEarlyExit,
       caughtSickness: player.caughtSickness,
       becameAddicted: player.isAddicted,
       kills: _controller.sessionKills,
       ratKills: _controller.sessionRatsKilled,
       bossKills: _controller.sessionBossesKilled,
     );
+    if (_controller.fallenScoutRescued && widget.fallenScoutId != null) {
+      widget.bunkerManager?.clearTraderFallenScout(widget.fallenScoutId!);
+    }
+    if (widget.isTraderMission && _controller.isObjectiveComplete) {
+      widget.bunkerManager?.claimHourlyTraderReward();
+    }
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     } else {
@@ -387,6 +426,19 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
       hasBunker: widget.bunkerManager != null,
       onConfirm: () {
         if (widget.bunkerManager != null && Navigator.of(context).canPop()) {
+          // Clear rescued scout FIRST so a subsequent death by the rescuer
+          // does not overwrite and orphan the original fallen scout.
+          if (_controller.fallenScoutRescued && widget.fallenScoutId != null) {
+            widget.bunkerManager!.clearTraderFallenScout(widget.fallenScoutId!);
+          }
+          if (widget.isTraderMission &&
+              _controller.player.name != 'Vault Intern') {
+            widget.bunkerManager!.recordTraderFallenScout(
+              starterId: widget.bunkerManager!.selectedStarterId,
+              floor: _controller.currentFloorIndex,
+              room: _controller.currentRoomIndex,
+            );
+          }
           widget.bunkerManager!.completeExpedition(
             goldEarned: 0,
             lootedItems: const [],

@@ -139,9 +139,7 @@ class _FacilityScreenState extends State<FacilityScreen> {
   }
 
   Widget _buildUnlockedMedbay(BunkerManager bunker, VaultFacility medbay) {
-    final syrCount = bunker.getStashItemCount('med_syringe');
-    final herbCount = bunker.getStashItemCount('med_herb');
-    final chemCount = bunker.getStashItemCount('chem_expired');
+    const reqScrap = BunkerMedbayExtension.medbayScrapCost;
     final canCraft = bunker.canCraftMedbay();
 
     return Column(
@@ -155,11 +153,12 @@ class _FacilityScreenState extends State<FacilityScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        _buildResourceRow('Used Syringe', syrCount, 1, syrCount >= 1),
-        const SizedBox(height: 6),
-        _buildResourceRow('Irradiated Herb', herbCount, 2, herbCount >= 2),
-        const SizedBox(height: 6),
-        _buildResourceRow('Expired Chemicals', chemCount, 1, chemCount >= 1),
+        _buildResourceRow(
+          'Universal Scrap',
+          bunker.scrap,
+          reqScrap,
+          bunker.scrap >= reqScrap,
+        ),
         const SizedBox(height: 18),
         const Divider(color: AppTheme.green, height: 1, thickness: 1),
         const SizedBox(height: 16),

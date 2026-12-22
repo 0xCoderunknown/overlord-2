@@ -257,20 +257,47 @@ class BuildingGenerator {
       }
     }
 
+    // Rare Field Trader encounter (25% of buildings) in an empty non-objective room.
+    if (rng.nextInt(100) < 25) {
+      final traderSpots = floors
+          .expand((fl) => fl.rooms)
+          .where(
+            (rm) =>
+                !rm.isElevator &&
+                rm.type != RoomType.entrance &&
+                rm.type != RoomType.bossChamber &&
+                rm.contentType == ContentType.empty &&
+                rm.eventType == RoomEventType.none,
+          )
+          .toList();
+      if (traderSpots.isNotEmpty) {
+        traderSpots[rng.nextInt(traderSpots.length)].eventType =
+            RoomEventType.fieldTrader;
+      }
+    }
+
     // Phase 2: Rare locked bonus doors strictly on optional dead-end room 0
-    // (non-ground, non-elevator, non-boss, non-objective) so main path never softlocks.
+    // (non-ground, non-elevator, non-boss, non-objective, non-trader) — always
+    // guarantee a high-value payoff (lockedSafe or medCabinet) behind the door.
     for (int f = 0; f < floors.length; f++) {
       if (f == groundFloorIndex) continue;
       final first = floors[f].rooms.first;
       final isObjective = first.type == RoomType.bossChamber ||
           first.eventType == RoomEventType.extractionBeacon ||
           first.eventType == RoomEventType.rescueTarget ||
-          first.eventType == RoomEventType.scavengeCache;
+          first.eventType == RoomEventType.scavengeCache ||
+          first.eventType == RoomEventType.fieldTrader;
       final hasReward = first.hasUnsearchedScrap ||
           first.hasUnresolvedEvent ||
           first.hasUnresolvedEnemy;
       if (!first.isElevator && !isObjective && hasReward && rng.nextInt(100) < 30) {
         first.isLocked = true;
+        if (first.eventType == RoomEventType.none ||
+            first.eventType == RoomEventType.tripwire) {
+          first.eventType = rng.nextBool()
+              ? RoomEventType.lockedSafe
+              : RoomEventType.medCabinet;
+        }
       }
     }
 

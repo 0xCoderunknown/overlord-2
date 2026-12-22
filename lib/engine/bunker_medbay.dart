@@ -165,13 +165,12 @@ extension BunkerMedbayExtension on BunkerManager {
     return true;
   }
 
-  bool canCraftMedbay() {
-    return getStashItemCount('med_syringe') >= 1 &&
-        getStashItemCount('med_herb') >= 2 &&
-        getStashItemCount('chem_expired') >= 1;
-  }
+  static const int medbayScrapCost = 10;
+
+  bool canCraftMedbay() => scrap >= medbayScrapCost;
 
   void addCraftingMaterials({int syringe = 1, int herb = 2, int chem = 1}) {
+    scrap += medbayScrapCost;
     final sEq = GameDatabase.findItemById('med_syringe');
     final hEq = GameDatabase.findItemById('med_herb');
     final cEq = GameDatabase.findItemById('chem_expired');
@@ -187,9 +186,7 @@ extension BunkerMedbayExtension on BunkerManager {
         !canCraftMedbay()) {
       return;
     }
-    _consumeStashItem('med_syringe', 1);
-    _consumeStashItem('med_herb', 2);
-    _consumeStashItem('chem_expired', 1);
+    scrap -= medbayScrapCost;
     medbay.isCrafting = true;
     medbay.minutesRemaining = GameConfig.medbayCraftingTime;
     _notify();

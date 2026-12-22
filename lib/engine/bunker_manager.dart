@@ -7,6 +7,7 @@ import '../domain/vault_models.dart';
 
 part 'bunker_medbay.dart';
 part 'bunker_workshop.dart';
+part 'bunker_trader.dart';
 
 class BunkerManager extends ChangeNotifier {
   static const int maxMedbayBeds = 3;
@@ -34,6 +35,15 @@ class BunkerManager extends ChangeNotifier {
   String selectedStarterId = 'starter_vance';
   final Map<String, CharacterStats> characterStats = {};
   final Map<String, Set<MysteryShotOutcome>> discoveredMixOutcomes = {};
+
+  // Bunker Shady Trader hourly state
+  int traderHourBucket = 0;
+  bool traderMissionDone = false;
+  List<bool> traderShelfRevealed = List<bool>.filled(5, false);
+  String? traderFallenStarterId;
+  int? traderFallenFloor;
+  int? traderFallenRoom;
+  String? traderFeedback;
 
   BunkerManager({Random? random, this.onSave}) : _rng = random ?? Random() {
     _initStarterBunker();
@@ -248,6 +258,7 @@ class BunkerManager extends ChangeNotifier {
     int unusedLockpicks = 0,
     int unusedStealthboys = 0,
     required bool survived,
+    bool earlyExit = false,
     bool caughtSickness = false,
     bool becameAddicted = false,
     String? starterId,
@@ -360,8 +371,9 @@ class BunkerManager extends ChangeNotifier {
         bankedCount += unusedLockpicks;
       }
       final scrapNote = autoScrapCaps > 0 ? ' (+$autoScrapCaps SCRAP)' : '';
-      lastDebrief =
-          'EXTRACTED +$goldEarned$scrapNote CAPS & $bankedCount SUPPLIES. +$kills KILLS.';
+      lastDebrief = earlyExit
+          ? 'RETREATED WITH +$goldEarned CAPS & $bankedCount PACKED SUPPLIES (SCAVENGED LOOT LOST).'
+          : 'EXTRACTED +$goldEarned$scrapNote CAPS & $bankedCount SUPPLIES. +$kills KILLS.';
     } else {
       final fallenName = GameDatabase.starters
           .where((s) => s.id == activeId)
@@ -427,6 +439,12 @@ class BunkerManager extends ChangeNotifier {
     'discoveredMixOutcomes': discoveredMixOutcomes.map(
       (k, v) => MapEntry(k, v.map((o) => o.name).toList()),
     ),
+    'traderHourBucket': traderHourBucket,
+    'traderMissionDone': traderMissionDone,
+    'traderShelfRevealed': traderShelfRevealed,
+    'traderFallenStarterId': traderFallenStarterId,
+    'traderFallenFloor': traderFallenFloor,
+    'traderFallenRoom': traderFallenRoom,
   };
 
   String toJsonString() => jsonEncode(toJson());
@@ -490,7 +508,19 @@ class BunkerManager extends ChangeNotifier {
           }
         }
       }
+      traderHourBucket = json['traderHourBucket'] as int? ?? 0;
+      traderMissionDone = json['traderMissionDone'] as bool? ?? false;
+      final rawShelf = json['traderShelfRevealed'];
+      if (rawShelf is List<dynamic> && rawShelf.length == 5) {
+        traderShelfRevealed = rawShelf.map((e) => e == true).toList();
+      } else {
+        traderShelfRevealed = List<bool>.filled(5, false);
+      }
+      traderFallenStarterId = json['traderFallenStarterId'] as String?;
+      traderFallenFloor = json['traderFallenFloor'] as int?;
+      traderFallenRoom = json['traderFallenRoom'] as int?;
       _ensureAtLeastOneAvailableScout();
+      ensureTraderHourCurrent(notify: false);
       notifyListeners();
     } finally {
       _isLoading = false;

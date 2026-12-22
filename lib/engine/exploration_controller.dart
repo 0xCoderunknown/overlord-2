@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../data/banter_database.dart';
+import '../data/game_database.dart';
 import '../domain/building_metrics.dart';
 import '../domain/models.dart';
 import 'banter_engine.dart';
@@ -60,14 +61,42 @@ class ExplorationController extends ChangeNotifier {
   int sessionBossesKilled = 0;
   final Set<String> _usedBanterLines = {};
 
+  // Snapshot of supplies brought from Vault (preserved on early exit).
+  final int initialMedkits;
+  final int initialPsychos;
+  final int initialVodkas;
+  final int initialKeys;
+  final int initialLockpicks;
+  final int initialStealthboys;
+
+  // Field Trader state (escalating health gamble: 15 -> 30 -> 60 -> 120...)
+  int traderHealthGambleCost = 15;
+  int purchasedTraderMedkits = 0;
+  String? lastTraderMessage;
+
+  // Same-hour fallen scout rescue state (for hourly Trader Missions)
+  final String? fallenScoutToRescueName;
+  final int? fallenScoutFloor;
+  final int? fallenScoutRoom;
+  bool fallenScoutRescued = false;
+
   ExplorationController({
     required this.building,
     required this.player,
     BuildingGenerator? buildingGenerator,
     int? currentFloorIndex,
     this.currentRoomIndex = 0,
+    this.fallenScoutToRescueName,
+    this.fallenScoutFloor,
+    this.fallenScoutRoom,
   }) : currentFloorIndex = currentFloorIndex ?? building.groundFloorIndex,
-       generator = buildingGenerator ?? BuildingGenerator() {
+       generator = buildingGenerator ?? BuildingGenerator(),
+       initialMedkits = player.medkits,
+       initialPsychos = player.psychos,
+       initialVodkas = player.vodkas,
+       initialKeys = player.keys,
+       initialLockpicks = player.lockpicks,
+       initialStealthboys = player.stealthboys {
     _initStartingRoom();
     _resetIdleTimer();
   }
@@ -115,6 +144,90 @@ class ExplorationController extends ChangeNotifier {
   void _initStartingRoom() {
     currentRoom.state = RoomState.active;
     _revealAdjacentRooms(currentFloorIndex, currentRoomIndex);
+  }
+
+  /// Checks if a fallen scout is waiting in the current room and rescues them
+  /// (never overwrites bosses or primary objectives).
+  void _checkFallenScoutRescue() {
+    if (fallenScoutRescued ||
+        fallenScoutToRescueName == null ||
+        fallenScoutFloor == null ||
+        fallenScoutRoom == null) {
+      return;
+    }
+    if (currentFloorIndex == fallenScoutFloor &&
+        currentRoomIndex == fallenScoutRoom &&
+        !currentRoom.hasUnresolvedEnemy) {
+      fallenScoutRescued = true;
+      scrapBannerText = 'RESCUED ${fallenScoutToRescueName!.toUpperCase()}!';
+      lastEventLog =
+          '"Found $fallenScoutToRescueName alive! Escort them back to Vault 42!"';
+    }
+  }
+
+  /// Buys a guaranteed Stimpak from the Field Trader at wasteland markup (150 Caps).
+  bool buyTraderMedkit() {
+    if (player.isDead || isDefeatScreenVisible || player.gold < 150) {
+      return false;
+    }
+    player.gold -= 150;
+    player.medkits++;
+    purchasedTraderMedkits++;
+    lastTraderMessage = '"Smart money buys real medicine. +1 Stimpak."';
+    lastEventLog = lastTraderMessage;
+    _notify();
+    return true;
+  }
+
+  /// Escalating health gamble (15 -> 30 -> 60 -> 120...):
+  /// 25% Stimpak, 40% Dog Food, 35% Nothing.
+  String gambleTraderHealth() {
+    final cost = traderHealthGambleCost;
+    if (player.isDead || isDefeatScreenVisible || player.gold < cost) {
+      return 'Not enough Caps ($cost required).';
+    }
+    player.gold -= cost;
+    traderHealthGambleCost = cost * 2;
+    final roll = generator.rng.nextInt(100);
+    if (roll < 25) {
+      player.medkits++;
+      lastTraderMessage =
+          '"Jackpot! Real Stimpak. Next gamble: ${traderHealthGambleCost}C."';
+    } else if (roll < 65) {
+      final dogFood = GameDatabase.foods.firstWhere(
+        (f) => f.id == 'f_dog_food',
+        orElse: () => GameDatabase.foods.first,
+      );
+      player.backpack.add(dogFood);
+      lastTraderMessage =
+          '"Dog food! Dog eat dog, pal. Next gamble: ${traderHealthGambleCost}C."';
+    } else {
+      lastTraderMessage =
+          '"Empty crate! House always wins. Next gamble: ${traderHealthGambleCost}C."';
+    }
+    lastEventLog = lastTraderMessage;
+    _notify();
+    return lastTraderMessage!;
+  }
+
+  /// High-stakes barter: trade 1 Stimpak for a completely random weapon (T1..T3).
+  String gambleTraderMysteryWeapon() {
+    if (player.isDead || isDefeatScreenVisible || player.medkits <= 0) {
+      return 'Need 1 Stimpak to trade.';
+    }
+    player.medkits--;
+    final tier = 1 + generator.rng.nextInt(3);
+    final pool = GameDatabase.getWeaponsByTier(
+      tier,
+      unlockedIds: building.unlockedIds,
+    );
+    final weapon = pool[generator.rng.nextInt(pool.length)];
+    player.backpack.add(weapon);
+    lastTraderMessage =
+        '"Traded 1 Stimpak for ${weapon.name}! No refunds."';
+    lastEventLog = lastTraderMessage;
+    _notify();
+    return lastTraderMessage!;
   }
 
   /// Whether the scout can interact with an adjacent revealed room (either walk
@@ -285,6 +398,7 @@ class ExplorationController extends ChangeNotifier {
       lastEventLog = null;
       startAutoCombat();
     } else {
+      _checkFallenScoutRescue();
       activeCombat = null;
       activeBanter = null;
       isHeroReplyingToBanter = false;
@@ -304,6 +418,8 @@ class ExplorationController extends ChangeNotifier {
           RoomEventType.scavengeCache =>
             currentRoom.ambientLore ??
                 '"Main supply cache located. Time to haul it out."',
+          RoomEventType.fieldTrader =>
+            '"Low on caps? Dog food\'s cheap. Not saying you\'re a dog... but dog eat dog."',
           _ => '"An intact medical cabinet. Might still hold supplies."',
         };
       } else if (currentRoom.hasUnsearchedScrap) {

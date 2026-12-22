@@ -7,8 +7,6 @@ class WorkshopRecipe {
   final String effectText;
   final int capsCost;
   final int scrapCost;
-  final String? materialId;
-  final String? materialLabel;
 
   const WorkshopRecipe({
     required this.itemId,
@@ -16,8 +14,6 @@ class WorkshopRecipe {
     required this.effectText,
     required this.capsCost,
     required this.scrapCost,
-    this.materialId,
-    this.materialLabel,
   });
 }
 
@@ -43,8 +39,6 @@ extension BunkerWorkshopExtension on BunkerManager {
       effectText: 'Heals 50% max HP anytime below full',
       capsCost: 120,
       scrapCost: 6,
-      materialId: 'med_syringe',
-      materialLabel: 'Used Syringe',
     ),
     WorkshopRecipe(
       itemId: 'c_vodka',
@@ -52,8 +46,6 @@ extension BunkerWorkshopExtension on BunkerManager {
       effectText: '-30% damage taken & food-safe (3 rooms)',
       capsCost: 85,
       scrapCost: 6,
-      materialId: 'med_herb',
-      materialLabel: 'Irradiated Herb',
     ),
     WorkshopRecipe(
       itemId: 'c_psycho',
@@ -61,8 +53,6 @@ extension BunkerWorkshopExtension on BunkerManager {
       effectText: '+30% damage for 3 rooms (addiction risk)',
       capsCost: 95,
       scrapCost: 8,
-      materialId: 'chem_expired',
-      materialLabel: 'Expired Chemicals',
     ),
   ];
 
@@ -89,20 +79,14 @@ extension BunkerWorkshopExtension on BunkerManager {
     return true;
   }
 
-  /// Crafts 1 supply or lock-breaching tool using universal Scrap (+ optional material).
+  /// Crafts 1 supply or lock-breaching tool using universal Scrap.
   bool craftSupply(String itemId) {
     final recipe = recipes.where((r) => r.itemId == itemId).firstOrNull;
     if (recipe == null) return false;
     if (scrap < recipe.scrapCost) return false;
-    if (recipe.materialId != null && getStashItemCount(recipe.materialId!) < 1) {
-      return false;
-    }
     if (getStashItemCount(itemId) >= GameConfig.maxStashQuantity) return false;
 
     scrap -= recipe.scrapCost;
-    if (recipe.materialId != null) {
-      _consumeStashItem(recipe.materialId!, 1);
-    }
     _addConsumableToStash(itemId);
     lastDebrief = 'CRAFTED 1× ${recipe.label} (-${recipe.scrapCost} SCRAP).';
     notifyListeners();

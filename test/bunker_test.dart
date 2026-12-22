@@ -449,7 +449,8 @@ void main() {
       expect(bunker.unlockMedbay(), isFalse);
       expect(bunker.caps, equals(15000));
 
-      // Missing materials: must not start crafting
+      // Insufficient Scrap: must not start crafting
+      bunker.scrap = 0;
       bunker.startMedbayCrafting();
       expect(bunker.medbay.isCrafting, isFalse);
 
@@ -491,6 +492,59 @@ void main() {
 
       bunker.totalKills = 25;
       expect(bunker.isContractUnlocked(death), isTrue);
+    });
+
+    test('hourly Shady Trader shelf, 100C Stimpak, reward claim, and rollover recovery', () {
+      final baseBucket = BunkerTraderExtension.currentHourBucket();
+      final hour1Ms = baseBucket * BunkerTraderExtension.msPerHour + 1000;
+      final hour2Ms = (baseBucket + 1) * BunkerTraderExtension.msPerHour + 1000;
+      bunker.caps = 500;
+      bunker.ensureTraderHourCurrent(nowMs: hour1Ms);
+
+      final beforeMeds = bunker.getStashItemCount('c_medkit');
+      expect(bunker.buyBunkerTraderStimpak(nowMs: hour1Ms), isTrue);
+      expect(bunker.caps, equals(400));
+      expect(bunker.getStashItemCount('c_medkit'), equals(beforeMeds + 1));
+
+      // Mystery shelf slot reveal costs 40C and cannot double-reveal
+      final slot = bunker.revealTraderShelfSlot(0, nowMs: hour1Ms);
+      expect(slot, isNotNull);
+      expect(slot!.revealed, isTrue);
+      expect(bunker.revealTraderShelfSlot(0, nowMs: hour1Ms), isNull);
+
+      // Record a stuck scout, claim reward once, then verify JSON round-trip
+      bunker.recordTraderFallenScout(
+        starterId: 'starter_vance',
+        floor: 1,
+        room: 2,
+        nowMs: hour1Ms,
+      );
+      expect(bunker.claimHourlyTraderReward(nowMs: hour1Ms), isNotNull);
+      expect(bunker.claimHourlyTraderReward(nowMs: hour1Ms), isNull);
+
+      final json = bunker.toJsonString();
+      final restored = BunkerManager();
+      expect(restored.loadFromJsonString(json), isTrue);
+      expect(restored.traderHourBucket, equals(bunker.traderHourBucket));
+
+      // Rollover auto-recovers stuck scout into Medbay recovery and resets shelf
+      expect(bunker.ensureTraderHourCurrent(nowMs: hour2Ms), isTrue);
+      expect(bunker.traderFallenStarterId, isNull);
+      expect(bunker.traderMissionDone, isFalse);
+      expect(bunker.traderShelfRevealed.every((r) => !r), isTrue);
+      expect(bunker.statsFor('starter_vance').condition, equals(ScoutCondition.injured));
+      expect(bunker.statsFor('starter_vance').recoveryRunsLeft, equals(1));
+
+      // Backward clock skew must NOT reset hour bucket or rewards
+      expect(bunker.ensureTraderHourCurrent(nowMs: hour1Ms), isFalse);
+
+      // Stash-cap overflow on claim converts Stimpak reward into Caps
+      final medkitEq = GameDatabase.findItemById('c_medkit')!;
+      bunker.addItemToStash(Item.fromEquipmentItem(medkitEq, quantity: 25));
+      bunker.lastDebrief = 'KEEP ME';
+      bunker.buyBunkerTraderStimpak(nowMs: hour2Ms);
+      expect(bunker.lastDebrief, equals('KEEP ME'));
+      expect(bunker.traderFeedback, contains('STASH FULL'));
     });
   });
 }

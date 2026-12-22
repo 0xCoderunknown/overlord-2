@@ -322,6 +322,7 @@ extension ExplorationCombatExtension on ExplorationController {
     );
     targetRoom.state = RoomState.cleared;
     _revealAdjacentRooms(currentFloorIndex, currentRoomIndex);
+    _checkFallenScoutRescue();
     _resetIdleTimer();
     _notify();
   }

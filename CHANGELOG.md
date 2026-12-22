@@ -10,6 +10,13 @@ Notable player-facing changes for **Overlord 2**. Versioning: `0.1.x` · Dates: 
 
 ---
 
+## [0.1.2] - 22-12-2026
+
+- **Shady Trader (Wasteland & Vault), Hourly Mission & Scout Rescue:** Added the rare in-mission **Field Trader** (`150C` Stimpak markup, escalating `15C → 30C → 60C…` health gamble for Stimpak/Dog Food/nothing, and `1 Stimpak → Mystery Weapon` barter) plus the Vault **Shady Trader** tab (`100C` fixed Stimpak, 5 hourly `40C` tap-to-reveal mystery slots with no weapons, and a seeded **Hourly Trader Mission** paying `2× Stimpak`, `150C`, or `Mystery HP Kit` on top of run loot). Flatlining on the hourly mission turns it into a same-hour **Rescue + Objective** run in the exact same building; unrescued scouts automatically limp back to Medbay recovery on hour rollover.
+- **Early-Exit Rule, Scrap-Only Crafting & Guaranteed Locked Payoffs:** Early retreat from the Entrance keeps `Caps` + unused brought-in supplies while forfeiting scavenged physical loot; simplified **Workshop** & **Medbay Synthesizer** (`10 Scrap` → `2× Stimpak`) onto universal `Scrap`; guaranteed `Locked Safe` or `Med Cabinet` payoffs behind every locked bonus door (never locking away a `Field Trader`).
+
+---
+
 ## [0.1.1] - 21-12-2026
 
 - **Scrap Economy, Workshop, Lockpicks & Locked Doors:** Added universal `Scrap` (persisted + earned from extracted gear), `Makeshift Lockpick` (`60%`), a dedicated **Workshop & Vendor** room in the Overseer 2×2 hub (`CHALLENGES` moved to a clickable header badge beside `CAPS`/`SCRAP`; buy with Caps or craft with Scrap/materials), a `2`-slot `KEY`/`PICK` Tool Belt on deploy (`0`-default, banked on extraction; no more free starting key), 3-tier **Locked Safe** breaching (`Master Key 100%`, `Lockpick 60%`, `PRY 35%` risking traps or spoiled loot), and rare **Locked Bonus Doors** on optional dead-end rooms.

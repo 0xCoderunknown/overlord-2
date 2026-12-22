@@ -1324,5 +1324,107 @@ void main() {
       expect(lockedRoom.isLocked, isFalse);
       expect(controller.moveTo(0, 0), isTrue);
     });
+
+    test('Field Trader doubles health gamble cost and sells 150C Stimpak', () {
+      final building = Building(
+        id: 'b_trader',
+        name: 'Trader Test',
+        floors: [
+          Floor(
+            floorIndex: 0,
+            rooms: [
+              Room(
+                floorIndex: 0,
+                roomIndex: 0,
+                type: RoomType.entrance,
+                contentType: ContentType.empty,
+                state: RoomState.active,
+                eventType: RoomEventType.fieldTrader,
+              ),
+            ],
+          ),
+        ],
+      );
+      final player = ScoutCharacter(name: 'Vance', gold: 300, medkits: 1);
+      final controller = ExplorationController(
+        building: building,
+        player: player,
+        buildingGenerator: BuildingGenerator(random: Random(42)),
+      );
+      addTearDown(controller.dispose);
+
+      // Snapshot captures brought-in supplies for early-exit clamping
+      expect(controller.initialMedkits, 1);
+
+      expect(controller.traderHealthGambleCost, 15);
+      controller.gambleTraderHealth();
+      expect(controller.traderHealthGambleCost, 30);
+      controller.gambleTraderHealth();
+      expect(controller.traderHealthGambleCost, 60);
+      expect(player.gold, 255);
+
+      expect(controller.buyTraderMedkit(), isTrue);
+      expect(player.gold, 105);
+
+      final beforeMeds = player.medkits;
+      final beforePack = player.backpack.length;
+      controller.gambleTraderMysteryWeapon();
+      expect(player.medkits, beforeMeds - 1);
+      expect(player.backpack.length, beforePack + 1);
+    });
+
+    test('same-hour seed regenerates identical layout and rescues fallen scout', () {
+      final b1 = BuildingGenerator(random: Random(999)).generateBuilding(
+        floorCount: 3,
+        roomsPerFloor: 4,
+        maxBasements: 1,
+      );
+      final b2 = BuildingGenerator(random: Random(999)).generateBuilding(
+        floorCount: 3,
+        roomsPerFloor: 4,
+        maxBasements: 1,
+      );
+      expect(b1.floors.length, b2.floors.length);
+      expect(b1.groundFloorIndex, b2.groundFloorIndex);
+      expect(b1.objectiveType, b2.objectiveType);
+
+      final building = Building(
+        id: 'b_rescue_scout',
+        name: 'Rescue Test',
+        floors: [
+          Floor(
+            floorIndex: 0,
+            rooms: [
+              Room(
+                floorIndex: 0,
+                roomIndex: 0,
+                type: RoomType.entrance,
+                contentType: ContentType.empty,
+                state: RoomState.active,
+              ),
+              Room(
+                floorIndex: 0,
+                roomIndex: 1,
+                type: RoomType.office,
+                contentType: ContentType.empty,
+                state: RoomState.outline,
+              ),
+            ],
+          ),
+        ],
+      );
+      final controller = ExplorationController(
+        building: building,
+        player: ScoutCharacter(name: 'Shina'),
+        fallenScoutToRescueName: 'Vance',
+        fallenScoutFloor: 0,
+        fallenScoutRoom: 1,
+      );
+      addTearDown(controller.dispose);
+
+      expect(controller.fallenScoutRescued, isFalse);
+      expect(controller.moveTo(0, 1), isTrue);
+      expect(controller.fallenScoutRescued, isTrue);
+    });
   });
 }

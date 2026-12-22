@@ -34,6 +34,7 @@ enum RoomEventType {
   extractionBeacon,
   rescueTarget,
   scavengeCache,
+  fieldTrader,
 }
 
 enum MissionObjectiveType {

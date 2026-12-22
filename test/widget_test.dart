@@ -581,7 +581,7 @@ void main() {
     expect(find.text('LOCKED BONUS DOOR'), findsOneWidget);
   });
 
-  testWidgets('WorkshopPanel switches between MARKET and WORKSHOP tabs cleanly', (
+  testWidgets('WorkshopPanel switches between SHADY TRADER and WORKSHOP tabs cleanly', (
     WidgetTester tester,
   ) async {
     final bunker = BunkerManager();
@@ -594,16 +594,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('MARKET • CAPS'), findsOneWidget);
+    expect(find.text('SHADY TRADER • CAPS'), findsOneWidget);
     expect(find.text('WORKSHOP • SCRAP'), findsOneWidget);
-    expect(find.textContaining('BUY'), findsWidgets);
+    expect(find.textContaining('100 CAPS'), findsOneWidget);
+    expect(find.textContaining('TAP • 40 CAPS'), findsNWidgets(5));
+    expect(find.text('HOURLY TRADER MISSION'), findsOneWidget);
 
     await tester.tap(find.text('WORKSHOP • SCRAP'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('CRAFT'), findsWidgets);
-    expect(find.textContaining('USED SYRINGE'), findsOneWidget);
-    expect(find.textContaining('+1 SYR'), findsNothing);
+    expect(find.textContaining('SCRAP'), findsWidgets);
   });
 
   test('SecurityDrone is smaller/higher and unarmed lunge differs from static', () {
