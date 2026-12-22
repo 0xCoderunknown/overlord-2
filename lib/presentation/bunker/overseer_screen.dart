@@ -7,6 +7,7 @@ import '../../engine/bunker_manager.dart';
 import '../../engine/bunker_storage.dart';
 import 'characters_screen.dart';
 import 'challenges_screen.dart';
+import 'medbay_screen.dart';
 import 'mission_screen.dart';
 import 'trader_screen.dart';
 import 'weapons_screen.dart';
@@ -123,29 +124,40 @@ class _OverseerScreenState extends State<OverseerScreen> {
   }
 
   Widget _buildOverseerCard(String paMessage, {bool expand = false}) {
-    final stimCount = _bunker.getStashItemCount('c_medkit');
-    final squadStrip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      color: PixelTheme.roomUnrevealed,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'SQUAD STATUS',
-            style: PixelTheme.pixelStyle(
-              fontSize: 8.5,
-              fontWeight: FontWeight.bold,
-              color: PixelTheme.textMuted,
+    final squadStrip = InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => MedbayScreen(bunkerManager: _bunker),
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        color: PixelTheme.roomUnrevealed,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'SQUAD STATUS',
+                  style: PixelTheme.pixelStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.bold,
+                    color: PixelTheme.textMuted,
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 5),
-          for (final starter in GameDatabase.starters) ...[
-            _buildSquadStatusRow(starter),
-            const SizedBox(height: 4),
+            const SizedBox(height: 5),
+            for (final starter in GameDatabase.starters) ...[
+              _buildSquadStatusRow(starter),
+              const SizedBox(height: 4),
+            ],
           ],
-        ],
+        ),
       ),
     );
 
@@ -221,12 +233,19 @@ class _OverseerScreenState extends State<OverseerScreen> {
                           value: '${_bunker.caps}',
                           color: PixelTheme.chestGold,
                         ),
-                        OverseerStatBadge(
-                          label: 'STIM',
-                          value: '$stimCount',
-                          color: stimCount > 0
-                              ? PixelTheme.neonGreen
-                              : PixelTheme.alertRed,
+                        InkWell(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ChallengesScreen(bunkerManager: _bunker),
+                            ),
+                          ),
+                          child: OverseerStatBadge(
+                            label: 'CHALLENGES',
+                            value:
+                                '${GameDatabase.challenges.where(_bunker.isChallengeCompleted).length}/${GameDatabase.challenges.length}',
+                            color: PixelTheme.elevatorCyan,
+                          ),
                         ),
                       ],
                     ),
@@ -247,7 +266,7 @@ class _OverseerScreenState extends State<OverseerScreen> {
   Widget _buildSquadStatusRow(ScoutStarter starter) {
     final unlocked = _bunker.isStarterUnlocked(starter);
     final stats = _bunker.statsFor(starter.id);
-    final hp = (stats.savedHp ?? starter.maxHp).clamp(0, starter.maxHp);
+    final hp = stats.displayHp(starter.maxHp);
     final ratio = starter.maxHp > 0 ? hp / starter.maxHp : 0.0;
     final barColor = !unlocked
         ? PixelTheme.borderPixel
@@ -343,20 +362,29 @@ class _OverseerScreenState extends State<OverseerScreen> {
         ),
       ],
     );
+    final patientCount = GameDatabase.starters.where((s) {
+      if (!_bunker.isStarterUnlocked(s)) return false;
+      final st = _bunker.statsFor(s.id);
+      return !st.isAvailable ||
+          st.savedHp != null ||
+          st.condition != ScoutCondition.healthy;
+    }).take(BunkerManager.maxMedbayBeds).length;
+
     final row2 = Row(
       crossAxisAlignment:
           expandRows ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
       children: [
         Expanded(
           child: OverseerDeckTile(
-            title: 'CHALLENGES',
-            subtitle:
-                '${GameDatabase.challenges.where(_bunker.isChallengeCompleted).length}/${GameDatabase.challenges.length} UNLOCKED',
-            icon: Icons.emoji_events,
-            accent: PixelTheme.elevatorCyan,
+            title: 'MEDBAY',
+            subtitle: '$patientCount/${BunkerManager.maxMedbayBeds} IN CARE',
+            icon: Icons.medical_services,
+            accent: patientCount > 0
+                ? PixelTheme.warningAmber
+                : PixelTheme.elevatorCyan,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => ChallengesScreen(bunkerManager: _bunker),
+                builder: (_) => MedbayScreen(bunkerManager: _bunker),
               ),
             ),
           ),

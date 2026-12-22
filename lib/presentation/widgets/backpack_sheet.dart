@@ -202,28 +202,65 @@ class _BackpackSheetState extends State<BackpackSheet> {
                         Expanded(child: BackpackEquippedCard(item: equippedArm)),
                         if (logText != null && logText.isNotEmpty) ...[
                           const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.bgBlack,
-                              border: Border.all(
-                                color: AppTheme.terminalGreen.withValues(
-                                  alpha: 0.6,
+                          Builder(
+                            builder: (_) {
+                              final lower = logText.toLowerCase();
+                              final isNegative = lower.contains('terrible idea') ||
+                                  lower.contains('addicted') ||
+                                  lower.contains('trap') ||
+                                  lower.contains('lost ') ||
+                                  lower.contains('hp)');
+                              final isBad = lower.contains('terrible idea') ||
+                                  lower.contains('addicted') ||
+                                  lower.contains('trap') ||
+                                  lower.contains('lost ') ||
+                                  lower.contains('-');
+                              final isGood = !isBad &&
+                                  (lower.contains('+') ||
+                                      lower.contains('good enough') ||
+                                      lower.contains('immune') ||
+                                      isNegative);
+                              final accent = isBad
+                                  ? PixelTheme.alertRed
+                                  : (isGood
+                                      ? PixelTheme.neonGreen
+                                      : AppTheme.terminalGreen);
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 5,
                                 ),
-                              ),
-                            ),
-                            child: Text(
-                              logText,
-                              style: AppTheme.retroText(
-                                color: AppTheme.white,
-                                fontSize: 10,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                                decoration: BoxDecoration(
+                                  color: isBad
+                                      ? PixelTheme.alertRed
+                                          .withValues(alpha: 0.14)
+                                      : (isGood
+                                          ? PixelTheme.neonGreen
+                                              .withValues(alpha: 0.10)
+                                          : AppTheme.bgBlack),
+                                  border: Border.all(
+                                    color: accent.withValues(alpha: 0.8),
+                                    width: isBad ? 1.5 : 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  logText,
+                                  style: AppTheme.retroText(
+                                    color: isBad
+                                        ? PixelTheme.alertRed
+                                        : (isGood
+                                            ? PixelTheme.neonGreen
+                                            : AppTheme.white),
+                                    fontSize: 10,
+                                    fontWeight: isBad
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                  ),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ],

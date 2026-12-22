@@ -14,8 +14,8 @@
 │             BUNKER HUB META-LAYER (OVERLORD 1 IMPORT SUITE)            │
 │                                                                        │
 │  [OverseerScreen]  ──►  [CharactersScreen] / [WeaponsScreen]           │
-│  Command Center         [ChallengesScreen] / [FacilityScreen]          │
-│         │                                            ▲                 │
+│  Command Center         [ChallengesScreen] / [TraderScreen]            │
+│         │               [MedbayScreen] (via SQUAD STATUS)  ▲           │
 │         │ (Select T1-T3 Mission)                     │ (Extracts       │
 │         ▼                                            │  Caps & Loot)   │
 │  [MissionScreen] (Pick Scout) ───────────────────────┼─────────────────┘
@@ -39,15 +39,15 @@
 | Component | Location in Overlord 2 | Source in Overlord 1 | Status | Role |
 |---|---|---|---|---|
 | **Theme System** | [`lib/core/app_theme.dart`](../lib/core/app_theme.dart) | `lib/utils/app_theme.dart` | **Active** | Terminal typography (`'monospace'`), CRT greens, tier & modal colors. |
-| **Bunker State** | [`lib/engine/bunker_manager.dart`](../lib/engine/bunker_manager.dart) | `lib/engine/game_manager.dart` | **Active** | Caps treasury, starter selection, challenge unlocks, Medbay synthesis. |
+| **Bunker State** | [`lib/engine/bunker_manager.dart`](../lib/engine/bunker_manager.dart) | `lib/engine/game_manager.dart` | **Active** | Caps treasury, starter selection, challenge unlocks, Infirmary treatment. |
 | **Domain Models** | [`lib/domain/vault_models.dart`](../lib/domain/vault_models.dart) | `lib/models/game_models.dart` | **Active** | `Item`, `Scavenger`, `VaultFacility`, `GameConfig`, `toEquipmentItem()`. |
-| **Item Database** | [`lib/data/vault_archive/item_database.dart`](../lib/data/vault_archive/item_database.dart) | `lib/content/item_database.dart` | **Archived** | Replaced by canonical `GameDatabase.findItemById()` across `bunker_manager.dart` and `bunker_medbay.dart`. |
+| **Item Database** | [`lib/data/vault_archive/item_database.dart`](../lib/data/vault_archive/item_database.dart) | `lib/content/item_database.dart` | **Archived** | Replaced by canonical `GameDatabase.findItemById()` across `bunker_manager.dart`. |
 | **Terminal Container** | [`lib/presentation/widgets/terminal/terminal_container.dart`](../lib/presentation/widgets/terminal/terminal_container.dart) | `lib/widgets/terminal_container.dart` | **Active** | Retro CRT bounding boxes for panels and modals. |
 | **Terminal Button** | [`lib/presentation/widgets/terminal/terminal_button.dart`](../lib/presentation/widgets/terminal/terminal_button.dart) | `lib/widgets/terminal_button.dart` | **Active** | Monospace terminal buttons with disabled handling. |
 | **Item Grid Card** | [`lib/presentation/widgets/terminal/item_grid_card.dart`](../lib/presentation/widgets/terminal/item_grid_card.dart) | `lib/widgets/item_grid_card.dart` | **Active** | Tier-colored inventory cards displaying sprite and stats. |
 | **Event Modal** | [`lib/presentation/widgets/terminal/event_modal.dart`](../lib/presentation/widgets/terminal/event_modal.dart) | `lib/widgets/event_modal.dart` | **Active** | Bottom sheets and alert dialogs for room events and choices. |
 | **Overseer Hub** | [`lib/presentation/bunker/overseer_screen.dart`](../lib/presentation/bunker/overseer_screen.dart) | `lib/screens/overseer_screen.dart` | **Active** | App home: Overseer briefing, 2×2 hub deck, and direct mission launch. |
-| **Facility Screen** | [`lib/presentation/bunker/facility_screen.dart`](../lib/presentation/bunker/facility_screen.dart) | `lib/screens/facility_screen.dart` | **Active** | 3-bed Medbay recovery, scrap-cooking roulette, Burial Cloth disposal & 10K Caps Medkit Synthesizer. |
+| **Facility Screen** | `lib/presentation/bunker/facility_screen.dart` | `lib/screens/facility_screen.dart` | **Removed** | Replaced by visual 3-bed [`medbay_screen.dart`](../lib/presentation/bunker/medbay_screen.dart) and 2-tab [`trader_screen.dart`](../lib/presentation/bunker/trader_screen.dart). |
 
 ---
 

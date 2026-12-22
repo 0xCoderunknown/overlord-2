@@ -502,6 +502,14 @@ class CharacterStats {
   bool get isAvailable =>
       condition == ScoutCondition.healthy && recoveryRunsLeft == 0;
 
+  /// Canonical UI HP readout (treats `injured` with legacy `null` savedHp as 0).
+  int displayHp(int maxHp) {
+    if (condition == ScoutCondition.dead) return 0;
+    if (savedHp != null) return savedHp!.clamp(0, maxHp);
+    if (condition == ScoutCondition.injured) return 0;
+    return maxHp;
+  }
+
   bool get occupiesMedbayBed =>
       condition == ScoutCondition.injured ||
       condition == ScoutCondition.sick ||

@@ -274,7 +274,8 @@ class _TraderGambleTab extends StatelessWidget {
                 const SizedBox(height: 8),
                 for (final scout in available) ...[
                   TerminalButton(
-                    text: 'DEPLOY ${scout.name.toUpperCase()} (${scout.maxHp} HP)',
+                    text:
+                        'DEPLOY ${scout.name.toUpperCase()} (${bunker.statsFor(scout.id).displayHp(scout.maxHp)}/${scout.maxHp} HP)',
                     borderColor: PixelTheme.neonGreen,
                     textColor: PixelTheme.neonGreen,
                     padding: 8,

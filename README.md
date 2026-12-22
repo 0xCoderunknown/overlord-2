@@ -52,7 +52,7 @@ No split minimaps or detached battle arenas. Everything happens right inside the
 
 ### 🏛️ Vault Bunker 42 (Between Runs)
 * **Quest Board & Roster:** View **Characters** (per-scout Level, Runs, Kills, and Condition), **Weapons**, and **Challenges**, then open **`>> QUEST BOARD <<`** to pick a location (`ABANDONED CLINIC`, `INDUSTRIAL DEPOT`, `HAUNTED HOME`, `BLACK-SITE BUNKER`) and deploy.
-* **3-Bed Medbay, Scrap Cooking & Permadeath:** Medkits are scarce (`0` if you're out). Flatlining (`INJURED`) or ration poisoning (`SICK`) benches scouts across **3 Medbay beds**—rotate other scouts to heal, spend a rare Medkit, or cook wasteland scrap for a risky mystery shot (`Heal`, `Poison`, or `Fatal Overdose`, requiring **Burial Cloth** from *Haunted Home* to clear the bed).
+* **3-Bed Infirmary & Shady Trader:** Scouts below 100% HP, `INJURED`, `SICK`, or `ADDICTED` occupy **3 visual Infirmary beds** (opened via `SQUAD STATUS`) for rest healing (`+35%` per run) or animated `Stimpak` / `De-Addiction Kit` (`Buffout`) injections. The 2-tab **Trader** handles `MARKET` essentials and escalating `GAMBLE` mystery cards.
 
 ---
 
@@ -93,7 +93,7 @@ flutter test
 ### Project Layout
 * `lib/domain/` — Pure Dart models (`models.dart`, `vault_models.dart`, `weapon_visual.dart`)
 * `lib/data/` — Bestiary, gear tables, and Vault archive datasets
-* `lib/engine/` — Procedural building generator, combat math, bunker manager (`bunker_manager.dart`, `bunker_medbay.dart`, `bunker_storage.dart`), and exploration controller (`exploration_controller.dart`, `exploration_combat.dart`, `exploration_inventory.dart`)
+* `lib/engine/` — Procedural building generator, combat math, bunker manager (`bunker_manager.dart`, `bunker_trader.dart`, `bunker_storage.dart`), and exploration controller (`exploration_controller.dart`, `exploration_combat.dart`, `exploration_inventory.dart`)
 * `lib/presentation/` — Bunker screens, cutaway expedition viewport (`BuildingLayoutMetrics`), and pixel room widgets
 * `test/` — Engine, bunker economy, and widget tests
 

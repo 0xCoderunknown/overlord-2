@@ -216,7 +216,7 @@ class _CharactersScreenState extends State<CharactersScreen> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            '${starter.title.toUpperCase()} • ${starter.maxHp} HP',
+                            '${starter.title.toUpperCase()} • ${stats.displayHp(starter.maxHp)}/${starter.maxHp} HP',
                             style: AppTheme.retroText(
                               color: PixelTheme.elevatorCyan,
                               fontSize: 10,

@@ -33,7 +33,7 @@ void main() {
     expect(find.textContaining('VAULT COMMAND CENTER'), findsOneWidget);
     expect(find.text('CHARACTERS'), findsOneWidget);
     expect(find.text('ARMORY'), findsOneWidget);
-    expect(find.text('CHALLENGES'), findsOneWidget);
+    expect(find.text('MEDBAY'), findsOneWidget);
     expect(find.text('SQUAD STATUS'), findsOneWidget);
     expect(find.text('TRADER'), findsOneWidget);
     expect(find.textContaining('CHALLENGES'), findsOneWidget);

@@ -67,14 +67,14 @@ $$\text{Net Damage Taken} = \max(0, \text{Enemy Roll} - \text{Armor DR Roll})$$
 
 ---
 
-## 💊 4. Field Consumables, Rations & Crafting Materials
+## 💊 4. Field Consumables & Rations
 
 ### Tactical Consumables
-* **Stimpak:** Restores $+50\text{ HP}$ during combat when Scout HP drops to $\le 25\%$. Max Vault stock: `25`.
+* **Stimpak:** Restores `50% max HP` anytime below full during missions (auto-clears the `≤25%` emergency prompt), or restores `100% HP` and clears `INJURED`/`SICK` in the **Infirmary**. Max Vault stock: `25`.
 * **Combat Psycho Chem:** Pulsing aura + $+30\%\text{ DMG}$ for the next **3 room transitions**; carries a random addiction risk ($-10\%\text{ DMG}$).
 * **Wasteland Vodka:** $+30\%$ immunity ($-30\%$ incoming damage + food sickness block) for the next **3 room transitions**; carries a random addiction risk ($+10\%$ incoming damage).
-* **Buffout:** Bunker recovery chem that instantly cures **Psycho** or **Vodka** addiction in the Medbay.
-* **Security Master Key:** Heavy brass key used to breach reinforced vault safes.
+* **Buffout (De-Addiction Kit):** Bunker recovery chem that instantly cures **Psycho** or **Vodka** addiction in the **Infirmary**.
+* **Security Master Key / Lockpick:** Tool-belt breach items (`Key 100%`, `Lockpick 60%`, `PRY 35%`) for reinforced safes and locked bonus doors.
 
 ### Wasteland Rations (Out-of-Combat Only)
 * **Purified Water:** $+15\text{ HP}$ (safe).
@@ -83,10 +83,6 @@ $$\text{Net Damage Taken} = \max(0, \text{Enemy Roll} - \text{Armor DR Roll})$$
 * **Dirty Water:** $+16\text{ HP}$ ($35\%$ sickness risk).
 * **Spoiled Canned Meat:** $+25\text{ HP}$ ($40\%$ food poisoning risk).
 
-### Medbay Synthesis & Disposal Materials
-* **Used Syringe**, **Irradiated Herb**, **Expired Chemicals** — scavenged from Medical Cabinets for Medbay Medkit crafting or risky mystery-shot cooking.
-* **Burial Cloth** — looted in **Haunted Home**; required by Vault Sanitation Regs to wrap & clear fallen scouts from Medbay beds.
-
 ---
 
 ## 🧑‍🚀 5. Playable Scouts & Starters
@@ -94,7 +90,7 @@ $$\text{Net Damage Taken} = \max(0, \text{Enemy Roll} - \text{Armor DR Roll})$$
 | Scout | Title | Max HP | Starter Weapon | Starter Armor | Unlock |
 |---|---|---|---|---|---|
 | **Vance** | Vault Scout | 100 | Crude Pipe Pistol (`6–12 DMG`) | Taped Phonebook (`2–4 DR`) | Starter |
-| **Shina** | Agile Scout | 80 | Heavy Staple Gun (`5–11 DMG`) | Boiled Leather (`2–5 DR`) | Starter |
-| **Drifter** | Wasteland Scavenger | 100 | Rusted Rebar Club (`7–12 DMG`) | Taped Phonebook (`2–4 DR`) | Starter |
-| **Sentry Bot** | Heavy Automaton | 130 | Car Battery Set (`4–15 DMG`) | Welded Scrap Plate (`3–6 DR`) | Starter |
+| **Shina** | Agile Scout | 80 | Scrap Nailgun (`9–14 DMG`) | Boiled Leather (`2–5 DR`) | Starter |
+| **Drifter** | Wasteland Scavenger | 100 | Rusted Rebar Club (`7–12 DMG`) | Reinforced Leather (`4–7 DR`) | Starter |
+| **Sentry Bot** | Heavy Automaton | 130 | 10 kVA Cattle Prod (`4–15 DMG`) | Welded Scrap Plate (`3–6 DR`) | Starter |
 | **Alley Cat** | Feral Striker | 90 | Razor Claws (`8–13 DMG`) | Matted Thick Fur (`1–4 DR`) | **Rat Exterminator** (`15` Mutated Rats) |

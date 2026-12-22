@@ -265,7 +265,7 @@ class _MissionScreenState extends State<MissionScreen> {
               children: [
                 Text(
                   bunker.hasAnyAvailableScout
-                      ? '${selected.name.toUpperCase()} (${bunker.statsFor(selected.id).savedHp ?? selected.maxHp}/${selected.maxHp} HP) • ${selected.weapon.name} & ${selected.armor.name}'
+                      ? '${selected.name.toUpperCase()} (${bunker.statsFor(selected.id).displayHp(selected.maxHp)}/${selected.maxHp} HP) • ${selected.weapon.name} & ${selected.armor.name}'
                       : 'ALL SCOUTS DEAD/RECOVERING — VAULT INTERN (70 HP) READY',
                   style: AppTheme.retroText(
                     color: bunker.hasAnyAvailableScout

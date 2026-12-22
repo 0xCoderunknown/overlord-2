@@ -8,6 +8,7 @@ import '../domain/vault_models.dart';
 part 'bunker_trader.dart';
 
 class BunkerManager extends ChangeNotifier {
+  static const int maxMedbayBeds = 3;
   final Random _rng;
   void Function(String json)? onSave;
   bool _isLoading = false;
@@ -164,6 +165,37 @@ class BunkerManager extends ChangeNotifier {
     (s) => isStarterUnlocked(s) && statsFor(s.id).isAvailable,
   );
 
+  /// Injects 1 Stimpak to instantly restore a bruised, injured, or sick scout to 100% HP.
+  bool treatScoutInMedbay(String starterId) {
+    final stats = statsFor(starterId);
+    final isBruised =
+        stats.condition == ScoutCondition.healthy && stats.savedHp != null;
+    if (stats.condition != ScoutCondition.injured &&
+        stats.condition != ScoutCondition.sick &&
+        !isBruised) {
+      return false;
+    }
+    if (getStashItemCount('c_medkit') <= 0) return false;
+    _consumeStashItem('c_medkit', 1);
+    stats.condition = ScoutCondition.healthy;
+    stats.recoveryRunsLeft = 0;
+    stats.savedHp = null;
+    notifyListeners();
+    return true;
+  }
+
+  /// Administers 1 De-Addiction Kit (Buffout) to cure an addicted scout.
+  bool cureAddictionWithBuffout(String starterId) {
+    final stats = statsFor(starterId);
+    if (stats.condition != ScoutCondition.addicted) return false;
+    if (getStashItemCount('c_buffout') <= 0) return false;
+    _consumeStashItem('c_buffout', 1);
+    stats.condition = ScoutCondition.healthy;
+    stats.recoveryRunsLeft = 0;
+    notifyListeners();
+    return true;
+  }
+
   /// Deploys the selected starter (or an expendable Vault Intern if all scouts are down/dead).
   /// Deducts up to [GameConfig.maxLoadoutSlots] packed supplies and
   /// [GameConfig.maxToolSlots] breaching tools (`KEY`, `PICK`) from Vault stock on launch.
@@ -270,17 +302,23 @@ class BunkerManager extends ChangeNotifier {
     for (final entry in characterStats.entries) {
       if (entry.key == activeId) continue;
       final s = entry.value;
+      final maxHp = GameDatabase.starters
+              .where((st) => st.id == entry.key)
+              .map((st) => st.maxHp)
+              .firstOrNull ??
+          100;
       if (s.condition != ScoutCondition.dead && s.recoveryRunsLeft > 0) {
         s.recoveryRunsLeft--;
         if (s.recoveryRunsLeft == 0) {
           s.condition = ScoutCondition.healthy;
+          s.savedHp = null;
+        } else if (s.condition == ScoutCondition.injured) {
+          final current = s.displayHp(maxHp);
+          final healed =
+              current + ((maxHp - current) / (s.recoveryRunsLeft + 1)).round();
+          s.savedHp = healed >= maxHp ? null : healed;
         }
-      }
-      if (s.condition != ScoutCondition.dead && s.savedHp != null) {
-        final maxHp = GameDatabase.starters
-            .where((st) => st.id == entry.key)
-            .map((st) => st.maxHp)
-            .firstOrNull ?? 100;
+      } else if (s.condition != ScoutCondition.dead && s.savedHp != null) {
         final healed = s.savedHp! + (maxHp * 0.35).round();
         s.savedHp = healed >= maxHp ? null : healed;
       }
@@ -295,7 +333,7 @@ class BunkerManager extends ChangeNotifier {
           .firstOrNull ?? 100;
       activeStats.savedHp = remainingHp >= maxHp ? null : remainingHp.clamp(1, maxHp);
     } else if (!survived) {
-      activeStats.savedHp = null;
+      activeStats.savedHp = 0;
     }
 
     // Apply post-run trauma, addiction, or ration sickness (auto-recovers per run)
@@ -426,6 +464,7 @@ class BunkerManager extends ChangeNotifier {
         final s = statsFor(recoverable.first.id);
         s.condition = ScoutCondition.healthy;
         s.recoveryRunsLeft = 0;
+        s.savedHp = null;
       }
     }
 

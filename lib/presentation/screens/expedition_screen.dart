@@ -87,6 +87,7 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
     final activeContract = widget.contract ?? GameDatabase.contracts[1];
     final generator = BuildingGenerator(
       random: widget.seed != null ? Random(widget.seed!) : null,
+      lootRandom: widget.seed != null ? Random() : null,
     );
     final building = generator.generateBuilding(
       name: activeContract.title,
