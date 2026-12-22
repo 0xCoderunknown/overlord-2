@@ -435,31 +435,26 @@ class BuildingGenerator {
     bool isHaunted = false,
     int? maxLootTier,
   }) {
-    if (isHaunted && rng.nextInt(100) < 35) {
-      return GameDatabase.burialCloth;
-    }
     final roll = rng.nextInt(100);
     final rawTier = min(3, floorIndex + 1);
     final tier = maxLootTier != null ? min(rawTier, maxLootTier) : rawTier;
 
-    // 28% Weapon, 17% Armor, 18% Fallout Food, 25% Utility Consumable, 12% Medbay Material
-    if (roll < 28) {
+    // 32% Weapon, 20% Armor, 18% Fallout Food, 30% Utility Consumable
+    if (roll < 32) {
       final weapons = GameDatabase.getWeaponsByTier(
         tier,
         unlockedIds: unlockedIds,
       );
       return weapons[rng.nextInt(weapons.length)];
-    } else if (roll < 45) {
+    } else if (roll < 52) {
       final armors = GameDatabase.getArmorsByTier(tier);
       return armors[rng.nextInt(armors.length)];
-    } else if (roll < 63) {
+    } else if (roll < 70) {
       final foods = GameDatabase.foods;
       return foods[rng.nextInt(foods.length)];
-    } else if (roll < 88) {
+    } else {
       final consumables = GameDatabase.consumables;
       return consumables[rng.nextInt(consumables.length)];
-    } else {
-      return rollCraftingMaterial();
     }
   }
 }

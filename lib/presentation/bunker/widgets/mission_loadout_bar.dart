@@ -46,6 +46,7 @@ class MissionLoadoutBar extends StatelessWidget {
     final canAddMore = _totalPacked < 5;
     final canAddTool = _totalTools < 2;
 
+    final hasTools = onKeysChanged != null && onLockpicksChanged != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -53,23 +54,26 @@ class MissionLoadoutBar extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'PACKED SUPPLIES (LOST IF QUIT/DEAD)',
+              'SUPPLIES $_totalPacked/5',
               style: AppTheme.retroText(
-                color: PixelTheme.warningAmber,
+                color: _totalPacked == 5
+                    ? PixelTheme.neonGreen
+                    : PixelTheme.warningAmber,
                 fontSize: 8.5,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Text(
-              '$_totalPacked / 5',
-              style: AppTheme.retroText(
-                color: _totalPacked == 5
-                    ? PixelTheme.neonGreen
-                    : PixelTheme.elevatorCyan,
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
+            if (hasTools)
+              Text(
+                'TOOLS $_totalTools/2',
+                style: AppTheme.retroText(
+                  color: _totalTools == 2
+                      ? PixelTheme.neonGreen
+                      : PixelTheme.elevatorCyan,
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 4),
@@ -84,7 +88,7 @@ class MissionLoadoutBar extends StatelessWidget {
               onDec: () => onStimpaksChanged(packedStimpaks - 1),
               onInc: () => onStimpaksChanged(packedStimpaks + 1),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
             _LoadoutSlotControl(
               label: 'PSY',
               count: packedPsychos,
@@ -94,7 +98,7 @@ class MissionLoadoutBar extends StatelessWidget {
               onDec: () => onPsychosChanged(packedPsychos - 1),
               onInc: () => onPsychosChanged(packedPsychos + 1),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
             _LoadoutSlotControl(
               label: 'VOD',
               count: packedVodkas,
@@ -104,21 +108,8 @@ class MissionLoadoutBar extends StatelessWidget {
               onDec: () => onVodkasChanged(packedVodkas - 1),
               onInc: () => onVodkasChanged(packedVodkas + 1),
             ),
-          ],
-        ),
-        if (onKeysChanged != null && onLockpicksChanged != null) ...[
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Text(
-                'TOOL BELT ($_totalTools/2):',
-                style: AppTheme.retroText(
-                  color: PixelTheme.textMuted,
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(width: 6),
+            if (hasTools) ...[
+              const SizedBox(width: 4),
               _LoadoutSlotControl(
                 label: 'KEY',
                 count: packedKeys,
@@ -128,7 +119,7 @@ class MissionLoadoutBar extends StatelessWidget {
                 onDec: () => onKeysChanged!(packedKeys - 1),
                 onInc: () => onKeysChanged!(packedKeys + 1),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               _LoadoutSlotControl(
                 label: 'PICK',
                 count: packedLockpicks,
@@ -139,8 +130,8 @@ class MissionLoadoutBar extends StatelessWidget {
                 onInc: () => onLockpicksChanged!(packedLockpicks + 1),
               ),
             ],
-          ),
-        ],
+          ],
+        ),
       ],
     );
   }
@@ -171,7 +162,7 @@ class _LoadoutSlotControl extends StatelessWidget {
     final canInc = canAddMore && count < stock;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(5),
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: AppTheme.bgBlack,
           border: Border.all(
@@ -188,27 +179,27 @@ class _LoadoutSlotControl extends StatelessWidget {
                   label,
                   style: AppTheme.retroText(
                     color: color,
-                    fontSize: 9,
+                    fontSize: 8.5,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
-                  'STK:$stock',
+                  '$stock',
                   style: AppTheme.retroText(
                     color: PixelTheme.textMuted,
-                    fontSize: 8.5,
+                    fontSize: 8,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Row(
               children: [
                 Expanded(
                   child: InkWell(
                     onTap: canDec ? onDec : null,
                     child: Container(
-                      height: 28,
+                      height: 24,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: PixelTheme.roomUnrevealed,
@@ -223,7 +214,7 @@ class _LoadoutSlotControl extends StatelessWidget {
                         style: AppTheme.retroText(
                           color:
                               canDec ? AppTheme.white : PixelTheme.borderPixel,
-                          fontSize: 15,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -231,8 +222,8 @@ class _LoadoutSlotControl extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  width: 28,
-                  height: 28,
+                  width: 20,
+                  height: 24,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     border: Border.symmetric(
@@ -245,7 +236,7 @@ class _LoadoutSlotControl extends StatelessWidget {
                     '$count',
                     style: AppTheme.retroText(
                       color: count > 0 ? color : PixelTheme.textMuted,
-                      fontSize: 12,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -254,7 +245,7 @@ class _LoadoutSlotControl extends StatelessWidget {
                   child: InkWell(
                     onTap: canInc ? onInc : null,
                     child: Container(
-                      height: 28,
+                      height: 24,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: PixelTheme.roomUnrevealed,
@@ -270,7 +261,7 @@ class _LoadoutSlotControl extends StatelessWidget {
                           color: canInc
                               ? PixelTheme.neonGreen
                               : PixelTheme.borderPixel,
-                          fontSize: 15,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

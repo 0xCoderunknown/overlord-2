@@ -5,25 +5,14 @@ import '../data/game_database.dart';
 import '../domain/models.dart';
 import '../domain/vault_models.dart';
 
-part 'bunker_medbay.dart';
-part 'bunker_workshop.dart';
 part 'bunker_trader.dart';
 
 class BunkerManager extends ChangeNotifier {
-  static const int maxMedbayBeds = 3;
-  static const List<String> _cookingMaterialIds = [
-    'med_syringe',
-    'med_herb',
-    'chem_expired',
-  ];
-
   final Random _rng;
   void Function(String json)? onSave;
   bool _isLoading = false;
   int caps = 500;
-  int scrap = 10;
   List<Item> globalStash = [];
-  VaultFacility medbay = VaultFacility(id: 'fac_medbay');
   String? lastDebrief;
   int expeditionCount = 0;
 
@@ -79,8 +68,6 @@ class BunkerManager extends ChangeNotifier {
       onSave?.call(toJsonString());
     }
   }
-
-  void _notify() => notifyListeners();
 
   void addItemToStash(Item item) {
     if (item.isStackable) {
@@ -311,14 +298,14 @@ class BunkerManager extends ChangeNotifier {
       activeStats.savedHp = null;
     }
 
-    // Apply post-run trauma, addiction, or ration sickness if a Medbay bed is open
-    if (!survived && hasFreeMedbayBed) {
+    // Apply post-run trauma, addiction, or ration sickness (auto-recovers per run)
+    if (!survived) {
       activeStats.condition = ScoutCondition.injured;
       activeStats.recoveryRunsLeft = 2;
-    } else if (survived && becameAddicted && hasFreeMedbayBed) {
+    } else if (survived && becameAddicted) {
       activeStats.condition = ScoutCondition.addicted;
       activeStats.recoveryRunsLeft = 2;
-    } else if (survived && caughtSickness && hasFreeMedbayBed) {
+    } else if (survived && caughtSickness) {
       activeStats.condition = ScoutCondition.sick;
       activeStats.recoveryRunsLeft = 1;
     }
@@ -349,7 +336,6 @@ class BunkerManager extends ChangeNotifier {
         }
       }
       caps += autoScrapCaps;
-      scrap += autoScrapCaps;
       if (unusedMedkits > 0) {
         final medkitEq = GameDatabase.findItemById('c_medkit');
         if (medkitEq != null) {
@@ -395,10 +381,9 @@ class BunkerManager extends ChangeNotifier {
         );
         bankedCount += unusedLockpicks;
       }
-      final scrapNote = autoScrapCaps > 0 ? ' (+$autoScrapCaps SCRAP)' : '';
       lastDebrief = earlyExit
           ? 'RETREATED WITH +$goldEarned CAPS & $bankedCount PACKED SUPPLIES (SCAVENGED LOOT LOST).'
-          : 'EXTRACTED +$goldEarned$scrapNote CAPS & $bankedCount SUPPLIES. +$kills KILLS.';
+          : 'EXTRACTED +$goldEarned CAPS & $bankedCount SUPPLIES. +$kills KILLS.';
     } else {
       final fallenName = GameDatabase.starters
           .where((s) => s.id == activeId)
@@ -412,6 +397,12 @@ class BunkerManager extends ChangeNotifier {
       lastDebrief =
           '$lastDebrief • UNLOCKED: ${newlyUnlocked.map((c) => c.title).join(', ')}!';
     }
+    // Clamp Caps to maxCaps (99,999) and reset the 5-card gamble board each run.
+    caps = min(GameConfig.maxCaps, caps);
+    traderShelfRevealed = List<bool>.filled(
+      BunkerTraderExtension.shelfSlotCount,
+      false,
+    );
     notifyListeners();
     return newlyUnlocked;
   }
@@ -448,7 +439,6 @@ class BunkerManager extends ChangeNotifier {
 
   Map<String, dynamic> toJson() => {
     'caps': caps,
-    'scrap': scrap,
     'expeditionCount': expeditionCount,
     'totalKills': totalKills,
     'ratsKilled': ratsKilled,
@@ -456,7 +446,6 @@ class BunkerManager extends ChangeNotifier {
     'selectedStarterId': selectedStarterId,
     'lastDebrief': lastDebrief,
     'unlockedIds': unlockedIds.toList(),
-    'medbay': medbay.toJson(),
     'globalStash': globalStash.map((i) => i.toJson()).toList(),
     'characterStats': characterStats.map(
       (k, v) => MapEntry(k, v.toJson()),
@@ -478,7 +467,6 @@ class BunkerManager extends ChangeNotifier {
     _isLoading = true;
     try {
       caps = json['caps'] as int? ?? caps;
-      scrap = json['scrap'] as int? ?? scrap;
       expeditionCount = json['expeditionCount'] as int? ?? 0;
       totalKills = json['totalKills'] as int? ?? 0;
       ratsKilled = json['ratsKilled'] as int? ?? 0;
@@ -493,11 +481,6 @@ class BunkerManager extends ChangeNotifier {
           (json['unlockedIds'] as List<dynamic>? ?? const [])
               .whereType<String>(),
         );
-
-      final medbayJson = json['medbay'];
-      if (medbayJson is Map<String, dynamic>) {
-        medbay = VaultFacility.fromJson(medbayJson);
-      }
 
       final stashJson = json['globalStash'];
       if (stashJson is List<dynamic>) {

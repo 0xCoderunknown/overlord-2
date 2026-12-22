@@ -131,8 +131,8 @@ class SpriteCatalog {
       'alley cat' => const UnitSpriteSpec(
           assetPath: 'assets/images/char/alley_cat_sprite.png',
           mode: SpriteAnimMode.wholeBody,
-          width: 53,
-          height: 56,
+          width: 45,
+          height: 48,
           walkSplit: _alleyCatWalkSplit,
           attackOrigin: Offset(0.94, 0.38),
         ),
@@ -165,8 +165,8 @@ class SpriteCatalog {
       EnemyKind.mutatedRat => const UnitSpriteSpec(
           assetPath: 'assets/images/enemies/mutated_rat.png',
           mode: SpriteAnimMode.quadruped,
-          width: 69,
-          height: 36,
+          width: 56,
+          height: 29,
           attackOrigin: Offset(0.94, 0.60),
         ),
       EnemyKind.feralHound => const UnitSpriteSpec(

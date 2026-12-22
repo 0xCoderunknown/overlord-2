@@ -337,7 +337,18 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
   Widget build(BuildContext context) {
     final player = _controller.player;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (!Navigator.of(context).canPop()) return;
+        if (player.isDead && _controller.isDefeatScreenVisible) {
+          Navigator.of(context).pop();
+          return;
+        }
+        _confirmAbandon();
+      },
+      child: Scaffold(
       backgroundColor: PixelTheme.background,
       body: SafeArea(
         left: false,
@@ -417,6 +428,7 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
           ],
         ),
       ),
+    ),
     );
   }
 

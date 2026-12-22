@@ -9,11 +9,8 @@ import 'package:overlord_2/engine/building_generator.dart';
 import 'package:overlord_2/engine/bunker_manager.dart';
 import 'package:overlord_2/engine/exploration_controller.dart';
 import 'package:overlord_2/main.dart';
-import 'package:overlord_2/presentation/bunker/facility_screen.dart';
 import 'package:overlord_2/presentation/bunker/mission_screen.dart';
 import 'package:overlord_2/presentation/bunker/overseer_screen.dart';
-import 'package:overlord_2/presentation/bunker/widgets/medbay_beds_panel.dart';
-import 'package:overlord_2/presentation/bunker/widgets/workshop_panel.dart';
 import 'package:overlord_2/presentation/screens/expedition_screen.dart';
 import 'package:overlord_2/presentation/widgets/backpack_sheet.dart';
 import 'package:overlord_2/presentation/widgets/building_viewport.dart';
@@ -36,8 +33,9 @@ void main() {
     expect(find.textContaining('VAULT COMMAND CENTER'), findsOneWidget);
     expect(find.text('CHARACTERS'), findsOneWidget);
     expect(find.text('ARMORY'), findsOneWidget);
-    expect(find.text('WORKSHOP'), findsOneWidget);
-    expect(find.text('SHADY TRADER'), findsOneWidget);
+    expect(find.text('CHALLENGES'), findsOneWidget);
+    expect(find.text('SQUAD STATUS'), findsOneWidget);
+    expect(find.text('TRADER'), findsOneWidget);
     expect(find.textContaining('CHALLENGES'), findsOneWidget);
 
     // Open Quest Board -> Select Location -> Select Scout -> Deploy
@@ -78,21 +76,6 @@ void main() {
     expect(find.text('EQUIPMENT & BACKPACK'), findsOneWidget);
     expect(find.textContaining('HP:'), findsOneWidget);
     expect(find.text('0 PACKED'), findsOneWidget);
-  });
-
-  testWidgets('FacilityScreen renders Medbay beds and crafting materials', (
-    WidgetTester tester,
-  ) async {
-    final bunker = BunkerManager();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: FacilityScreen(bunkerManager: bunker),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('MEDICAL BAY'), findsOneWidget);
-    expect(find.byType(MedbayBedsPanel), findsOneWidget);
   });
 
   testWidgets('MissionScreen renders 2x2 Quest Board without scroll and opens Scout step', (
@@ -579,25 +562,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('LOCKED BONUS DOOR'), findsOneWidget);
-  });
-
-  testWidgets('WorkshopPanel renders pure Scrap crafting bench without Trader tab', (
-    WidgetTester tester,
-  ) async {
-    final bunker = BunkerManager();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(child: WorkshopPanel(bunker: bunker)),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('WORKSHOP • SCRAP BENCH'), findsOneWidget);
-    expect(find.text('SHADY TRADER • CAPS'), findsNothing);
-    expect(find.textContaining('CRAFT'), findsWidgets);
-    expect(find.textContaining('SCRAP'), findsWidgets);
   });
 
   test('SecurityDrone is smaller/higher and unarmed lunge differs from static', () {

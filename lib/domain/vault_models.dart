@@ -8,6 +8,7 @@ class GameConfig {
   static const int maxStashQuantity = 25;
   static const int maxLoadoutSlots = 5;
   static const int maxToolSlots = 2;
+  static const int maxCaps = 99999;
 }
 
 class Item {

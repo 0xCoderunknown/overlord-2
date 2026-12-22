@@ -36,9 +36,8 @@ class ViewportConfig {
   }
 }
 
-/// Keeps desktop/Chrome in landscape (fullscreen when wide, or scaled
-/// 860x420 fallback if the browser window is narrowed into portrait),
-/// while passing mobile layouts through untouched.
+/// Always wraps web/Chrome runs in a centered, scaled 860x420 phone-landscape
+/// frame while passing native mobile layouts through untouched.
 class DesktopViewportFrame extends StatelessWidget {
   final Widget child;
 
@@ -46,41 +45,34 @@ class DesktopViewportFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isLandscape =
-            constraints.maxWidth >= ViewportConfig.landscapeBreakpoint &&
-            constraints.maxWidth >= constraints.maxHeight;
-        if (!kIsWeb || isLandscape) {
-          return child;
-        }
-        return Container(
-          color: const Color(0xFF05060A),
-          width: double.infinity,
-          height: double.infinity,
-          alignment: Alignment.center,
-          child: FittedBox(
-            fit: BoxFit.contain,
-            child: Container(
-              width: ViewportConfig.fallbackFrameWidth,
-              height: ViewportConfig.fallbackFrameHeight,
-              decoration: BoxDecoration(
-                border: Border.all(color: PixelTheme.borderPixel, width: 2),
-              ),
-              clipBehavior: Clip.hardEdge,
-              child: MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                  size: const Size(
-                    ViewportConfig.fallbackFrameWidth,
-                    ViewportConfig.fallbackFrameHeight,
-                  ),
-                ),
-                child: child,
+    if (!kIsWeb) {
+      return child;
+    }
+    return Container(
+      color: const Color(0xFF05060A),
+      width: double.infinity,
+      height: double.infinity,
+      alignment: Alignment.center,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: Container(
+          width: ViewportConfig.fallbackFrameWidth,
+          height: ViewportConfig.fallbackFrameHeight,
+          decoration: BoxDecoration(
+            border: Border.all(color: PixelTheme.borderPixel, width: 2),
+          ),
+          clipBehavior: Clip.hardEdge,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              size: const Size(
+                ViewportConfig.fallbackFrameWidth,
+                ViewportConfig.fallbackFrameHeight,
               ),
             ),
+            child: child,
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

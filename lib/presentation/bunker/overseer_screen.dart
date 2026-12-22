@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/pixel_theme.dart';
 import '../../data/banter_database.dart';
 import '../../data/game_database.dart';
+import '../../domain/models.dart';
 import '../../engine/bunker_manager.dart';
 import '../../engine/bunker_storage.dart';
 import 'characters_screen.dart';
@@ -9,7 +10,6 @@ import 'challenges_screen.dart';
 import 'mission_screen.dart';
 import 'trader_screen.dart';
 import 'weapons_screen.dart';
-import 'workshop_screen.dart';
 import 'widgets/overseer_widgets.dart';
 
 class OverseerScreen extends StatefulWidget {
@@ -123,19 +123,45 @@ class _OverseerScreenState extends State<OverseerScreen> {
   }
 
   Widget _buildOverseerCard(String paMessage, {bool expand = false}) {
-    final paBox = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    final stimCount = _bunker.getStashItemCount('c_medkit');
+    final squadStrip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      color: PixelTheme.roomUnrevealed,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'SQUAD STATUS',
+            style: PixelTheme.pixelStyle(
+              fontSize: 8.5,
+              fontWeight: FontWeight.bold,
+              color: PixelTheme.textMuted,
+            ),
+          ),
+          const SizedBox(height: 5),
+          for (final starter in GameDatabase.starters) ...[
+            _buildSquadStatusRow(starter),
+            const SizedBox(height: 4),
+          ],
+        ],
+      ),
+    );
+
+    final paLine = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       color: PixelTheme.roomUnrevealed,
       alignment: Alignment.centerLeft,
       child: Text(
         paMessage,
         style: PixelTheme.pixelStyle(
-          fontSize: 11,
+          fontSize: 9.5,
           color: _bunker.lastDebrief != null
               ? PixelTheme.warningAmber
               : PixelTheme.textLight,
         ),
-        maxLines: expand ? 4 : 2,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
     );
@@ -153,8 +179,8 @@ class _OverseerScreenState extends State<OverseerScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 72,
-                height: 72,
+                width: 58,
+                height: 58,
                 decoration: BoxDecoration(
                   border: Border.all(
                     color: PixelTheme.neonGreen,
@@ -168,7 +194,7 @@ class _OverseerScreenState extends State<OverseerScreen> {
                   errorBuilder: (context, error, stackTrace) => const Icon(
                     Icons.person,
                     color: PixelTheme.neonGreen,
-                    size: 36,
+                    size: 32,
                   ),
                 ),
               ),
@@ -180,7 +206,7 @@ class _OverseerScreenState extends State<OverseerScreen> {
                     Text(
                       'VAULT 42 // OVERSEER',
                       style: PixelTheme.pixelStyle(
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: PixelTheme.neonGreen,
                       ),
@@ -196,23 +222,11 @@ class _OverseerScreenState extends State<OverseerScreen> {
                           color: PixelTheme.chestGold,
                         ),
                         OverseerStatBadge(
-                          label: 'SCRAP',
-                          value: '${_bunker.scrap}',
-                          color: PixelTheme.elevatorCyan,
-                        ),
-                        InkWell(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  ChallengesScreen(bunkerManager: _bunker),
-                            ),
-                          ),
-                          child: OverseerStatBadge(
-                            label: 'CHALLENGES',
-                            value:
-                                '${GameDatabase.challenges.where(_bunker.isChallengeCompleted).length}/${GameDatabase.challenges.length}',
-                            color: PixelTheme.neonGreen,
-                          ),
+                          label: 'STIM',
+                          value: '$stimCount',
+                          color: stimCount > 0
+                              ? PixelTheme.neonGreen
+                              : PixelTheme.alertRed,
                         ),
                       ],
                     ),
@@ -222,9 +236,76 @@ class _OverseerScreenState extends State<OverseerScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          if (expand) Expanded(child: paBox) else paBox,
+          if (expand) Expanded(child: squadStrip) else squadStrip,
+          const SizedBox(height: 6),
+          paLine,
         ],
       ),
+    );
+  }
+
+  Widget _buildSquadStatusRow(ScoutStarter starter) {
+    final unlocked = _bunker.isStarterUnlocked(starter);
+    final stats = _bunker.statsFor(starter.id);
+    final hp = (stats.savedHp ?? starter.maxHp).clamp(0, starter.maxHp);
+    final ratio = starter.maxHp > 0 ? hp / starter.maxHp : 0.0;
+    final barColor = !unlocked
+        ? PixelTheme.borderPixel
+        : (!stats.isAvailable
+            ? PixelTheme.warningAmber
+            : (ratio <= 0.35 ? PixelTheme.alertRed : PixelTheme.neonGreen));
+    final statusText = !unlocked
+        ? 'LOCKED'
+        : (!stats.isAvailable
+            ? '${stats.condition.name.toUpperCase()} (${stats.recoveryRunsLeft}R)'
+            : '$hp/${starter.maxHp}');
+
+    return Row(
+      children: [
+        SizedBox(
+          width: 78,
+          child: Text(
+            starter.name.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: PixelTheme.pixelStyle(
+              fontSize: 8.5,
+              color: unlocked ? PixelTheme.textLight : PixelTheme.textMuted,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.4,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Container(
+            height: 6,
+            color: PixelTheme.roomVoid,
+            child: unlocked
+                ? FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: ratio.clamp(0.0, 1.0),
+                    child: Container(color: barColor),
+                  )
+                : null,
+          ),
+        ),
+        const SizedBox(width: 6),
+        SizedBox(
+          width: 68,
+          child: Text(
+            statusText,
+            textAlign: TextAlign.right,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: PixelTheme.pixelStyle(
+              fontSize: 8,
+              color: barColor,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -268,13 +349,14 @@ class _OverseerScreenState extends State<OverseerScreen> {
       children: [
         Expanded(
           child: OverseerDeckTile(
-            title: 'WORKSHOP',
-            subtitle: 'CRAFT WITH SCRAP',
-            icon: Icons.build,
+            title: 'CHALLENGES',
+            subtitle:
+                '${GameDatabase.challenges.where(_bunker.isChallengeCompleted).length}/${GameDatabase.challenges.length} UNLOCKED',
+            icon: Icons.emoji_events,
             accent: PixelTheme.elevatorCyan,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => WorkshopScreen(bunkerManager: _bunker),
+                builder: (_) => ChallengesScreen(bunkerManager: _bunker),
               ),
             ),
           ),
@@ -282,10 +364,10 @@ class _OverseerScreenState extends State<OverseerScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: OverseerDeckTile(
-            title: 'SHADY TRADER',
+            title: 'TRADER',
             subtitle: _bunker.traderFallenStarterId != null
                 ? 'RESCUE ACTIVE!'
-                : 'DEALS & BOUNTY',
+                : 'MARKET & GAMBLE',
             icon: Icons.storefront,
             accent: _bunker.traderFallenStarterId != null
                 ? PixelTheme.alertRed

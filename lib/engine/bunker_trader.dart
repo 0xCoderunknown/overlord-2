@@ -33,10 +33,38 @@ class TraderShelfSlot {
 }
 
 extension BunkerTraderExtension on BunkerManager {
-  static const int bunkerStimpakCost = 100;
-  static const int shelfRevealCost = 40;
+  static const int bunkerStimpakCost = 50;
+  static const int shelfRevealBaseCost = 10;
   static const int shelfSlotCount = 5;
   static const int msPerHour = 3600000;
+
+  /// Fixed Vault-rate essentials shown in the Trader's `MARKET` tab.
+  static const List<({String itemId, String label, int cost})> marketStock = [
+    (itemId: 'c_lockpick', label: 'LOCKPICK', cost: 20),
+    (itemId: 'c_key', label: 'MASTER KEY', cost: 35),
+    (itemId: 'c_psycho', label: 'PSYCHO CHEM', cost: 45),
+    (itemId: 'c_vodka', label: 'VODKA', cost: 45),
+    (itemId: 'c_medkit', label: 'STIMPAK', cost: 50),
+    (itemId: 'c_buffout', label: 'BUFFOUT', cost: 55),
+    (itemId: 'c_stealthboy', label: 'STEALTHBOY', cost: 60),
+  ];
+
+  /// Escalating cost for the next unrevealed card: `10 → 20 → 30 → 40 → 50C`.
+  int get nextShelfRevealCost {
+    final used = traderShelfRevealed.where((r) => r).length;
+    return shelfRevealBaseCost * (used + 1);
+  }
+
+  /// Adds [amount] Caps clamped to [GameConfig.maxCaps] (`99,999`).
+  bool addCapsCapped(int amount) {
+    final next = caps + amount;
+    if (next >= GameConfig.maxCaps) {
+      caps = GameConfig.maxCaps;
+      return true;
+    }
+    caps = max(0, next);
+    return false;
+  }
 
   static int currentHourBucket({int? nowMs}) =>
       (nowMs ?? DateTime.now().millisecondsSinceEpoch) ~/ msPerHour;
@@ -100,18 +128,29 @@ extension BunkerTraderExtension on BunkerManager {
     return qty - toAdd;
   }
 
-  /// Fixed Vault-rate Stimpak (100C vs 150C field markup).
-  bool buyBunkerTraderStimpak({int? nowMs}) {
+  /// Fixed Vault-rate Stimpak (50C vs 150C field markup).
+  bool buyBunkerTraderStimpak({int? nowMs}) =>
+      buyBunkerTraderMarketItem('c_medkit', nowMs: nowMs);
+
+  /// Purchases one guaranteed essential from [marketStock].
+  bool buyBunkerTraderMarketItem(String itemId, {int? nowMs}) {
     ensureTraderHourCurrent(nowMs: nowMs, notify: false);
-    if (caps < bunkerStimpakCost) return false;
-    if (getStashItemCount('c_medkit') >= GameConfig.maxStashQuantity) {
-      traderFeedback = 'STASH FULL (${GameConfig.maxStashQuantity} STIMPAKS).';
+    final entry = marketStock.where((e) => e.itemId == itemId).firstOrNull;
+    if (entry == null) return false;
+    if (caps < entry.cost) {
+      traderFeedback = 'NEED ${entry.cost}C FOR ${entry.label}.';
       notifyListeners();
       return false;
     }
-    caps -= bunkerStimpakCost;
-    traderFeedback = 'TRADER: "100C at home, 150C out there. +1 STIMPAK."';
-    _addSupplyWithOverflow('c_medkit');
+    if (getStashItemCount(itemId) >= GameConfig.maxStashQuantity) {
+      traderFeedback =
+          'STASH FULL (${GameConfig.maxStashQuantity} ${entry.label}S).';
+      notifyListeners();
+      return false;
+    }
+    caps -= entry.cost;
+    traderFeedback = 'BOUGHT +1 ${entry.label} (-${entry.cost}C).';
+    _addSupplyWithOverflow(itemId);
     return true;
   }
 
@@ -159,7 +198,7 @@ extension BunkerTraderExtension on BunkerManager {
         itemId: 'c_lockpick',
       );
     }
-    final refund = 10 + r.nextInt(16); // 10..25 Caps troll refund
+    final refund = 2 + r.nextInt(7); // 2..8 Caps dud refund (< 10C base flip)
     return TraderShelfSlot(
       index: index,
       revealed: revealed,
@@ -177,32 +216,38 @@ extension BunkerTraderExtension on BunkerManager {
     return [for (int i = 0; i < shelfSlotCount; i++) _computeShelfSlot(i)];
   }
 
-  /// Pays flat `40C` to reveal and claim a mystery shelf slot for the current hour.
-  /// Refunds `40C` automatically if the item would overflow the stash cap.
+  /// Pays escalating cost (`10 → 20 → 30 → 40 → 50C`) to reveal a mystery card.
+  /// If an item would exceed `25/25`, converts it to its `scrapValue` Caps
+  /// (`< 10C`, preventing infinite profit) and clamps Caps at `99,999`.
   TraderShelfSlot? revealTraderShelfSlot(int index, {int? nowMs}) {
     ensureTraderHourCurrent(nowMs: nowMs, notify: false);
     if (index < 0 || index >= shelfSlotCount) return null;
     if (traderShelfRevealed[index]) return null;
-    if (caps < shelfRevealCost) return null;
+    final cost = nextShelfRevealCost;
+    if (caps < cost) return null;
 
-    caps -= shelfRevealCost;
+    caps -= cost;
     traderShelfRevealed[index] = true;
     final slot = _computeShelfSlot(index);
     if (slot.itemId != null) {
       final overflow = _addSupplyWithOverflow(slot.itemId!);
       if (overflow > 0) {
-        caps += shelfRevealCost;
-        traderFeedback =
-            'STASH FULL FOR ${slot.label} — REFUNDED ${shelfRevealCost}C.';
+        final eq = GameDatabase.findItemById(slot.itemId!);
+        final refund = eq?.scrapValue ?? 3;
+        final clamped = addCapsCapped(refund);
+        traderFeedback = clamped
+            ? 'STASH FULL FOR ${slot.label} → CAPS MAX (${GameConfig.maxCaps}).'
+            : 'STASH FULL FOR ${slot.label} → +${refund}C.';
         notifyListeners();
       } else {
-        traderFeedback = 'MYSTERY SLOT: ${slot.label} (-${shelfRevealCost}C).';
+        traderFeedback = 'MYSTERY SLOT: ${slot.label} (-${cost}C).';
         notifyListeners();
       }
     } else {
-      caps += slot.bonusCaps;
-      traderFeedback =
-          'MYSTERY SLOT: ${slot.label} (-${shelfRevealCost}C). HOUSE SAYS HI.';
+      final clamped = addCapsCapped(slot.bonusCaps);
+      traderFeedback = clamped
+          ? 'MYSTERY SLOT: ${slot.label} (-${cost}C) • CAPS MAX (${GameConfig.maxCaps}).'
+          : 'MYSTERY SLOT: ${slot.label} (-${cost}C). HOUSE SAYS HI.';
       notifyListeners();
     }
     return slot;

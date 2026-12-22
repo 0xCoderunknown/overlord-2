@@ -32,37 +32,6 @@ void main() {
       expect(bunker.getStashItemCount('c_medkit'), equals(initialCount + 3));
     });
 
-    test('unlockMedbay fails without sufficient caps and succeeds with 10000 caps', () {
-      bunker.caps = 5000;
-      expect(bunker.unlockMedbay(), isFalse);
-      expect(bunker.medbay.isUnlocked, isFalse);
-
-      bunker.caps = 15000;
-      expect(bunker.unlockMedbay(), isTrue);
-      expect(bunker.medbay.isUnlocked, isTrue);
-      expect(bunker.caps, equals(5000));
-    });
-
-    test('medbay synthesis lifecycle: craft, overclock, and claim', () {
-      bunker.caps = 15000;
-      bunker.unlockMedbay();
-
-      bunker.addCraftingMaterials();
-      expect(bunker.canCraftMedbay(), isTrue);
-
-      bunker.startMedbayCrafting();
-      expect(bunker.medbay.isCrafting, isTrue);
-
-      bunker.completeMedbayCrafting();
-      expect(bunker.medbay.isCrafting, isFalse);
-      expect(bunker.medbay.outputReady, isTrue);
-
-      final medkitBefore = bunker.getStashItemCount('c_medkit');
-      bunker.claimMedbay();
-      expect(bunker.medbay.outputReady, isFalse);
-      expect(bunker.getStashItemCount('c_medkit'), equals(medkitBefore + 2));
-    });
-
     test('deployExpeditionScout uses selected starter gear and completeExpedition unlocks challenges & banks consumables', () {
       final initialCaps = bunker.caps;
       final initialMeds = bunker.getStashItemCount('c_medkit');
@@ -184,7 +153,6 @@ void main() {
       final vance = bunker.statsFor('starter_vance');
       expect(vance.condition, equals(ScoutCondition.sick));
       expect(vance.isAvailable, isFalse);
-      expect(bunker.occupiedMedbayBeds, equals(1));
       // Selected starter auto-falls back to an available scout
       expect(bunker.selectedStarterId, isNot(equals('starter_vance')));
 
@@ -199,7 +167,7 @@ void main() {
       expect(vance.condition, equals(ScoutCondition.healthy));
       expect(vance.isAvailable, isTrue);
 
-      // Injuring Shina allows instant cure via 1 Medkit in Medbay
+      // Injured scout benches for 2 runs
       bunker.selectStarter('char_shina');
       bunker.completeExpedition(
         goldEarned: 0,
@@ -210,74 +178,14 @@ void main() {
       final shina = bunker.statsFor('char_shina');
       expect(shina.condition, equals(ScoutCondition.injured));
       expect(shina.recoveryRunsLeft, equals(2));
-
-      final medkitEq = GameDatabase.findItemById('c_medkit')!;
-      bunker.addItemToStash(Item.fromEquipmentItem(medkitEq, quantity: 1));
-      expect(bunker.treatScoutInMedbay('char_shina'), isTrue);
-      expect(shina.isAvailable, isTrue);
-      expect(bunker.getStashItemCount('c_medkit'), equals(0));
     });
 
-    test('mystery scrap cooking, fatal overdose, burial cloth & intern fallback', () {
-      // Seeded RNG helper: find seeds for heal (<60), poison (60..84), fatal (>=85)
-      final healBunker = BunkerManager(random: _FixedRandom(10));
-      final poisonBunker = BunkerManager(random: _FixedRandom(70));
-      final fatalBunker = BunkerManager(random: _FixedRandom(95));
-
-      for (final b in [healBunker, poisonBunker, fatalBunker]) {
-        b.addCraftingMaterials();
-        b.selectStarter('starter_vance');
-        b.completeExpedition(
-          goldEarned: 0,
-          lootedItems: const [],
-          unusedMedkits: 0,
-          survived: false,
-        );
+    test('Vault Intern deploys as anti-softlock fallback when all scouts dead', () {
+      for (final s in GameDatabase.starters.where(bunker.isStarterUnlocked)) {
+        bunker.statsFor(s.id).condition = ScoutCondition.dead;
       }
-
-      // 1. Heal outcome
-      expect(
-        healBunker.cookMysteryInjection('starter_vance'),
-        equals(MysteryShotOutcome.heal),
-      );
-      expect(healBunker.statsFor('starter_vance').isAvailable, isTrue);
-
-      // 2. Poison outcome (+2 recovery runs)
-      expect(
-        poisonBunker.cookMysteryInjection('starter_vance'),
-        equals(MysteryShotOutcome.poison),
-      );
-      expect(
-        poisonBunker.statsFor('starter_vance').condition,
-        equals(ScoutCondition.sick),
-      );
-      expect(
-        poisonBunker.statsFor('starter_vance').recoveryRunsLeft,
-        equals(4),
-      );
-
-      // 3. Fatal outcome -> dead body occupies Medbay bed until Burial Cloth is used
-      expect(
-        fatalBunker.cookMysteryInjection('starter_vance'),
-        equals(MysteryShotOutcome.fatal),
-      );
-      final vanceDead = fatalBunker.statsFor('starter_vance');
-      expect(vanceDead.condition, equals(ScoutCondition.dead));
-      expect(vanceDead.occupiesMedbayBed, isTrue);
-      expect(fatalBunker.occupiedMedbayBeds, equals(1));
-      expect(fatalBunker.buryScoutWithCloth('starter_vance'), isFalse);
-
-      fatalBunker.addItemToStash(Item.fromEquipmentItem(GameDatabase.burialCloth));
-      expect(fatalBunker.buryScoutWithCloth('starter_vance'), isTrue);
-      expect(vanceDead.occupiesMedbayBed, isFalse);
-      expect(fatalBunker.occupiedMedbayBeds, equals(0));
-
-      // 4. If all unlocked scouts die, Vault Intern deploys as anti-softlock fallback
-      for (final s in GameDatabase.starters.where(fatalBunker.isStarterUnlocked)) {
-        fatalBunker.statsFor(s.id).condition = ScoutCondition.dead;
-      }
-      expect(fatalBunker.hasAnyAvailableScout, isFalse);
-      expect(fatalBunker.deployExpeditionScout().name, equals('Vault Intern'));
+      expect(bunker.hasAnyAvailableScout, isFalse);
+      expect(bunker.deployExpeditionScout().name, equals('Vault Intern'));
     });
 
     test('JSON serialization roundtrips caps, stash, medbay, and scout stats', () {
@@ -292,7 +200,6 @@ void main() {
         ..level = 3
         ..condition = ScoutCondition.sick
         ..recoveryRunsLeft = 1;
-      bunker.addCraftingMaterials(syringe: 2, herb: 3, chem: 1);
 
       final encoded = bunker.toJsonString();
       final restored = BunkerManager(random: _FixedRandom(10));
@@ -306,8 +213,6 @@ void main() {
         restored.statsFor('starter_vance').condition,
         equals(ScoutCondition.sick),
       );
-      expect(restored.getStashItemCount('med_syringe'), equals(2));
-      expect(restored.getStashItemCount('med_herb'), equals(3));
       expect(restored.loadFromJsonString('not-valid-json'), isFalse);
     });
 
@@ -385,40 +290,21 @@ void main() {
         bunker.statsFor('starter_vance').condition,
         equals(ScoutCondition.addicted),
       );
-
-      // Buffout cures addiction immediately
-      expect(bunker.cureAddictionWithBuffout('starter_vance'), isTrue);
-      expect(
-        bunker.statsFor('starter_vance').condition,
-        equals(ScoutCondition.healthy),
-      );
-      expect(bunker.getStashItemCount('c_buffout'), equals(0));
-
-      // Cook-to-Discover records witnessed outcome in mix description
-      final mix = GameDatabase.mysteryMixes.first;
-      bunker.addCraftingMaterials(syringe: 1, herb: 0, chem: 0);
-      bunker.statsFor('starter_vance').condition = ScoutCondition.injured;
-      bunker.statsFor('starter_vance').recoveryRunsLeft = 2;
-      final outcome = bunker.cookAndInjectMysteryMix(mix.id, 'starter_vance');
-      expect(outcome, isNotNull);
-      expect(bunker.discoveredMixOutcomes[mix.id], contains(outcome));
-      expect(bunker.describeMysteryMix(mix), isNot(equals(mix.baseDescription)));
     });
 
-    test('workshop buys with Caps, crafts with Scrap, and deploys Tool Belt keys/picks', () {
+    test('trader market sells essentials and deploys Tool Belt keys/picks', () {
       bunker.caps = 200;
-      bunker.scrap = 16;
 
-      expect(bunker.buySupply('c_lockpick'), isTrue);
-      expect(bunker.caps, equals(175));
+      expect(bunker.buyBunkerTraderMarketItem('c_lockpick'), isTrue);
+      expect(bunker.caps, equals(180));
       expect(bunker.getStashItemCount('c_lockpick'), equals(1));
 
-      expect(bunker.craftSupply('c_key'), isTrue);
-      expect(bunker.scrap, equals(6));
+      expect(bunker.buyBunkerTraderMarketItem('c_key'), isTrue);
+      expect(bunker.caps, equals(145));
       expect(bunker.getStashItemCount('c_key'), equals(1));
 
-      expect(bunker.craftSupply('c_lockpick'), isTrue);
-      expect(bunker.scrap, equals(2));
+      expect(bunker.buyBunkerTraderMarketItem('c_lockpick'), isTrue);
+      expect(bunker.caps, equals(125));
       expect(bunker.getStashItemCount('c_lockpick'), equals(2));
 
       // Tool belt enforces 2-slot cap (keys + lockpicks)
@@ -441,24 +327,7 @@ void main() {
       expect(bunker.getStashItemCount('c_lockpick'), equals(2));
     });
 
-    test('blocks medbay double-unlock, free crafting, and infinite claim exploits', () {
-      bunker.caps = 25000;
-      expect(bunker.unlockMedbay(), isTrue);
-      expect(bunker.caps, equals(15000));
-      // Already unlocked: must not charge again
-      expect(bunker.unlockMedbay(), isFalse);
-      expect(bunker.caps, equals(15000));
-
-      // Insufficient Scrap: must not start crafting
-      bunker.scrap = 0;
-      bunker.startMedbayCrafting();
-      expect(bunker.medbay.isCrafting, isFalse);
-
-      // Output not ready: must not mint free Stimpaks
-      final beforeMedkits = bunker.getStashItemCount('c_medkit');
-      bunker.claimMedbay();
-      expect(bunker.getStashItemCount('c_medkit'), equals(beforeMedkits));
-
+    test('roundtrips ConsumableEffect and blocks dead scout healing', () {
       // Roundtrip ConsumableEffect through Item <-> EquipmentItem
       for (final eq in [
         ...GameDatabase.consumables,
@@ -503,14 +372,21 @@ void main() {
 
       final beforeMeds = bunker.getStashItemCount('c_medkit');
       expect(bunker.buyBunkerTraderStimpak(nowMs: hour1Ms), isTrue);
-      expect(bunker.caps, equals(400));
+      expect(bunker.caps, equals(450));
       expect(bunker.getStashItemCount('c_medkit'), equals(beforeMeds + 1));
 
-      // Mystery shelf slot reveal costs 40C and cannot double-reveal
+      // Mystery shelf slot reveal escalates (10 -> 20 -> ...) and cannot double-reveal
+      expect(bunker.nextShelfRevealCost, equals(10));
       final slot = bunker.revealTraderShelfSlot(0, nowMs: hour1Ms);
       expect(slot, isNotNull);
       expect(slot!.revealed, isTrue);
+      expect(bunker.nextShelfRevealCost, equals(20));
       expect(bunker.revealTraderShelfSlot(0, nowMs: hour1Ms), isNull);
+
+      // Caps clamp cleanly at GameConfig.maxCaps (99,999)
+      bunker.caps = GameConfig.maxCaps - 5;
+      expect(bunker.addCapsCapped(50), isTrue);
+      expect(bunker.caps, equals(GameConfig.maxCaps));
 
       // Record a stuck scout, claim reward once, then verify JSON round-trip
       bunker.recordTraderFallenScout(

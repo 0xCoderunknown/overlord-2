@@ -205,7 +205,7 @@ class EventModal extends StatelessWidget {
         context: context,
         title: 'SEALED FLOOR SAFE',
         message:
-            'Heavy steel safe. Master Keys turn up rarely on other floors (or craft at the Workshop). Prying risks traps or spoiling loot.',
+            'Heavy steel safe. Master Keys turn up rarely on other floors (or buy from the Trader). Prying risks traps or spoiling loot.',
         player: controller.player,
         onKey: () => controller.resolveRoomEvent(useKey: true),
         onLockpick: () => controller.resolveRoomEvent(useLockpick: true),
