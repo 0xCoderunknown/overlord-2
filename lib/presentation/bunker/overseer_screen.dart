@@ -6,7 +6,6 @@ import '../../engine/bunker_manager.dart';
 import '../../engine/bunker_storage.dart';
 import 'characters_screen.dart';
 import 'challenges_screen.dart';
-import 'facility_screen.dart';
 import 'mission_screen.dart';
 import 'trader_screen.dart';
 import 'weapons_screen.dart';
@@ -43,22 +42,6 @@ class _OverseerScreenState extends State<OverseerScreen> {
   void dispose() {
     _bunker.removeListener(_onUpdate);
     super.dispose();
-  }
-
-  String get _medbayBadge {
-    if (_bunker.occupiedMedbayBeds > 0) {
-      return '${_bunker.occupiedMedbayBeds}/${BunkerManager.maxMedbayBeds} BEDS';
-    }
-    if (_bunker.medbay.outputReady) return 'CLAIM READY';
-    if (_bunker.medbay.isCrafting) return 'BREWING';
-    return '0/${BunkerManager.maxMedbayBeds} BEDS';
-  }
-
-  Color get _medbayColor {
-    if (_bunker.occupiedMedbayBeds > 0) return PixelTheme.warningAmber;
-    if (_bunker.medbay.outputReady) return PixelTheme.neonGreen;
-    if (_bunker.medbay.isCrafting) return PixelTheme.warningAmber;
-    return PixelTheme.elevatorCyan;
   }
 
   @override
@@ -299,13 +282,17 @@ class _OverseerScreenState extends State<OverseerScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: OverseerDeckTile(
-            title: 'MEDBAY',
-            subtitle: _medbayBadge,
-            icon: Icons.local_hospital,
-            accent: _medbayColor,
+            title: 'SHADY TRADER',
+            subtitle: _bunker.traderFallenStarterId != null
+                ? 'RESCUE ACTIVE!'
+                : 'DEALS & BOUNTY',
+            icon: Icons.storefront,
+            accent: _bunker.traderFallenStarterId != null
+                ? PixelTheme.alertRed
+                : PixelTheme.chestGold,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => FacilityScreen(bunkerManager: _bunker),
+                builder: (_) => TraderScreen(bunkerManager: _bunker),
               ),
             ),
           ),
@@ -333,85 +320,48 @@ class _OverseerScreenState extends State<OverseerScreen> {
   }
 
   Widget _buildQuestBoardButton(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => MissionScreen(bunkerManager: _bunker),
-            ),
-          ),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: PixelTheme.pixelBox(
-              background: PixelTheme.neonGreen.withValues(alpha: 0.14),
-              borderColor: PixelTheme.neonGreen,
-              borderWidth: 2,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '>> QUEST BOARD <<',
-                  style: PixelTheme.pixelStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: PixelTheme.neonGreen,
-                    letterSpacing: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${GameDatabase.contracts.length} LOCATIONS • ${GameDatabase.starters.where((s) => _bunker.isStarterUnlocked(s) && _bunker.statsFor(s.id).isAvailable).length} SCOUTS READY',
-                  style: PixelTheme.pixelStyle(
-                    fontSize: 10,
-                    color: PixelTheme.textLight,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => MissionScreen(bunkerManager: _bunker),
         ),
-        const SizedBox(height: 8),
-        InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => TraderScreen(bunkerManager: _bunker),
-            ),
-          ),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: PixelTheme.pixelBox(
-              background: PixelTheme.chestGold.withValues(alpha: 0.10),
-              borderColor: PixelTheme.chestGold,
-              borderWidth: 1.5,
-            ),
-            child: Text(
-              _bunker.traderFallenStarterId != null
-                  ? '★ SHADY TRADER — RESCUE ACTIVE!'
-                  : 'SHADY TRADER • 100C STIM & HOURLY BOUNTY',
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: PixelTheme.pixelBox(
+          background: PixelTheme.neonGreen.withValues(alpha: 0.14),
+          borderColor: PixelTheme.neonGreen,
+          borderWidth: 2,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '>> QUEST BOARD <<',
               style: PixelTheme.pixelStyle(
-                fontSize: 9.5,
+                fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: _bunker.traderFallenStarterId != null
-                    ? PixelTheme.alertRed
-                    : PixelTheme.chestGold,
+                color: PixelTheme.neonGreen,
+                letterSpacing: 1.5,
               ),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-          ),
+            const SizedBox(height: 4),
+            Text(
+              '${GameDatabase.contracts.length} LOCATIONS • ${GameDatabase.starters.where((s) => _bunker.isStarterUnlocked(s) && _bunker.statsFor(s.id).isAvailable).length} SCOUTS READY',
+              style: PixelTheme.pixelStyle(
+                fontSize: 10,
+                color: PixelTheme.textLight,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

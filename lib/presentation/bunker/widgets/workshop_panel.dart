@@ -5,35 +5,17 @@ import '../../../domain/vault_models.dart';
 import '../../../engine/bunker_manager.dart';
 import '../../widgets/terminal/pixel_item_icon.dart';
 import '../../widgets/terminal/terminal_container.dart';
-import 'trader_panel.dart';
 
-/// Vault 42 **Shady Trader (Caps)** & **Workshop (Scrap)** shell.
-class WorkshopPanel extends StatefulWidget {
+/// Vault 42 **Workshop** — deterministic crafting bench using universal `Scrap`.
+class WorkshopPanel extends StatelessWidget {
   final BunkerManager bunker;
 
   const WorkshopPanel({super.key, required this.bunker});
 
   @override
-  State<WorkshopPanel> createState() => _WorkshopPanelState();
-}
-
-class _WorkshopPanelState extends State<WorkshopPanel> {
-  bool _isTraderTab = true;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.bunker.ensureTraderHourCurrent();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final bunker = widget.bunker;
     return TerminalContainer(
-      borderColor:
-          _isTraderTab ? PixelTheme.chestGold : PixelTheme.elevatorCyan,
+      borderColor: PixelTheme.elevatorCyan,
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -42,93 +24,40 @@ class _WorkshopPanelState extends State<WorkshopPanel> {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
-            runSpacing: 6,
+            runSpacing: 4,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _TabPill(
-                    label: 'SHADY TRADER • CAPS',
-                    selected: _isTraderTab,
-                    color: PixelTheme.chestGold,
-                    onTap: () => setState(() => _isTraderTab = true),
-                  ),
-                  const SizedBox(width: 8),
-                  _TabPill(
-                    label: 'WORKSHOP • SCRAP',
-                    selected: !_isTraderTab,
-                    color: PixelTheme.elevatorCyan,
-                    onTap: () => setState(() => _isTraderTab = false),
-                  ),
-                ],
+              Text(
+                'WORKSHOP • SCRAP BENCH',
+                style: AppTheme.retroText(
+                  color: PixelTheme.elevatorCyan,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Text(
-                'CAPS: ${bunker.caps}  •  SCRAP: ${bunker.scrap}',
+                'SCRAP: ${bunker.scrap}',
                 style: AppTheme.retroText(
                   color: PixelTheme.neonGreen,
-                  fontSize: 10.5,
+                  fontSize: 11,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          if (_isTraderTab) ...[
-            TraderPanel(bunker: bunker),
-          ] else ...[
-            Text(
-              'Spend universal Scrap to craft reliable field supplies anytime.',
-              style: AppTheme.retroText(
-                color: PixelTheme.textMuted,
-                fontSize: 9.5,
-              ),
+          const SizedBox(height: 6),
+          Text(
+            'Spend universal Scrap to craft reliable field supplies anytime.',
+            style: AppTheme.retroText(
+              color: PixelTheme.textMuted,
+              fontSize: 9.5,
             ),
-            const SizedBox(height: 10),
-            for (final r in BunkerWorkshopExtension.recipes) ...[
-              _WorkshopCard(bunker: bunker, recipe: r),
-              const SizedBox(height: 8),
-            ],
+          ),
+          const SizedBox(height: 10),
+          for (final r in BunkerWorkshopExtension.recipes) ...[
+            _WorkshopCard(bunker: bunker, recipe: r),
+            const SizedBox(height: 8),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _TabPill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _TabPill({
-    required this.label,
-    required this.selected,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.18) : AppTheme.bgBlack,
-          border: Border.all(
-            color: selected ? color : PixelTheme.borderPixel,
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        child: Text(
-          label,
-          style: AppTheme.retroText(
-            color: selected ? color : PixelTheme.textMuted,
-            fontSize: 10.5,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
       ),
     );
   }

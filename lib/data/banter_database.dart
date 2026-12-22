@@ -127,30 +127,38 @@ class BanterDatabase {
   static const List<BanterPair> humanRound1 = [
     (
       enemy: 'Empty your pack, vault rat!',
-      hero: 'How about you empty your pockets first?',
+      hero: 'It\'s mostly dust and a coupon. Still want it?',
     ),
     (
       enemy: 'Wrong door to kick in, scavenger.',
-      hero: 'Funny, I was about to say the same thing.',
+      hero: 'It was already open. Also, I knocked.',
     ),
     (
       enemy: 'Fresh meat! Hold still!',
-      hero: 'Bad news, pal—I hit back.',
+      hero: 'I am thirty-four and mostly scar tissue.',
+    ),
+    (
+      enemy: 'You shouldn\'t be down here!',
+      hero: 'I\'m lost. Could I borrow a pen?',
     ),
   ];
 
   static const List<BanterPair> humanRound2 = [
     (
       enemy: 'That scrap armor won\'t save you!',
-      hero: 'Saved me just fine so far!',
+      hero: 'It\'s a phonebook. Nobody reads these anymore.',
     ),
     (
       enemy: 'Stop dodging and take a hit!',
-      hero: 'Not how a brawl works, buddy.',
+      hero: 'No. That sounds inconvenient.',
     ),
     (
       enemy: 'I call dibs on your boots!',
-      hero: 'Too bad, they\'re staying on my feet.',
+      hero: 'Bold of you to assume I brought two lefts.',
+    ),
+    (
+      enemy: 'Last warning—walk away!',
+      hero: 'Cool. Where\'s the bathroom first?',
     ),
   ];
 

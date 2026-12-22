@@ -37,7 +37,7 @@ void main() {
     expect(find.text('CHARACTERS'), findsOneWidget);
     expect(find.text('ARMORY'), findsOneWidget);
     expect(find.text('WORKSHOP'), findsOneWidget);
-    expect(find.text('MEDBAY'), findsOneWidget);
+    expect(find.text('SHADY TRADER'), findsOneWidget);
     expect(find.textContaining('CHALLENGES'), findsOneWidget);
 
     // Open Quest Board -> Select Location -> Select Scout -> Deploy
@@ -581,7 +581,7 @@ void main() {
     expect(find.text('LOCKED BONUS DOOR'), findsOneWidget);
   });
 
-  testWidgets('WorkshopPanel switches between SHADY TRADER and WORKSHOP tabs cleanly', (
+  testWidgets('WorkshopPanel renders pure Scrap crafting bench without Trader tab', (
     WidgetTester tester,
   ) async {
     final bunker = BunkerManager();
@@ -594,15 +594,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('SHADY TRADER • CAPS'), findsOneWidget);
-    expect(find.text('WORKSHOP • SCRAP'), findsOneWidget);
-    expect(find.textContaining('100 CAPS'), findsOneWidget);
-    expect(find.textContaining('TAP • 40 CAPS'), findsNWidgets(5));
-    expect(find.text('HOURLY TRADER MISSION'), findsOneWidget);
-
-    await tester.tap(find.text('WORKSHOP • SCRAP'));
-    await tester.pumpAndSettle();
-
+    expect(find.text('WORKSHOP • SCRAP BENCH'), findsOneWidget);
+    expect(find.text('SHADY TRADER • CAPS'), findsNothing);
     expect(find.textContaining('CRAFT'), findsWidgets);
     expect(find.textContaining('SCRAP'), findsWidgets);
   });

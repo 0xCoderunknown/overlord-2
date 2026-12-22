@@ -9,6 +9,7 @@ Notable player-facing changes for **Overlord 2**. Versioning: `0.1.x` · Dates: 
 - **Persistent Scout HP & Infirmary Healing:** Scouts now extract with their remaining HP persisted (`savedHp`) and passively heal `+35% max HP` per run while resting (Medbay Stimpaks restore full HP immediately).
 - **Underground Lighting, Armory Codex & Trader Split:** Added hanging cage lamps with warm `RadialGradient` halos and shadowed corners on basement floors (`G-1`/`G-2`), lifted **Security Drone** HP bars/nameplates with hover, upgraded `WEAPONS` to **`ARMORY CODEX`** (`WEAPONS | ARMOR` tabs), and gave **`SHADY TRADER`** its own dedicated screen linked under `QUEST BOARD` (with `RESCUE ACTIVE` indicator).
 - **Mystery Shelf Rebalance & `EASY` Tuning:** Rebalanced `40C` mystery slots (`40%` refund, `25%` Lockpick, `25%` rare, `10%` Stimpak) with animated rarity reveals (`★ JACKPOT`, `RARE`, `SUPPLY`, `DUD`), added a Master Key hint to locked safes, scaled `EASY` non-boss enemy HP to `0.75×`, and capped `EASY` to at most `1` locked bonus door.
+- **Hub Cleanup, Enemy Roster & Deadpan Banter:** Promoted **`SHADY TRADER`** directly into the Overseer 2×2 hub (replacing the `MEDBAY` tile), stripped the leftover Trader tab from **`WORKSHOP`** so it is a pure Scrap crafting bench, added **`SCOUTS | ENEMIES`** tabs to **`CHARACTERS`** (with stats & descriptions for every enemy and Apex Boss), and upgraded human combat banter with deadpan comedy replies.
 
 ---
 
