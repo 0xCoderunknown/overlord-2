@@ -65,7 +65,7 @@ class CombatEngine {
   }
 
   /// 1. Player strikes the enemy
-  int executePlayerStrike() {
+  int executePlayerStrike({double damageMultiplier = 1.0}) {
     if (status != CombatStatus.inProgress) return 0;
     roundCount++;
     lastPlayerStrikeCrit = false;
@@ -79,6 +79,9 @@ class CombatEngine {
     } else if (player.trait == ScoutTrait.veteran && rng.nextInt(100) < 20) {
       pDmg = max(1, (pDmg * 1.20).round());
       lastPlayerStrikeCrit = true;
+    }
+    if (damageMultiplier != 1.0) {
+      pDmg = max(1, (pDmg * damageMultiplier).round());
     }
     enemy.currentHp = max(0, enemy.currentHp - pDmg);
 

@@ -1,26 +1,30 @@
 # OVERLORD 2 // Changelog
 
-Notable player-facing changes for **Overlord 2**. Versioning: `0.1.x` · Dates: `DD-MM-YYYY`.
+Notable player-facing changes for **Overlord 2**. Versioning: `0.2.x` · Dates: `DD-MM-YYYY`.
 Format: `ADDED` · `FIXED` (includes changes) · `REMOVED`.
 
 ---
 
-## [Unreleased]
+## [0.2.0] - 25-12-2026
 
 ### ADDED
-- 2-tab **`TRADER`** (`MARKET`: 7 essentials with pixel icons incl. `Lockpick 20C` & `Stimpak 50C`; `GAMBLE`: sealed mystery cards with 2.5-turn 3D flip reveal, rarity flashes, `10→20→30→40→50C` escalating board resetting hourly or per run, hourly mission/rescue, `99,999C` cap, overflow-to-Caps conversion).
-- Live **`SQUAD STATUS`** HP-bar readout under the Overseer header (with **`CAPS`** + clickable **`CHALLENGES`** badges) and new visual 3-bed **`MEDBAY`** tile (`X/3 IN CARE`) showing scouts below 100% HP/`injured`/`sick`/`addicted` with `1.4s` animated **`INJECT STIMPAK`** and **`DE-ADDICTION KIT`** (`Buffout`) progress bars.
-- Persistent scout HP (`savedHp`, `+35%` rest healing per run), system Back-button quit confirmation during missions, `FLAG_KEEP_SCREEN_ON` on Android, underground cage lamps with warm `RadialGradient` halos on `G-1`/`G-2`, **`ARMORY CODEX`** (`WEAPONS | ARMOR`), and **`CHARACTERS`** (`SCOUTS | ENEMIES`).
+- **`Optic Recon Vial`** (wasteland-only eye-burner): 1-time shadow-peek into the next unexplored or locked room (keeps lock icon on locked doors). Drink it facing a cleared wall and it's wasted.
+- Cross-room hidden **`POWER STRIKE`**: silently charges over a random `5–8` hits, stays armed until you tap it (even into a Boss fight), and unleashes **`2.0×–3.5×`** damage before re-rolling.
+- **`BACKPACK` Tap-to-Inspect:** food, Stimpaks, Psycho, Vodka, and Optic Recon Vials now show item clues/warnings with **`SKIP`** vs use buttons before you swallow industrial regret.
+- 2-tab **`TRADER`** with boxed CRT toggle buttons (`MARKET`: 7 essentials with pixel icons incl. `Lockpick 20C` & `Stimpak 50C`; `GAMBLE • MISSION` / red `GAMBLE • RESCUE!`: sealed mystery cards with smooth 3D flip reveal, custom scalloped Vault bottle-cap dud icons, `10→20→30→40→50C` escalating board, **`BOARD CLEARED`** state, live reset timer, inline feedback strip, `Vault Intern` deploy warning, hourly mission/rescue, `99,999C` cap, overflow-to-Caps conversion).
+- Live **`SQUAD STATUS`** HP bars under the Overseer header (with **`CAPS`** + clickable **`CHALLENGES`** badges) and a new visual 3-bed **`MEDBAY`** (`X/3 IN CARE`) with `1.4s` animated **`INJECT STIMPAK`** and **`DE-ADDICTION KIT`** (`Buffout`) progress bars.
+- Persistent scout HP across runs (`+35%` rest healing per run), system Back-button quit confirmation during missions, screen wake-lock on Android, custom **Vault 42** pixel-art launcher icon with dark CRT splash screen, underground cage lamps with warm halos on `G-1`/`G-2`, **`ARMORY CODEX`** (`WEAPONS | ARMOR`), and **`CHARACTERS`** (`SCOUTS | ENEMIES`).
 
 ### FIXED
-- Updated the 2×2 hub to **`CHARACTERS` · `ARMORY` · `MEDBAY` · `TRADER`** (moved **`CHALLENGES`** next to **`CAPS`**); trimmed Deploy right pane (dropped bio line, collapsed `STIM`/`PSY`/`VOD`/`KEY`/`PICK` into one compact row) and trimmed redundant **`TRADER`** header text.
-- Fixed flatlined scouts showing full HP while **`INJURED`** (now `0/maxHp` ramping proportionally per recovery run via `displayHp()`) and fixed bruised scouts showing full HP in **`CHARACTERS`**, **`MISSION`**, and **`TRADER`** pickers; highlighted food/chem outcomes in **`BACKPACK`** (`red` negative, `green` positive).
-- Updated **Shina** starter weapon (`Scrap Nailgun`, `9–14 DMG`) and **Drifter** starter armor (`Reinforced Leather`, `4–7 DR`); added internal rarity-weighted enemy tier spawning and randomized loot (`lootRandom`) on hourly seeded **Trader** missions.
+- Reorganized the 2×2 hub to **`CHARACTERS` · `ARMORY` · `MEDBAY` · `TRADER`** (moved **`CHALLENGES`** next to **`CAPS`**); trimmed Deploy right pane (dropped bio line, collapsed supplies into one compact row) and trimmed redundant **`TRADER`** header text.
+- Fixed flatlined scouts reporting full HP while **`INJURED`** (now `0/maxHP`, recovering across runs), bruised scouts showing full HP in **`CHARACTERS`**, **`MISSION`**, and **`TRADER`** pickers, and missing **Alley Cat** claw icon; color-coded food/chem outcomes in **`BACKPACK`** (`red` negative, `green` positive) and renamed ambiguous `3R` room timers to **`3 RM`**.
+- Upgraded **Shina** starter weapon (`Scrap Nailgun`, `9–14 DMG`) and **Drifter** starter armor (`Reinforced Leather`, `4–7 DR`); added hidden rarity-weighted enemy spawning, difficulty HP/DMG scaling (`EASY` `0.75×/0.80×` non-boss & `0.85×` boss, `HARD` `1.10×`, `DEATH` `1.20×`), smoothed *Haunted Home* Ghoul ramp (`0%→15%→45%`), and fresh loot rolls on hourly **Trader** missions.
+- Stripped the floor hint from Trader rescue banners so rescues stay blind like every other contract.
 - Tightened loot piles (`22%` base hit rate, `20%` weapon / `12%` armor / `30%` food / `38%` consumable), **Trader** `GAMBLE` odds (`40%` item / `60%` `2–8C` dud), **Drifter** trait (`+10% Loot Chance`), and **Med Cabinets** (`Stimpak` + `Buffout`/`Psycho`/`Vodka`).
-- Locked Chrome web runs to the centered `860×420` phone-landscape frame; resized **Mutated Rat** (`56×29`) and **Alley Cat** (`45×48`); lifted **Security Drone** HP bar/nameplate; scaled `EASY` non-boss HP to `0.75×` (max `1` bonus door); and upgraded human banter with deadpan comedy.
+- Centered Chrome web runs in an `860×420` phone-landscape frame; resized **Mutated Rat** (`56×29`) and **Alley Cat** (`45×48`); lifted **Security Drone** HP bar/nameplate; capped `EASY` to max `1` bonus door; and upgraded human banter with deadpan comedy.
 
 ### REMOVED
-- **Workshop**, old crafting/synthesizer **Medbay** (replaced by the new visual 3-bed **`MEDBAY`** tile), `Scrap` currency, leftover `SYRINGES`/crafting-material drops, and `Burial Cloth` drops — everything now comes from buy, gamble, or find.
+- **Workshop**, the old AI Medkit Synthesizer (Overseer sold it to pay the bills—replaced by a 3-bed rickety OPD **`MEDBAY`**), `Scrap` currency, leftover `SYRINGES`/crafting-material drops, and `Burial Cloth` drops. Everything now comes from buy, gamble, or find.
 
 ---
 

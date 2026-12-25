@@ -104,6 +104,12 @@ class ExplorationController extends ChangeNotifier {
   Room get currentRoom =>
       building.floors[currentFloorIndex].rooms[currentRoomIndex];
 
+  bool get canTriggerPowerStrike =>
+      player.powerStrikeArmed &&
+      activeCombat != null &&
+      activeCombat!.status == CombatStatus.inProgress &&
+      !activeCombat!.enemy.isDead;
+
   bool get isBossDefeated {
     for (final floor in building.floors) {
       for (final room in floor.rooms) {

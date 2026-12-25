@@ -14,7 +14,7 @@
 [![Target: Chrome](https://img.shields.io/badge/Web-Google%20Chrome-4285F4?logo=googlechrome)](https://www.google.com/chrome/)
 [![Target: Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android)](https://www.android.com)
 [![Privacy](https://img.shields.io/badge/100%25%20Offline-Zero%20Trackers-brightgreen)](#-100-offline--zero-bloat)
-[![Changelog](https://img.shields.io/badge/Changelog-0.1.2-green.svg)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/Changelog-0.2.0-green.svg)](CHANGELOG.md)
 
 **Overlord 2** is a gritty 2D side-cutaway pixel-art dungeon crawler inspired by *Fallout Shelter* and *Dead Cells*.
 
@@ -22,11 +22,11 @@ You're the Overseer of Vault Bunker 42. Pick a mission contract, choose your sco
 
 ```
                   ┌──────────────┬──────────────┬──────────────┬────────┐
-  FLOOR G+1 (TOP) │ [★ BOSS ★]   │  Corridor    │  Generator   │ [ELEV] │
+  FLOOR 1         │ [UNEXPLORED] │ [UNEXPLORED] │ [UNEXPLORED] │ [ELEV] │
                   ├──────────────┼──────────────┼──────────────┼────────┤
-  FLOOR G0 (ENTRY)│ [▶ ENTRANCE] │ [OUTLINE]    │ [UNEXPLORED] │ [ELEV] │
+  G0 (ENTRY)      │ [> ENTRANCE] │ [RECON:SAFE] │ [OUTLINE]    │ [ELEV] │
                   ├──────────────┼──────────────┼──────────────┼────────┤
-  FLOOR G-1 (BSMT)│  Clinic      │  Office      │  Storage     │ [ELEV] │
+  G-1 (BASEMENT)  │ [UNEXPLORED] │ [LOCKED]     │ [CLEARED]    │ [ELEV] │
                   └──────────────┴──────────────┴──────────────┴────────┘
 ```
 
@@ -41,18 +41,19 @@ No split minimaps or detached battle arenas. Everything happens right inside the
 * **Eyes on the Action:** Your HP bar sits right over your scout's head, enemy HP bars sit over theirs, and sequential two-way banter and room observations appear right inside the room.
 
 ### ⚔️ Snappy 1v1 Room Duels
-* **Aggro & Impact:** Enemies step forward when they spot your scout. Scouts and humanoid enemies visibly swap modular guns and melee weapons—guns kick back with muzzle flashes, melee swings pull back and cleave with red slash arcs, Alpha/Boss enemies loom at `1.2×` scale with a pulsing red aura, and floating numbers pop straight off the target (`-14`, `BLOCKED`, `+50`).
+* **Aggro & Impact:** Enemies step forward when they spot your scout. Scouts and humanoid enemies visibly swap modular guns and melee weapons—guns kick back with muzzle flashes, melee swings cleave with slash arcs, Alpha/Boss enemies loom at `1.2×` scale with an intro-only threat flash, and floating numbers pop straight off the target (`-14`, `CRIT!`, `DODGE!`, `POWER`).
+* **Hidden `POWER STRIKE`:** Landing a secret `5–8` strikes across rooms arms a manual **`POWER STRIKE`** button (carryable into a Boss fight) for **`2.0×–3.5×`** random damage before re-rolling.
 * **No Walls of Math:** No cluttered turn banners or combat spreadsheets—just crisp animations and two-way combat banter.
 * **Dramatic Knockdowns:** Defeated fighters freeze at `0 HP`, collapse in a 5-part modular animation with archetype spark/dust bursts, and dissolve into a searchable scrap pile.
 
 ### 🧰 Direct Scavenging, Rations & 25% Critical Triage
-* **Direct-to-Backpack & Auto-Equip Loot:** Tap `[SCRAP PILE]` drops to scavenge. Empty piles flash `EMPTY JUNK` and fade away; superior weapons or armor auto-equip immediately (moving replaced gear into your floating **Backpack**), where you can also inspect items, eat wasteland rations out of combat, or tap to swap gear.
-* **Stealthboy Bypass & Events:** Use Stealthboys to slip past non-boss hostile rooms, and breach sealed Floor Safes, Med Cabinets, and Tripwire Traps.
-* **Emergency Medkits:** Trauma Medkits stay locked until your scout drops to **25% HP or lower**—pop one at the brink of death to swing a losing duel.
+* **Tap-to-Inspect Loot & Recon:** Tap `[SCRAP PILE]` drops to scavenge straight into your floating **Backpack** (empty piles flash `EMPTY JUNK`). Tapping food, Stimpaks, Psycho, Vodka, or wasteland-only **`Optic Recon Vials`** opens a quick inspect card with clues and `SKIP` vs use buttons.
+* **Stealth, Breaching & Events:** Use **Stealthboys** to bypass non-boss hostiles, breach locked safes and bonus doors (`Key 100%`, `Lockpick 60%`, `PRY 35%`), and peek ahead into adjacent/locked rooms in dark shadow with **Optic Recon Vials**.
+* **Stimpaks & Emergency Triage:** Backpack **Stimpaks** heal `50% max HP` anytime below full (auto-clearing the `≤25%` emergency prompt when critical).
 
 ### 🏛️ Vault Bunker 42 (Between Runs)
-* **Quest Board & Roster:** View **Characters** (per-scout Level, Runs, Kills, and Condition), **Weapons**, and **Challenges**, then open **`>> QUEST BOARD <<`** to pick a location (`ABANDONED CLINIC`, `INDUSTRIAL DEPOT`, `HAUNTED HOME`, `BLACK-SITE BUNKER`) and deploy.
-* **3-Bed Infirmary & Shady Trader:** Scouts below 100% HP, `INJURED`, `SICK`, or `ADDICTED` occupy **3 visual Infirmary beds** (opened via `SQUAD STATUS`) for rest healing (`+35%` per run) or animated `Stimpak` / `De-Addiction Kit` (`Buffout`) injections. The 2-tab **Trader** handles `MARKET` essentials and escalating `GAMBLE` mystery cards.
+* **2×2 Command Hub:** Open **`CHARACTERS`** (`SCOUTS | ENEMIES`), **`ARMORY`** (`WEAPONS | ARMOR`), **`MEDBAY`**, and **`TRADER`**, click the **`CHALLENGES`** badge next to **`CAPS`**, check live **`SQUAD STATUS`** HP bars, or hit **`>> QUEST BOARD <<`** (`EASY` / `MEDIUM` / `HARD` / `DEATH`).
+* **3-Bed Medbay & 2-Tab Trader:** Scouts below 100% HP, `INJURED`, `SICK`, or `ADDICTED` occupy **3 visual Medbay beds** for persistent HP rest healing (`+35%` per run) or animated `Stimpak` / `De-Addiction Kit` (`Buffout`) injections. The **Trader** splits into **`MARKET`** (7 essentials) and **`GAMBLE • MISSION`** (escalating mystery cards + hourly seeded contracts & rescues).
 
 ---
 
@@ -65,7 +66,7 @@ No split minimaps or detached battle arenas. Everything happens right inside the
 | **Tier 3 (Upper)** | Security Drone (`52 HP`), Feral Ghoul (`48 HP`) | Service Rifle (`16-26 DMG`), Plasma Torch, Riot Suit, Power Frame |
 | **Tier 4 (Roof Boss)** | **Featherless Turkey** (`75 HP`, martial artist bird), Battlemech, Behemoth | Tier 3 scrap-pile gear + big Gold bounties |
 
-> Full stat tables and formulas: [Bestiary & Loot Compendium](docs/BESTIARY_AND_LOOT.md) · Design notes: [Design Document](docs/DESIGN_DOCUMENT.md)
+> Base stats shown above. `EASY` scales HP/DMG down (`0.75×/0.80×` non-boss, `0.85×` boss), while `HARD` (`1.10×`) and `DEATH` (`1.20×`) scale up. Full tables: [Bestiary & Loot Compendium](docs/BESTIARY_AND_LOOT.md) · Design notes: [Design Document](docs/DESIGN_DOCUMENT.md)
 
 ---
 

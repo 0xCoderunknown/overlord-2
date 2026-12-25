@@ -75,6 +75,7 @@ $$\text{Net Damage Taken} = \max(0, \text{Enemy Roll} - \text{Armor DR Roll})$$
 * **Wasteland Vodka:** $+30\%$ immunity ($-30\%$ incoming damage + food sickness block) for the next **3 room transitions**; carries a random addiction risk ($+10\%$ incoming damage).
 * **Buffout (De-Addiction Kit):** Bunker recovery chem that instantly cures **Psycho** or **Vodka** addiction in the **Infirmary**.
 * **Security Master Key / Lockpick:** Tool-belt breach items (`Key 100%`, `Lockpick 60%`, `PRY 35%`) for reinforced safes and locked bonus doors.
+* **Optic Recon Vial:** Wasteland-only 1-time eye-burner (never sold by Trader or extracted). Reveals the next adjacent unexplored or locked room in dark shadow; wasted if nothing new is adjacent.
 
 ### Wasteland Rations (Out-of-Combat Only)
 * **Purified Water:** $+15\text{ HP}$ (safe).

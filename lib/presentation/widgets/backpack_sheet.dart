@@ -14,6 +14,7 @@ class BackpackSheet extends StatefulWidget {
   final Listenable? listenable;
   final bool Function()? isInCombat;
   final String? Function()? statusLog;
+  final bool Function()? hasReconTarget;
 
   const BackpackSheet({
     super.key,
@@ -24,6 +25,7 @@ class BackpackSheet extends StatefulWidget {
     this.listenable,
     this.isInCombat,
     this.statusLog,
+    this.hasReconTarget,
   });
 
   @override
@@ -116,7 +118,7 @@ class _BackpackSheetState extends State<BackpackSheet> {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
                     child: Text(
-                      'HP: ${player.currentHp}/${player.maxHp}  |  STIM: ${player.medkits}  |  PSY: ${player.psychos}  |  VOD: ${player.vodkas}  |  KEY: ${player.keys}${player.psychoActive ? '  |  PSY(${player.psychoRoomsLeft}R)' : ''}${player.vodkaActive ? '  |  VOD(${player.vodkaRoomsLeft}R)' : ''}${player.isAddicted ? '  |  ADDICTED' : ''}',
+                      'HP: ${player.currentHp}/${player.maxHp}  |  STIM: ${player.medkits}  |  PSY: ${player.psychos}  |  VOD: ${player.vodkas}  |  KEY: ${player.keys}${player.psychoActive ? '  |  PSY(${player.psychoRoomsLeft} RM)' : ''}${player.vodkaActive ? '  |  VOD(${player.vodkaRoomsLeft} RM)' : ''}${player.isAddicted ? '  |  ADDICTED' : ''}',
                       style: AppTheme.retroText(
                         color: player.currentHp <= (player.maxHp * 0.25).ceil()
                             ? AppTheme.alertRed
@@ -205,21 +207,16 @@ class _BackpackSheetState extends State<BackpackSheet> {
                           Builder(
                             builder: (_) {
                               final lower = logText.toLowerCase();
-                              final isNegative = lower.contains('terrible idea') ||
-                                  lower.contains('addicted') ||
-                                  lower.contains('trap') ||
-                                  lower.contains('lost ') ||
-                                  lower.contains('hp)');
                               final isBad = lower.contains('terrible idea') ||
                                   lower.contains('addicted') ||
                                   lower.contains('trap') ||
                                   lower.contains('lost ') ||
+                                  lower.contains('wasted') ||
                                   lower.contains('-');
                               final isGood = !isBad &&
                                   (lower.contains('+') ||
                                       lower.contains('good enough') ||
-                                      lower.contains('immune') ||
-                                      isNegative);
+                                      lower.contains('immune'));
                               final accent = isBad
                                   ? PixelTheme.alertRed
                                   : (isGood
@@ -358,6 +355,8 @@ class _BackpackSheetState extends State<BackpackSheet> {
                                 eq.consumableEffect == ConsumableEffect.psycho;
                             final isVodka = eq.isConsumable &&
                                 eq.consumableEffect == ConsumableEffect.vodka;
+                            final isRecon = eq.isConsumable &&
+                                eq.consumableEffect == ConsumableEffect.recon;
                             final isBeltGear = eq.isConsumable &&
                                 (eq.consumableEffect ==
                                         ConsumableEffect.stealth ||
@@ -394,6 +393,9 @@ class _BackpackSheetState extends State<BackpackSheet> {
                               actionColor = player.vodkaActive
                                   ? AppTheme.grey
                                   : PixelTheme.elevatorCyan;
+                            } else if (isRecon) {
+                              actionLabel = 'PEEK';
+                              actionColor = PixelTheme.elevatorCyan;
                             } else if (isBeltGear) {
                               actionLabel = 'POCKET';
                               actionColor = PixelTheme.elevatorCyan;
@@ -402,6 +404,11 @@ class _BackpackSheetState extends State<BackpackSheet> {
                               actionColor = PixelTheme.neonGreen;
                             }
 
+                            final needsInspect = isFood ||
+                                isPsycho ||
+                                isVodka ||
+                                isRecon ||
+                                isHeal;
                             final canTap = actionLabel != 'PASSIVE' &&
                                 actionLabel != 'FULL' &&
                                 actionLabel != 'ACTIVE';
@@ -411,8 +418,20 @@ class _BackpackSheetState extends State<BackpackSheet> {
                               actionColor: actionColor,
                               onTap: canTap
                                   ? () {
-                                      widget.onUseOrEquip(entry.firstIndex);
-                                      _refreshIfUnbound();
+                                      if (needsInspect) {
+                                        _showInspectDialog(
+                                          context: context,
+                                          eq: eq,
+                                          actionLabel: actionLabel,
+                                          actionColor: actionColor,
+                                          itemIndex: entry.firstIndex,
+                                          blockedInCombat:
+                                              isFood && effectiveInCombat,
+                                        );
+                                      } else {
+                                        widget.onUseOrEquip(entry.firstIndex);
+                                        _refreshIfUnbound();
+                                      }
                                     }
                                   : null,
                             );
@@ -425,6 +444,103 @@ class _BackpackSheetState extends State<BackpackSheet> {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showInspectDialog({
+    required BuildContext context,
+    required EquipmentItem eq,
+    required String actionLabel,
+    required Color actionColor,
+    required int itemIndex,
+    required bool blockedInCombat,
+  }) {
+    final isRecon = eq.consumableEffect == ConsumableEffect.recon;
+    final reconEmpty =
+        isRecon && widget.hasReconTarget != null && !widget.hasReconTarget!();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: PixelTheme.roomVoid,
+        shape: const RoundedRectangleBorder(
+          side: BorderSide(color: PixelTheme.borderPixel, width: 1.5),
+        ),
+        title: Text(
+          eq.name.toUpperCase(),
+          style: PixelTheme.pixelStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: actionColor,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              eq.description.isNotEmpty
+                  ? eq.description
+                  : 'Unlabeled wasteland item. Use at your own risk.',
+              style: PixelTheme.pixelStyle(
+                fontSize: 10,
+                color: PixelTheme.textLight,
+              ),
+            ),
+            if (reconEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'WARNING: No unexplored or locked room adjacent. Drinking now will waste it!',
+                style: PixelTheme.pixelStyle(
+                  fontSize: 9.5,
+                  color: PixelTheme.alertRed,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+            if (blockedInCombat) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Cannot eat rations mid-combat.',
+                style: PixelTheme.pixelStyle(
+                  fontSize: 9.5,
+                  color: PixelTheme.warningAmber,
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'SKIP',
+              style: PixelTheme.pixelStyle(
+                color: PixelTheme.textMuted,
+                fontSize: 10,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: blockedInCombat
+                ? null
+                : () {
+                    Navigator.of(ctx).pop();
+                    widget.onUseOrEquip(itemIndex);
+                    _refreshIfUnbound();
+                  },
+            child: Text(
+              reconEmpty ? 'WASTE IT' : actionLabel,
+              style: PixelTheme.pixelStyle(
+                color: blockedInCombat
+                    ? PixelTheme.textMuted
+                    : (reconEmpty ? PixelTheme.alertRed : actionColor),
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],

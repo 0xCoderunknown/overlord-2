@@ -222,6 +222,15 @@ class ItemsData {
       scrapValue: 2,
       description: 'Bent wire & tension wrench. 60% success chance on locks.',
     ),
+    EquipmentItem(
+      id: 'c_recon',
+      name: 'Optic Recon Vial',
+      type: ItemType.consumable,
+      consumableEffect: ConsumableEffect.recon,
+      scrapValue: 4,
+      description:
+          'Wasteland-only eye-burner. Peeks the next unexplored or locked room in dark shadow (1-time use; wasted if nothing new is adjacent).',
+    ),
   ];
 
   static const List<MysteryMixDef> mysteryMixes = [

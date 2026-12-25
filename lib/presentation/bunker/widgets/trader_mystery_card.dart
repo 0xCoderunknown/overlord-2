@@ -30,12 +30,9 @@ class TraderItemIcon extends StatelessWidget {
       );
     }
     if (itemId == null) {
-      return Image.asset(
-        'assets/images/items/caps.png',
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.none,
+      return CustomPaint(
+        size: Size.square(size),
+        painter: _BottleCapPainter(),
       );
     }
     final type = switch (itemId) {
@@ -117,10 +114,10 @@ class _TraderMysteryCardState extends State<TraderMysteryCard>
       _flipCtrl.value = 1.0;
     }
     _flipCtrl.addListener(() {
-      // Spin 2.5 turns (5 * pi): stay on sealed back until the final half-turn
-      // so the prize isn't spoiled early, swapping cleanly at edge-on (4.5 * pi).
+      // Spin 1.5 turns (3 * pi): swap cleanly edge-on (eased >= 0.72) so the
+      // revealed prize settles smoothly instead of snapping at the last frame.
       final eased = Curves.easeOutCubic.transform(_flipCtrl.value);
-      final nowBack = eased < 0.90;
+      final nowBack = eased < 0.72;
       if (nowBack != _showBack && mounted) {
         setState(() => _showBack = nowBack);
       }
@@ -156,7 +153,7 @@ class _TraderMysteryCardState extends State<TraderMysteryCard>
         animation: Listenable.merge([_flipCtrl, _pulseCtrl]),
         builder: (context, _) {
           final t = Curves.easeOutCubic.transform(_flipCtrl.value);
-          final angle = t * 5 * pi;
+          final angle = t * 3 * pi;
           final lift = 1.0 + sin(t * pi) * 0.08;
           final shakeX = (widget.slot.revealed && isDud && _flipCtrl.value > 0.85)
               ? sin((_flipCtrl.value - 0.85) / 0.15 * 2 * pi * 2) *
@@ -171,7 +168,7 @@ class _TraderMysteryCardState extends State<TraderMysteryCard>
             ..setEntry(3, 2, 0.0016)
             ..translateByDouble(shakeX, 0.0, 0.0, 1.0)
             ..scaleByDouble(lift, lift, 1.0, 1.0)
-            ..rotateY(_showBack ? angle : angle - 5 * pi);
+            ..rotateY(_showBack ? angle : angle - 3 * pi);
 
           return Transform(
             alignment: Alignment.center,
@@ -386,4 +383,75 @@ class _CardHatchPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _CardHatchPainter oldDelegate) =>
       oldDelegate.accent != accent;
+}
+
+/// Crisp scalloped Vault bottle cap replacing the placeholder Bitcoin icon.
+class _BottleCapPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outerR = size.shortestSide * 0.44;
+    final innerR = outerR * 0.84;
+    const teeth = 14;
+
+    final path = Path();
+    for (int i = 0; i < teeth * 2; i++) {
+      final a = (i * pi) / teeth;
+      final r = i.isEven ? outerR : innerR;
+      final pt = Offset(center.dx + cos(a) * r, center.dy + sin(a) * r);
+      if (i == 0) {
+        path.moveTo(pt.dx, pt.dy);
+      } else {
+        path.lineTo(pt.dx, pt.dy);
+      }
+    }
+    path.close();
+
+    canvas.drawPath(path, Paint()..color = const Color(0xFFB33A2E));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = PixelTheme.chestGold
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+    canvas.drawCircle(
+      center,
+      innerR * 0.72,
+      Paint()
+        ..color = const Color(0xFF8C2A21)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      center,
+      innerR * 0.68,
+      Paint()
+        ..color = PixelTheme.chestGold.withValues(alpha: 0.75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1,
+    );
+    // Simple center "C" notch
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: 'C',
+        style: TextStyle(
+          fontFamily: 'monospace',
+          fontSize: size.shortestSide * 0.34,
+          fontWeight: FontWeight.bold,
+          color: PixelTheme.chestGold,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    textPainter.paint(
+      canvas,
+      Offset(
+        center.dx - textPainter.width / 2,
+        center.dy - textPainter.height / 2,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

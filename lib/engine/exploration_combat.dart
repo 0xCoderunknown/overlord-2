@@ -1,6 +1,77 @@
 part of 'exploration_controller.dart';
 
 extension ExplorationCombatExtension on ExplorationController {
+  /// Ensures the hidden Power Strike threshold is rolled (`5–8` hits).
+  void _recordPowerStrikeCharge() {
+    if (player.powerStrikeArmed) return;
+    if (player.powerStrikeTarget <= 0) {
+      player.powerStrikeTarget = 5 + generator.rng.nextInt(4); // 5..8
+    }
+    player.powerStrikeHits++;
+    if (player.powerStrikeHits >= player.powerStrikeTarget) {
+      player.powerStrikeArmed = true;
+    }
+  }
+
+  /// Unleashes the armed Power Strike (`2.0×–3.5×` random damage) on the active enemy.
+  Future<int> triggerPowerStrike() async {
+    if (!canTriggerPowerStrike) return 0;
+    final combat = activeCombat!;
+    final mult = 2.0 + generator.rng.nextDouble() * 1.5; // 2.0x..3.5x
+    final pDmg = combat.executePlayerStrike(damageMultiplier: mult);
+    player.powerStrikeArmed = false;
+    player.powerStrikeHits = 0;
+    player.powerStrikeTarget = 5 + generator.rng.nextInt(4); // fresh 5..8
+
+    final roomEpoch = _roomEpoch;
+    final combatEpoch = _combatEpoch;
+    final label = 'POWER -$pDmg';
+
+    if (combat.enemy.isDead) {
+      _isProcessingRound = false;
+      isAutoCombatActive = false;
+      _combatEpoch++;
+      isAttackingHero = true;
+      isShakingEnemy = true;
+      enemyDamagePopup = label;
+      lastEventLog = '"POWER STRIKE! (${mult.toStringAsFixed(1)}x) -$pDmg DMG!"';
+      _notify();
+
+      if (!await _wait(const Duration(milliseconds: 500), roomEpoch: roomEpoch)) {
+        return pDmg;
+      }
+      isAttackingHero = false;
+      isShakingEnemy = false;
+      activeBanter = null;
+      isHeroReplyingToBanter = false;
+      isEnemyLyingOnGround = true;
+      _notify();
+
+      if (!await _wait(const Duration(milliseconds: 1000), roomEpoch: roomEpoch)) {
+        return pDmg;
+      }
+      isEnemyLyingOnGround = false;
+      await _handleCombatVictory();
+      return pDmg;
+    }
+
+    isAttackingHero = true;
+    isShakingEnemy = true;
+    enemyDamagePopup = label;
+    lastEventLog = '"POWER STRIKE! (${mult.toStringAsFixed(1)}x) -$pDmg DMG!"';
+    _notify();
+
+    await _wait(
+      const Duration(milliseconds: 400),
+      roomEpoch: roomEpoch,
+      combatEpoch: combatEpoch,
+    );
+    isAttackingHero = false;
+    isShakingEnemy = false;
+    _notify();
+    return pDmg;
+  }
+
   // --------------------------------------------------------------------------
   // AUTO-BATTLER ENGINE & CADENCE WITH DEATH ANIMATIONS
   // --------------------------------------------------------------------------
@@ -172,6 +243,7 @@ extension ExplorationCombatExtension on ExplorationController {
       }
 
       final pDmg = activeCombat!.executePlayerStrike();
+      _recordPowerStrikeCharge();
       final hitLabel = activeCombat!.lastPlayerStrikeCrit
           ? 'CRIT -$pDmg'
           : (activeCombat!.lastPlayerStrikePest ? 'PEST -$pDmg' : '-$pDmg');

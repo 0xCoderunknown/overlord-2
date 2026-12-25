@@ -105,9 +105,21 @@ class BuildingGenerator {
             : (elevatorColumn == 0 ? roomsPerFloor - 1 : 0);
         if (f == objectiveFloor && r == objCol) {
           if (actualObjective == MissionObjectiveType.boss) {
+            final bossHpScale = (maxLootTier != null && maxLootTier <= 1)
+                ? 0.85
+                : (maxLootTier != null && maxLootTier >= 4
+                    ? 1.15
+                    : (maxLootTier != null && maxLootTier >= 3 ? 1.08 : 1.0));
+            final bossDmgScale = (maxLootTier != null && maxLootTier <= 1)
+                ? 0.85
+                : (maxLootTier != null && maxLootTier >= 4
+                    ? 1.15
+                    : (maxLootTier != null && maxLootTier >= 3 ? 1.08 : 1.0));
             final boss = _rollBoss(
               bountyMultiplier: bountyMultiplier,
               isHaunted: isHaunted,
+              hpScale: bossHpScale,
+              dmgScale: bossDmgScale,
             );
             rooms.add(Room(
               floorIndex: f,
@@ -166,13 +178,24 @@ class BuildingGenerator {
         RoomEventType eventType = RoomEventType.none;
 
         if (roll < enemyChance) {
+          final hpScale = (maxLootTier != null && maxLootTier <= 1)
+              ? 0.75
+              : (maxLootTier != null && maxLootTier >= 4
+                  ? 1.20
+                  : (maxLootTier != null && maxLootTier >= 3 ? 1.10 : 1.0));
+          final dmgScale = (maxLootTier != null && maxLootTier <= 1)
+              ? 0.80
+              : (maxLootTier != null && maxLootTier >= 4
+                  ? 1.20
+                  : (maxLootTier != null && maxLootTier >= 3 ? 1.10 : 1.0));
           contentType = ContentType.enemy;
           enemy = _rollEnemyForFloor(
             (f - groundFloorIndex).abs(),
             bountyMultiplier: bountyMultiplier,
             isHaunted: isHaunted,
             maxTier: maxLootTier,
-            hpScale: (maxLootTier != null && maxLootTier <= 1) ? 0.75 : 1.0,
+            hpScale: hpScale,
+            dmgScale: dmgScale,
           );
         } else if (roll < enemyChance + scrapChance) {
           contentType = ContentType.scrap;
@@ -329,21 +352,25 @@ class BuildingGenerator {
   }
 
   Enemy _rollEnemyForFloor(
-    int floorIndex, {
+    int floorDepth, {
     int bountyMultiplier = 1,
     bool isHaunted = false,
     int? maxTier,
     double hpScale = 1.0,
+    double dmgScale = 1.0,
   }) {
     final List<Enemy> pool;
     if (isHaunted) {
       // Haunted Home favors eerie beasts & ghouls (no clean pre-war drones).
-      final hauntedAll = [
-        ...GameDatabase.getTier1Enemies(),
-        ...GameDatabase.getTier3Enemies()
-            .where((e) => e.kind == EnemyKind.feralGhoul),
-      ];
-      pool = floorIndex == 0 ? GameDatabase.getTier1Enemies() : hauntedAll;
+      // Ramp Ghoul chance smoothly with distance from G0.
+      final roll = rng.nextInt(100);
+      final useGhoul = (floorDepth == 1 && roll < 15) ||
+          (floorDepth >= 2 && roll < 45);
+      pool = useGhoul
+          ? GameDatabase.getTier3Enemies()
+              .where((e) => e.kind == EnemyKind.feralGhoul)
+              .toList()
+          : GameDatabase.getTier1Enemies();
     } else {
       // Internal-only rarity weights: higher-tier enemies are rare on low
       // floors/tiers and spawn more often deeper or on harder contracts.
@@ -351,10 +378,10 @@ class BuildingGenerator {
       final int tier;
       if (maxTier != null && maxTier <= 1) {
         // EASY: mostly T1, rare T2 surprise on deeper floors, never T3.
-        tier = (floorIndex >= 1 && roll < 15) ? 2 : 1;
-      } else if (floorIndex == 0) {
+        tier = (floorDepth >= 1 && roll < 15) ? 2 : 1;
+      } else if (floorDepth == 0) {
         tier = roll < 85 ? 1 : (roll < 97 ? 2 : 3);
-      } else if (floorIndex == 1) {
+      } else if (floorDepth == 1) {
         tier = roll < 25 ? 1 : (roll < 85 ? 2 : 3);
       } else {
         tier = roll < 10 ? 1 : (roll < 45 ? 2 : 3);
@@ -367,30 +394,39 @@ class BuildingGenerator {
     }
 
     final template = pool[rng.nextInt(pool.length)];
+    final scaledMin = max(1, (template.minDamage * dmgScale).round());
+    final scaledMax = max(scaledMin, (template.maxDamage * dmgScale).round());
     return Enemy(
       name: template.name,
       kind: template.kind,
       maxHp: max(1, (template.maxHp * hpScale).round()),
-      minDamage: template.minDamage,
-      maxDamage: template.maxDamage,
+      minDamage: scaledMin,
+      maxDamage: scaledMax,
       bountyGold: template.bountyGold * bountyMultiplier,
       isBoss: template.isBoss,
       description: template.description,
     );
   }
 
-  Enemy _rollBoss({int bountyMultiplier = 1, bool isHaunted = false}) {
+  Enemy _rollBoss({
+    int bountyMultiplier = 1,
+    bool isHaunted = false,
+    double hpScale = 1.0,
+    double dmgScale = 1.0,
+  }) {
     final allBosses = GameDatabase.getApexBosses();
     final bosses = isHaunted
         ? allBosses.where((b) => b.kind != EnemyKind.battlemech).toList()
         : allBosses;
     final template = bosses[rng.nextInt(bosses.length)];
+    final scaledMin = max(1, (template.minDamage * dmgScale).round());
+    final scaledMax = max(scaledMin, (template.maxDamage * dmgScale).round());
     return Enemy(
       name: template.name,
       kind: template.kind,
-      maxHp: template.maxHp,
-      minDamage: template.minDamage,
-      maxDamage: template.maxDamage,
+      maxHp: max(1, (template.maxHp * hpScale).round()),
+      minDamage: scaledMin,
+      maxDamage: scaledMax,
       bountyGold: template.bountyGold * bountyMultiplier,
       isBoss: true,
       description: template.description,

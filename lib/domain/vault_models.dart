@@ -104,6 +104,7 @@ class Item {
       ce = switch (type) {
         'key' => ConsumableEffect.key,
         'lockpick' => ConsumableEffect.lockpick,
+        'recon' => ConsumableEffect.recon,
         'psycho' => ConsumableEffect.psycho,
         'vodka' => ConsumableEffect.vodka,
         'buffout' => ConsumableEffect.buffout,
@@ -114,6 +115,7 @@ class Item {
           'c_medkit' => ConsumableEffect.heal,
           'c_key' => ConsumableEffect.key,
           'c_lockpick' => ConsumableEffect.lockpick,
+        'c_recon' => ConsumableEffect.recon,
           'c_psycho' => ConsumableEffect.psycho,
           'c_vodka' => ConsumableEffect.vodka,
           'c_buffout' => ConsumableEffect.buffout,
@@ -181,6 +183,10 @@ class Item {
       stackable = true;
     } else if (eq.consumableEffect == ConsumableEffect.lockpick) {
       typeStr = 'lockpick';
+      img = null;
+      stackable = true;
+    } else if (eq.consumableEffect == ConsumableEffect.recon) {
+      typeStr = 'recon';
       img = null;
       stackable = true;
     } else {

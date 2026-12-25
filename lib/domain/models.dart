@@ -58,6 +58,7 @@ enum ConsumableEffect {
   stealth,
   key,
   lockpick,
+  recon,
   material,
   food,
 }
@@ -271,6 +272,9 @@ class ScoutCharacter {
   bool psychoAddicted;
   bool vodkaAddicted;
   bool caughtSickness;
+  int powerStrikeHits;
+  int powerStrikeTarget;
+  bool powerStrikeArmed;
 
   EquipmentItem equippedWeapon;
   EquipmentItem equippedArmor;
@@ -295,6 +299,9 @@ class ScoutCharacter {
     this.psychoAddicted = false,
     this.vodkaAddicted = false,
     this.caughtSickness = false,
+    this.powerStrikeHits = 0,
+    this.powerStrikeTarget = 0,
+    this.powerStrikeArmed = false,
     EquipmentItem? starterWeapon,
     EquipmentItem? starterArmor,
     List<EquipmentItem>? backpack,
@@ -375,6 +382,7 @@ class Room {
   bool isEventResolved;
   bool isBypassed;
   bool isLocked;
+  bool isReconPreviewed;
 
   Room({
     required this.floorIndex,
@@ -389,6 +397,7 @@ class Room {
     this.isEventResolved = false,
     this.isBypassed = false,
     this.isLocked = false,
+    this.isReconPreviewed = false,
   });
 
   bool get isElevator => type == RoomType.elevator;

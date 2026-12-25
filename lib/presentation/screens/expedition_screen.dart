@@ -315,6 +315,7 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
         player: _controller.player,
         onUseOrEquip: (idx) => _controller.equipFromBackpack(idx),
         onAutoEquip: () => _controller.autoEquipBest(),
+        hasReconTarget: () => _controller.nextReconTarget() != null,
         inCombat: _controller.activeCombat?.status == CombatStatus.inProgress,
         listenable: _controller,
         isInCombat: () =>
@@ -381,6 +382,7 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
                         child: ExpeditionOverlayHud(
                           player: player,
                           canExtract: _controller.canExtract,
+                          canPowerStrike: _controller.canTriggerPowerStrike,
                           objectiveLabel: _objectiveLabel(),
                           isObjectiveComplete: _controller.isObjectiveComplete,
                           floorLabel: _controller.building.floorLabel(
@@ -391,6 +393,8 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
                               : null,
                           onTapBackpack: _openBackpack,
                           onTapMedkit: () => _controller.useMedkit(),
+                          onTapPowerStrike: () =>
+                              _controller.triggerPowerStrike(),
                           onTapPsycho: () => _controller.activatePsycho(),
                           onTapVodka: () => _controller.activateVodka(),
                           onTapExtract: _extractToBunker,

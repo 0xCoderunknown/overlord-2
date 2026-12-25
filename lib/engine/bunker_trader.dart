@@ -49,9 +49,15 @@ extension BunkerTraderExtension on BunkerManager {
     (itemId: 'c_stealthboy', label: 'STEALTHBOY', cost: 60),
   ];
 
-  /// Escalating cost for the next unrevealed card: `10 → 20 → 30 → 40 → 50C`.
+  /// Whether all 5 mystery cards in the current hour have been flipped.
+  bool get isShelfSoldOut =>
+      traderShelfRevealed.where((r) => r).length >= shelfSlotCount;
+
+  /// Escalating cost for the next unrevealed card: `10 → 20 → 30 → 40 → 50C`
+  /// (`0` once all cards are revealed).
   int get nextShelfRevealCost {
     final used = traderShelfRevealed.where((r) => r).length;
+    if (used >= shelfSlotCount) return 0;
     return shelfRevealBaseCost * (used + 1);
   }
 

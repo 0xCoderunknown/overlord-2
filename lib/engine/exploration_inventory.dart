@@ -393,6 +393,9 @@ extension ExplorationInventoryExtension on ExplorationController {
           player.pocketedLockpicks++;
           lastEventLog = '"Pocketed Makeshift Lockpick."';
           break;
+        case ConsumableEffect.recon:
+          _consumeReconVial();
+          break;
         case ConsumableEffect.food:
           if (activeCombat?.status == CombatStatus.inProgress) {
             player.backpack.insert(index, item);
@@ -407,6 +410,54 @@ extension ExplorationInventoryExtension on ExplorationController {
       }
     }
     _notify();
+  }
+
+  /// Returns the next adjacent unexplored/locked room that a Recon Vial can peek.
+  Room? nextReconTarget() {
+    final floor = building.floors[currentFloorIndex];
+    final candidates = <int>[currentRoomIndex + 1, currentRoomIndex - 1];
+    for (final idx in candidates) {
+      if (idx < 0 || idx >= floor.rooms.length) continue;
+      final rm = floor.rooms[idx];
+      if (rm.isElevator || rm.isReconPreviewed) continue;
+      if (rm.state == RoomState.unrevealed || rm.state == RoomState.outline) {
+        return rm;
+      }
+    }
+    return null;
+  }
+
+  void _consumeReconVial() {
+    final target = nextReconTarget();
+    if (target == null) {
+      lastEventLog =
+          '"You stare intensely at an empty wall. Very enlightening. (Wasted)"';
+      return;
+    }
+    target.isReconPreviewed = true;
+    final tag = target.isLocked ? ' (behind lock)' : '';
+    final summary = _reconSummaryFor(target);
+    lastEventLog = '"Eyes burn... next room$tag: $summary."';
+  }
+
+  String _reconSummaryFor(Room rm) {
+    if (rm.type == RoomType.bossChamber ||
+        (rm.enemy != null && rm.enemy!.isBoss && !rm.enemy!.isDead)) {
+      return 'APEX THREAT';
+    }
+    if (rm.hasUnresolvedEnemy) return 'HOSTILE';
+    if (rm.eventType == RoomEventType.lockedSafe && !rm.isEventResolved) {
+      return 'LOCKED SAFE';
+    }
+    if (rm.eventType == RoomEventType.medCabinet && !rm.isEventResolved) {
+      return 'MED CABINET';
+    }
+    if (rm.eventType == RoomEventType.fieldTrader && !rm.isEventResolved) {
+      return 'TRADER';
+    }
+    if (rm.hasUnresolvedEvent) return 'OBJECTIVE / EVENT';
+    if (rm.hasUnsearchedScrap) return 'SCRAP / LOOT';
+    return 'EMPTY';
   }
 
   void _consumeFood(EquipmentItem food) {

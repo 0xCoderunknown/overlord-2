@@ -130,9 +130,37 @@ class PixelRoomView extends StatelessWidget {
     );
   }
 
+  (IconData, String, Color) _reconBadge(Room rm) {
+    if (rm.type == RoomType.bossChamber ||
+        (rm.enemy != null && rm.enemy!.isBoss && !rm.enemy!.isDead)) {
+      return (Icons.warning_amber, 'APEX THREAT', PixelTheme.alertRed);
+    }
+    if (rm.hasUnresolvedEnemy) {
+      return (Icons.dangerous, 'HOSTILE', PixelTheme.alertRed);
+    }
+    if (rm.eventType == RoomEventType.lockedSafe && !rm.isEventResolved) {
+      return (Icons.inventory_2, 'LOCKED SAFE', PixelTheme.chestGold);
+    }
+    if (rm.eventType == RoomEventType.medCabinet && !rm.isEventResolved) {
+      return (Icons.medical_services, 'MED CABINET', PixelTheme.elevatorCyan);
+    }
+    if (rm.eventType == RoomEventType.fieldTrader && !rm.isEventResolved) {
+      return (Icons.storefront, 'TRADER', PixelTheme.chestGold);
+    }
+    if (rm.hasUnresolvedEvent) {
+      return (Icons.star, 'OBJECTIVE / EVENT', PixelTheme.neonGreen);
+    }
+    if (rm.hasUnsearchedScrap) {
+      return (Icons.search, 'SCRAP / LOOT', PixelTheme.warningAmber);
+    }
+    return (Icons.visibility, 'EMPTY', PixelTheme.textMuted);
+  }
+
   Widget _buildOutlineRoom() {
     final isBossOutline = room.type == RoomType.bossChamber;
     final isLockedDoor = room.isLocked && !room.isElevator;
+    final showRecon = room.isReconPreviewed && !room.isElevator;
+    final recon = showRecon ? _reconBadge(room) : null;
     final title = room.isElevator
         ? 'ELEVATOR'
         : (isBossOutline
@@ -151,54 +179,119 @@ class PixelRoomView extends StatelessWidget {
         height: 190,
         margin: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: PixelTheme.roomUnrevealed,
+          color: showRecon
+              ? Colors.black.withValues(alpha: 0.72)
+              : PixelTheme.roomUnrevealed,
           border: Border.all(
             color: isLockedDoor
                 ? PixelTheme.warningAmber
-                : (isMoveTarget
-                    ? PixelTheme.neonGreen
-                    : PixelTheme.roomDiscoveredBorder),
-            width: (isMoveTarget || isLockedDoor) ? 2 : 1,
+                : (showRecon
+                    ? recon!.$3.withValues(alpha: 0.85)
+                    : (isMoveTarget
+                        ? PixelTheme.neonGreen
+                        : PixelTheme.roomDiscoveredBorder)),
+            width: (isMoveTarget || isLockedDoor || showRecon) ? 2 : 1,
           ),
         ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                room.isElevator
-                    ? Icons.swap_vert
-                    : (isLockedDoor ? Icons.lock : Icons.meeting_room),
-                color: isLockedDoor
-                    ? PixelTheme.warningAmber
-                    : (isMoveTarget ? PixelTheme.neonGreen : PixelTheme.textMuted),
-                size: 28,
+        child: Stack(
+          children: [
+            if (showRecon)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0.28,
+                    child: RoomBackgroundView(
+                      roomType: room.type,
+                      isActive: false,
+                      isCleared: false,
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(height: 6),
-              Text(title, style: PixelTheme.pixelStyle(fontSize: 9, fontWeight: FontWeight.bold, color: titleColor)),
-              if (isLockedDoor && isMoveTarget) ...[
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  color: PixelTheme.warningAmber,
-                  child: Text(
-                    'BREACH',
+            if (showRecon)
+              Positioned(
+                top: 6,
+                right: 6,
+                child: Icon(
+                  Icons.visibility,
+                  size: 13,
+                  color: recon!.$3.withValues(alpha: 0.9),
+                ),
+              ),
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    room.isElevator
+                        ? Icons.swap_vert
+                        : (isLockedDoor
+                            ? Icons.lock
+                            : (showRecon ? recon!.$1 : Icons.meeting_room)),
+                    color: isLockedDoor
+                        ? PixelTheme.warningAmber
+                        : (showRecon
+                            ? recon!.$3
+                            : (isMoveTarget
+                                ? PixelTheme.neonGreen
+                                : PixelTheme.textMuted)),
+                    size: 28,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    showRecon ? recon!.$2 : title,
+                    style: PixelTheme.pixelStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                      color: showRecon ? recon!.$3 : titleColor,
+                    ),
+                  ),
+                  if (showRecon && isLockedDoor) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'LOCKED DOOR',
+                      style: PixelTheme.pixelStyle(
+                        fontSize: 7.5,
+                        color: PixelTheme.warningAmber,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                  if (isLockedDoor && isMoveTarget) ...[
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      color: PixelTheme.warningAmber,
+                      child: Text(
+                        'BREACH',
+                        style: PixelTheme.pixelStyle(
+                          fontSize: 8,
+                          fontWeight: FontWeight.bold,
+                          color: PixelTheme.roomVoid,
+                        ),
+                      ),
+                    ),
+                  ] else if (isMoveTarget) ...[
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      color: PixelTheme.neonGreen,
+                      child: Text(
+                        'ENTER',
                     style: PixelTheme.pixelStyle(fontSize: 8, fontWeight: FontWeight.bold, color: PixelTheme.roomVoid),
                   ),
                 ),
-              ] else if (isMoveTarget) ...[
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  color: PixelTheme.neonGreen,
-                  child: Text(
-                    'ENTER',
-                    style: PixelTheme.pixelStyle(fontSize: 8, fontWeight: FontWeight.bold, color: PixelTheme.roomVoid),
-                  ),
-                ),
-              ],
-            ],
-          ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

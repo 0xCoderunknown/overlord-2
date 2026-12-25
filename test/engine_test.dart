@@ -1430,5 +1430,115 @@ void main() {
       expect(controller.moveTo(0, 1), isTrue);
       expect(controller.fallenScoutRescued, isTrue);
     });
+
+    test('Optic Recon Vial previews adjacent locked room and wastes cleanly when none left', () {
+      final lockedRoom = Room(
+        floorIndex: 0,
+        roomIndex: 1,
+        type: RoomType.storage,
+        contentType: ContentType.empty,
+        state: RoomState.outline,
+        isLocked: true,
+        eventType: RoomEventType.lockedSafe,
+      );
+      final building = Building(
+        id: 'bld_recon_test',
+        name: 'Recon Test',
+        floors: [
+          Floor(
+            floorIndex: 0,
+            rooms: [
+              Room(
+                floorIndex: 0,
+                roomIndex: 0,
+                type: RoomType.entrance,
+                contentType: ContentType.empty,
+                state: RoomState.active,
+              ),
+              lockedRoom,
+            ],
+          ),
+        ],
+      );
+      final recon = GameDatabase.findItemById('c_recon')!;
+      final player = ScoutCharacter(name: 'Vance', backpack: [recon, recon]);
+      final controller = ExplorationController(
+        building: building,
+        player: player,
+        buildingGenerator: BuildingGenerator(random: Random(7)),
+      );
+      addTearDown(controller.dispose);
+
+      expect(controller.nextReconTarget(), same(lockedRoom));
+      controller.equipFromBackpack(0);
+      expect(lockedRoom.isReconPreviewed, isTrue);
+      expect(lockedRoom.isLocked, isTrue);
+      expect(controller.lastEventLog, contains('LOCKED SAFE'));
+
+      // Second vial with nothing new adjacent wastes it with a deadpan quip.
+      expect(controller.nextReconTarget(), isNull);
+      controller.equipFromBackpack(0);
+      expect(player.backpack, isEmpty);
+      expect(controller.lastEventLog, contains('Wasted'));
+    });
+
+    test('armed Power Strike deals 2.0x-3.5x damage and resets with a 5-8 hit target', () async {
+      final enemy = Enemy(
+        name: 'Test Raider',
+        maxHp: 200,
+        minDamage: 1,
+        maxDamage: 1,
+      );
+      final building = Building(
+        id: 'bld_power_test',
+        name: 'Power Test',
+        floors: [
+          Floor(
+            floorIndex: 0,
+            rooms: [
+              Room(
+                floorIndex: 0,
+                roomIndex: 0,
+                type: RoomType.corridor,
+                contentType: ContentType.enemy,
+                state: RoomState.active,
+                enemy: enemy,
+              ),
+            ],
+          ),
+        ],
+      );
+      final player = ScoutCharacter(
+        name: 'Shina',
+        starterWeapon: const EquipmentItem(
+          id: 'w_fixed',
+          name: 'Fixed Gun',
+          type: ItemType.weapon,
+          minStat: 10,
+          maxStat: 10,
+        ),
+        powerStrikeArmed: true,
+        powerStrikeHits: 6,
+        powerStrikeTarget: 6,
+      );
+      final controller = ExplorationController(
+        building: building,
+        player: player,
+        buildingGenerator: BuildingGenerator(random: Random(11)),
+      );
+      addTearDown(controller.dispose);
+      controller.activeCombat = CombatEngine(
+        player: player,
+        enemy: enemy,
+        random: Random(11),
+      );
+
+      expect(controller.canTriggerPowerStrike, isTrue);
+      final dmg = await controller.triggerPowerStrike();
+      expect(dmg, inInclusiveRange(20, 35));
+      expect(player.powerStrikeArmed, isFalse);
+      expect(player.powerStrikeHits, 0);
+      expect(player.powerStrikeTarget, inInclusiveRange(5, 8));
+    });
   });
 }

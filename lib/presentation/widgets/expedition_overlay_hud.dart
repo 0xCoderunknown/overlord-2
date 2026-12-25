@@ -6,12 +6,14 @@ import '../../domain/models.dart';
 class ExpeditionOverlayHud extends StatelessWidget {
   final ScoutCharacter player;
   final bool canExtract;
+  final bool canPowerStrike;
   final String? objectiveLabel;
   final bool isObjectiveComplete;
   final String? floorLabel;
   final VoidCallback? onBack;
   final VoidCallback onTapBackpack;
   final VoidCallback onTapMedkit;
+  final VoidCallback? onTapPowerStrike;
   final VoidCallback? onTapPsycho;
   final VoidCallback? onTapVodka;
   final VoidCallback onTapExtract;
@@ -20,11 +22,13 @@ class ExpeditionOverlayHud extends StatelessWidget {
     super.key,
     required this.player,
     required this.canExtract,
+    this.canPowerStrike = false,
     this.objectiveLabel,
     this.isObjectiveComplete = false,
     this.floorLabel,
     required this.onTapBackpack,
     required this.onTapMedkit,
+    this.onTapPowerStrike,
     this.onTapPsycho,
     this.onTapVodka,
     required this.onTapExtract,
@@ -208,6 +212,14 @@ class ExpeditionOverlayHud extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
+              if (canPowerStrike && onTapPowerStrike != null)
+                _OverlayPillButton(
+                  icon: Icons.flash_on,
+                  label: 'POWER STRIKE',
+                  color: PixelTheme.warningAmber,
+                  borderColor: PixelTheme.alertRed,
+                  onTap: onTapPowerStrike!,
+                ),
               if (canHeal)
                 _OverlayPillButton(
                   icon: Icons.medical_services,

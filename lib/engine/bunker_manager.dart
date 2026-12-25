@@ -366,7 +366,10 @@ class BunkerManager extends ChangeNotifier {
       for (final eq in lootedItems) {
         if (eq.isConsumable) {
           // Rations (food) are mission-only and never carried back to the Vault.
-          if (eq.consumableEffect == ConsumableEffect.food) continue;
+          if (eq.consumableEffect == ConsumableEffect.food ||
+            eq.consumableEffect == ConsumableEffect.recon) {
+          continue;
+        }
           addItemToStash(Item.fromEquipmentItem(eq));
           bankedCount++;
         } else if (eq.isWeapon || eq.isArmor) {

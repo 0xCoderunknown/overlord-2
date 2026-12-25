@@ -95,7 +95,7 @@ class WeaponVisualResolver {
       WeaponVisual.nailBat => 'assets/images/weapons/nail_bat.png',
       WeaponVisual.battery => 'assets/images/weapons/battery_arc.png',
       WeaponVisual.none => eq.id == 'wpn_claws'
-          ? 'assets/images/scouts/cat.png'
+          ? 'assets/images/char/alley_cat_sprite.png'
           : (eq.maxStat >= 16
               ? 'assets/images/items/weapon.png'
               : 'assets/images/items/pistol.png'),
