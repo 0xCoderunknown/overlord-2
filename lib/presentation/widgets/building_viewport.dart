@@ -140,6 +140,10 @@ class BuildingViewport extends StatelessWidget {
                                 isActive && controller.isAttackingEnemy,
                             showBossAura:
                                 isActive && controller.isBossIntroActive,
+                            canPowerStrike:
+                                isActive && controller.canTriggerPowerStrike,
+                            onPowerStrike: () =>
+                                controller.triggerPowerStrike(),
                             isHeroLyingOnGround:
                                 isActive && controller.isHeroLyingOnGround,
                             scrapBannerText:

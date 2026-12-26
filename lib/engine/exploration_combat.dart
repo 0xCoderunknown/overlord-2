@@ -22,6 +22,7 @@ extension ExplorationCombatExtension on ExplorationController {
     player.powerStrikeArmed = false;
     player.powerStrikeHits = 0;
     player.powerStrikeTarget = 5 + generator.rng.nextInt(4); // fresh 5..8
+    sessionPowerStrikes++;
 
     final roomEpoch = _roomEpoch;
     final combatEpoch = _combatEpoch;

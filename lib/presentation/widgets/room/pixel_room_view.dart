@@ -26,6 +26,8 @@ class PixelRoomView extends StatelessWidget {
   final bool isEnemyLyingOnGround;
   final bool isAttackingEnemy;
   final bool showBossAura;
+  final bool canPowerStrike;
+  final VoidCallback? onPowerStrike;
   final bool isHeroLyingOnGround;
   final String? scrapBannerText;
   final String? eventLog;
@@ -57,6 +59,8 @@ class PixelRoomView extends StatelessWidget {
     this.isEnemyLyingOnGround = false,
     this.isAttackingEnemy = false,
     this.showBossAura = false,
+    this.canPowerStrike = false,
+    this.onPowerStrike,
     this.isHeroLyingOnGround = false,
     this.scrapBannerText,
     this.eventLog,
@@ -464,6 +468,8 @@ class PixelRoomView extends StatelessWidget {
       isEnemyLyingOnGround: isEnemyLyingOnGround,
       isAttackingEnemy: isAttackingEnemy,
       showBossAura: showBossAura,
+      canPowerStrike: canPowerStrike,
+      onPowerStrike: onPowerStrike,
       scrapBannerText: scrapBannerText,
       onSearchScrap: onSearchScrap,
       onTriggerEvent: onTriggerEvent,

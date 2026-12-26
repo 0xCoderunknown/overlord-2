@@ -71,7 +71,11 @@ class _WholeBodySpriteViewState extends State<WholeBodySpriteView>
     _walkController = AnimationController(
       vsync: this,
       duration: Duration(
-        milliseconds: widget.mode == SpriteAnimMode.quadruped ? 420 : 560,
+        milliseconds: switch (widget.mode) {
+          SpriteAnimMode.quadruped => 420,
+          SpriteAnimMode.heavy => 760,
+          _ => 560,
+        },
       ),
     );
     _deathController = AnimationController(

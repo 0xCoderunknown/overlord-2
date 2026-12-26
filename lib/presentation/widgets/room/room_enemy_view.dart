@@ -17,6 +17,8 @@ class RoomEnemyView extends StatelessWidget {
   final bool isLyingOnGround;
   final bool isAttacking;
   final bool showBossAura;
+  final bool canPowerStrike;
+  final VoidCallback? onPowerStrike;
 
   const RoomEnemyView({
     super.key,
@@ -28,6 +30,8 @@ class RoomEnemyView extends StatelessWidget {
     this.isLyingOnGround = false,
     this.isAttacking = false,
     this.showBossAura = false,
+    this.canPowerStrike = false,
+    this.onPowerStrike,
   });
 
   @override
@@ -35,8 +39,6 @@ class RoomEnemyView extends StatelessWidget {
     final hpRatio = (enemy.currentHp / enemy.maxHp).clamp(0.0, 1.0);
     final kind = BanterEngine.classify(enemy);
     final isRobot = kind == EnemySpeakerKind.robot;
-    final isBeastOrGhoul =
-        kind == EnemySpeakerKind.animal || kind == EnemySpeakerKind.ghoul;
     final spec = SpriteCatalog.forEnemy(enemy);
     final heldWeapon =
         spec.allowModularWeapon ? WeaponCatalog.forEnemy(enemy) : null;
@@ -50,12 +52,11 @@ class RoomEnemyView extends StatelessWidget {
             ? PixelTheme.alertRed
             : null;
 
-    final knockbackX = isLyingOnGround && !isBeastOrGhoul
-        ? (facesLeft ? 0.16 : -0.16)
-        : 0.0;
+    // Keep defeated enemies anchored on their floor spot so they collapse in
+    // place into the loot pile instead of slinging out of the room.
     final slideOffset = Offset(
-      isAggroed ? (facesLeft ? -0.15 : 0.15) : knockbackX,
-      isLyingOnGround ? (isBeastOrGhoul ? 0.22 : 0.14) : 0.0,
+      (!isLyingOnGround && isAggroed) ? (facesLeft ? -0.12 : 0.12) : 0.0,
+      0.0,
     );
 
     final sparkColor = enemy.isBoss
@@ -109,6 +110,47 @@ class RoomEnemyView extends StatelessWidget {
         child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (canPowerStrike && onPowerStrike != null && !isLyingOnGround) ...[
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onPowerStrike,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 3, left: 4, right: 4, top: 2),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: PixelTheme.warningAmber,
+                    border: Border.all(
+                      color: PixelTheme.alertRed,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.flash_on,
+                        size: 9,
+                        color: PixelTheme.roomVoid,
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        'POWER STRIKE',
+                        style: PixelTheme.pixelStyle(
+                          fontSize: 6.5,
+                          fontWeight: FontWeight.bold,
+                          color: PixelTheme.roomVoid,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
           if (enemy.isBoss && !isLyingOnGround) ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
@@ -172,17 +214,13 @@ class RoomEnemyView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              AnimatedScale(
-                scale: isLyingOnGround && isBeastOrGhoul ? 0.84 : 1.0,
-                duration: const Duration(milliseconds: 300),
-                child: HitShake(
-                  isHero: false,
-                  isShaking: isShaking,
-                  damagePopup: damagePopup,
-                  child: Transform.flip(
-                    flipX: facesLeft,
-                    child: spriteWidget,
-                  ),
+              HitShake(
+                isHero: false,
+                isShaking: isShaking,
+                damagePopup: damagePopup,
+                child: Transform.flip(
+                  flipX: facesLeft,
+                  child: spriteWidget,
                 ),
               ),
             ],

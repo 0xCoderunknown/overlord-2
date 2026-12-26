@@ -59,6 +59,9 @@ class ExplorationController extends ChangeNotifier {
   int sessionKills = 0;
   int sessionRatsKilled = 0;
   int sessionBossesKilled = 0;
+  int sessionDoorsBreached = 0;
+  int sessionPowerStrikes = 0;
+  int sessionReconUsed = 0;
   final Set<String> _usedBanterLines = {};
 
   // Snapshot of supplies brought from Vault (preserved on early exit).
@@ -78,6 +81,7 @@ class ExplorationController extends ChangeNotifier {
   final String? fallenScoutToRescueName;
   final int? fallenScoutFloor;
   final int? fallenScoutRoom;
+  final bool isTraderMission;
   bool fallenScoutRescued = false;
 
   ExplorationController({
@@ -89,6 +93,7 @@ class ExplorationController extends ChangeNotifier {
     this.fallenScoutToRescueName,
     this.fallenScoutFloor,
     this.fallenScoutRoom,
+    this.isTraderMission = false,
   }) : currentFloorIndex = currentFloorIndex ?? building.groundFloorIndex,
        generator = buildingGenerator ?? BuildingGenerator(),
        initialMedkits = player.medkits,
@@ -132,7 +137,7 @@ class ExplorationController extends ChangeNotifier {
         if (room.eventType == RoomEventType.extractionBeacon ||
             room.eventType == RoomEventType.rescueTarget ||
             room.eventType == RoomEventType.scavengeCache) {
-          if (room.isEventResolved) return true;
+          if (room.isEventResolved && !room.hasUnresolvedEnemy) return true;
         }
       }
     }
@@ -284,6 +289,7 @@ class ExplorationController extends ChangeNotifier {
     if (useKey && player.keys > 0) {
       player.keys--;
       door.isLocked = false;
+      sessionDoorsBreached++;
       lastEventLog = '"Master Key turned smooth—door unlocked!"';
       _notify();
       return true;
@@ -292,6 +298,7 @@ class ExplorationController extends ChangeNotifier {
       player.lockpicks--;
       if (generator.rng.nextInt(100) < 60) {
         door.isLocked = false;
+        sessionDoorsBreached++;
         lastEventLog = '"Click! Lockpick popped the bonus door."';
         _notify();
         return true;
@@ -305,6 +312,7 @@ class ExplorationController extends ChangeNotifier {
     // Pry Open (free, 35% success, 65% trap damage)
     if (generator.rng.nextInt(100) < 35) {
       door.isLocked = false;
+      sessionDoorsBreached++;
       lastEventLog = '"Forced the door open!"';
       _notify();
       return true;
@@ -350,14 +358,14 @@ class ExplorationController extends ChangeNotifier {
 
     _walkTimer?.cancel();
     if (targetFloor == prevFloor) {
-      // Constant ~0.55 rooms/s (1800ms per full 1.0-room stride) across any distance
+      // Constant ~0.42 rooms/s (2400ms per full 1.0-room stride) across any distance
       final nextLogicalX = _logicalXFor(
         targetFloor,
         targetRoom,
         isScoutOnLeft,
       );
       final distance = (nextLogicalX - prevLogicalX).abs();
-      walkDurationMs = (distance * 1800).round().clamp(250, 2400);
+      walkDurationMs = (distance * 2400).round().clamp(300, 6000);
       isScoutWalking = true;
       isRidingElevator = false;
       _walkTimer = Timer(Duration(milliseconds: walkDurationMs), () {
@@ -369,7 +377,7 @@ class ExplorationController extends ChangeNotifier {
     } else {
       isScoutWalking = false;
       isRidingElevator = true;
-      walkDurationMs = 1800;
+      walkDurationMs = 2000;
       _walkTimer = Timer(Duration(milliseconds: walkDurationMs), () {
         if (!_disposed && roomEpoch == _roomEpoch) {
           isRidingElevator = false;

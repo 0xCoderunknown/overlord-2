@@ -5,6 +5,22 @@ Format: `ADDED` · `FIXED` (includes changes) · `REMOVED`.
 
 ---
 
+## [Unreleased]
+
+### ADDED
+- **7-challenge feat unlock ladder:** start with **Vance** (legacy saves keep scouts you've already run) and unlock **Shina** (`≤25% HP` extract), **Drifter** (`5` door breaches), **Sentry Bot** (`5` `POWER STRIKE`s), **Alley Cat** (`15` rats), **Buffout** open-scrap drops (cure `1` addiction in Medbay), **Nail-Studded Bat**, and **Plasma Torch**.
+- **Fake Rescue Ambush:** untying a survivor has a **`20%`** chance (`35%` on **Trader** missions) to turn into an ambush fight (`+25` bonus bounty; extraction stays locked until cleared).
+- **Rigged Trader Mission Crate:** hourly mystery contract reward is now a `25/25/25/25` scam roll (`2× Stimpak`, `1× Stimpak`, `1 Cap`, or `-10 HP` blast clamped to `1 HP`).
+
+### FIXED
+- Rebalanced **`ABANDONED CLINIC` (`EASY`)** for livelier runs (`55%` hostiles / `30%` scrap, fewer empty hallways) and gated rare chem drops (`Stimpak`, `Vodka`, `Psycho`, `Recon`, `Buffout`) by difficulty (`12%` `EASY`, `35%` `MEDIUM`, `55%` `HARD`/`DEATH`).
+- Removed leftover `Burial Cloth` copy from **`HAUNTED HOME`**.
+- Moved the tappable **`POWER STRIKE`** prompt directly above the active enemy's HP bar (no longer sits beside `BACKPACK`).
+- Fixed defeated enemies arcing out of the room on death — bodies now collapse in place on the floor rail where the scrap pile spawns.
+- Slowed room-to-room walking (`1.8s → 2.4s`/room, steady pace on multi-room backtracks) and gave **Sentry Bot** a heavier, slower stride.
+
+---
+
 ## [0.2.0] - 25-12-2026
 
 ### ADDED

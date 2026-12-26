@@ -375,7 +375,7 @@ class Room {
   final RoomType type;
   final ContentType contentType;
   RoomState state;
-  final Enemy? enemy;
+  Enemy? enemy;
   ScrapPile? scrapPile;
   String? ambientLore;
   RoomEventType eventType;

@@ -127,6 +127,7 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
       fallenScoutToRescueName: fallenName,
       fallenScoutFloor: widget.fallenScoutFloor,
       fallenScoutRoom: widget.fallenScoutRoom,
+      isTraderMission: widget.isTraderMission,
     );
     _controller.addListener(_onControllerUpdate);
     _lastCamFloor = null;
@@ -165,6 +166,11 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
       kills: _controller.sessionKills,
       ratKills: _controller.sessionRatsKilled,
       bossKills: _controller.sessionBossesKilled,
+      doorsBreachedThisRun: _controller.sessionDoorsBreached,
+      powerStrikesThisRun: _controller.sessionPowerStrikes,
+      reconUsedThisRun: _controller.sessionReconUsed,
+      survivedLowHp:
+          player.currentHp <= (player.maxHp * 0.25).ceil(),
     );
     if (_controller.fallenScoutRescued && widget.fallenScoutId != null) {
       widget.bunkerManager?.clearTraderFallenScout(widget.fallenScoutId!);
@@ -382,7 +388,6 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
                         child: ExpeditionOverlayHud(
                           player: player,
                           canExtract: _controller.canExtract,
-                          canPowerStrike: _controller.canTriggerPowerStrike,
                           objectiveLabel: _objectiveLabel(),
                           isObjectiveComplete: _controller.isObjectiveComplete,
                           floorLabel: _controller.building.floorLabel(
@@ -393,8 +398,6 @@ class _ExpeditionScreenState extends State<ExpeditionScreen>
                               : null,
                           onTapBackpack: _openBackpack,
                           onTapMedkit: () => _controller.useMedkit(),
-                          onTapPowerStrike: () =>
-                              _controller.triggerPowerStrike(),
                           onTapPsycho: () => _controller.activatePsycho(),
                           onTapVodka: () => _controller.activateVodka(),
                           onTapExtract: _extractToBunker,

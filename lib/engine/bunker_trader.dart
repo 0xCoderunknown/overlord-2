@@ -11,7 +11,7 @@ extension TraderRewardInfo on TraderRewardType {
   String get label => switch (this) {
         TraderRewardType.stimpaks2 => '2× STIMPAK',
         TraderRewardType.caps150 => '150 CAPS',
-        TraderRewardType.mysteryHpKit => 'MYSTERY HP KIT (STIM OR 1C)',
+        TraderRewardType.mysteryHpKit => 'RIGGED CRATE (RNG SCAM)',
       };
 }
 
@@ -328,8 +328,9 @@ extension BunkerTraderExtension on BunkerManager {
   }
 
   /// Claims the hourly Trader Mission bonus reward once per hour.
-  /// Converts overflowing Stimpaks to `100C` each so players never lose rewards.
-  String? claimHourlyTraderReward({int? nowMs}) {
+  /// `mysteryHpKit` is a rigged 25/25/25/25 scam crate:
+  /// `2× Stimpak`, `1× Stimpak`, `1 Cap`, or `-10 HP` blast (clamped to `1 HP`).
+  String? claimHourlyTraderReward({int? nowMs, String? starterId}) {
     ensureTraderHourCurrent(nowMs: nowMs, notify: false);
     if (traderMissionDone) return null;
     traderMissionDone = true;
@@ -350,17 +351,40 @@ extension BunkerTraderExtension on BunkerManager {
         caps += 150;
         note = 'TRADER BONUS: +150 CAPS!';
       case TraderRewardType.mysteryHpKit:
-        if (_rng.nextInt(100) < 60) {
+        final roll = _rng.nextInt(100);
+        if (roll < 25) {
+          final overflow = _addSupplyWithOverflow('c_medkit', qty: 2);
+          if (overflow > 0) {
+            final refund = overflow * bunkerStimpakCost;
+            caps += refund;
+            note = 'RIGGED CRATE: +${2 - overflow}× STIMPAK & +${refund}C!';
+          } else {
+            note = 'RIGGED CRATE: +2× STIMPAK! (HE ACTUALLY PAID!)';
+          }
+        } else if (roll < 50) {
           final overflow = _addSupplyWithOverflow('c_medkit');
           if (overflow > 0) {
             caps += bunkerStimpakCost;
-            note = 'MYSTERY HP KIT: +${bunkerStimpakCost}C (STIM STASH FULL)!';
+            note = 'RIGGED CRATE: +${bunkerStimpakCost}C (HANDLING FEE).';
           } else {
-            note = 'MYSTERY HP KIT: +1 STIMPAK!';
+            note = 'RIGGED CRATE: +1 STIMPAK ("HANDLING FEE").';
           }
-        } else {
+        } else if (roll < 75) {
           caps += 1;
-          note = 'MYSTERY HP KIT: LITERALLY 1 CAP. LOL.';
+          note = 'RIGGED CRATE: 1 CAP. "WARRANTY VOID."';
+        } else {
+          final targetId = starterId ?? selectedStarterId;
+          final s = statsFor(targetId);
+          final maxHp = GameDatabase.starters
+                  .where((st) => st.id == targetId)
+                  .map((st) => st.maxHp)
+                  .firstOrNull ??
+              100;
+          final cur = s.displayHp(maxHp);
+          final nextHp = max(1, cur - 10);
+          s.savedHp = nextHp >= maxHp ? null : nextHp;
+          note =
+              'RIGGED CRATE: BOOM! -10 HP ("PACKED BY AN INTERN").';
         }
     }
     lastDebrief = note;

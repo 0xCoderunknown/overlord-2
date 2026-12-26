@@ -507,8 +507,31 @@ class BuildingGenerator {
       final foods = GameDatabase.foods;
       return foods[lootRng.nextInt(foods.length)];
     } else {
-      final consumables = GameDatabase.consumables;
-      return consumables[lootRng.nextInt(consumables.length)];
+      // Difficulty-gated utility consumables: rare chems (Stimpak, Vodka,
+      // Psycho, Recon, and unlock-gated Buffout) stay scarce on EASY so higher
+      // contracts feel meaningfully more rewarding.
+      final rareChance = (maxLootTier != null && maxLootTier <= 1)
+          ? 12
+          : ((maxLootTier != null && maxLootTier == 2) ? 35 : 55);
+      final isRare = lootRng.nextInt(100) < rareChance;
+      final buffoutUnlocked = unlockedIds.contains('unlock_buffout_drops');
+      final pool = isRare
+          ? GameDatabase.consumables.where((c) {
+              if (c.id == 'c_buffout') return buffoutUnlocked;
+              return c.id == 'c_medkit' ||
+                  c.id == 'c_vodka' ||
+                  c.id == 'c_psycho' ||
+                  c.id == 'c_recon';
+            }).toList()
+          : GameDatabase.consumables
+              .where(
+                (c) =>
+                    c.id == 'c_key' ||
+                    c.id == 'c_lockpick' ||
+                    c.id == 'c_stealthboy',
+              )
+              .toList();
+      return pool[lootRng.nextInt(pool.length)];
     }
   }
 }

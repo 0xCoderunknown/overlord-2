@@ -178,6 +178,40 @@ extension ExplorationInventoryExtension on ExplorationController {
     }
 
     if (type == RoomEventType.rescueTarget) {
+      final ambushChance = isTraderMission ? 35 : 20;
+      if (generator.rng.nextInt(100) < ambushChance) {
+        final t2 = GameDatabase.getTier2Enemies();
+        final template = t2[generator.rng.nextInt(t2.length)];
+        final maxTier = building.maxLootTier;
+        final scale = (maxTier != null && maxTier <= 1)
+            ? 0.75
+            : (maxTier != null && maxTier >= 4
+                ? 1.20
+                : (maxTier != null && maxTier >= 3 ? 1.10 : 1.0));
+        final ambusher = Enemy(
+          name: template.name,
+          kind: template.kind,
+          maxHp: (template.maxHp * scale).round().clamp(1, 999),
+          minDamage: (template.minDamage * scale).round().clamp(1, 999),
+          maxDamage: (template.maxDamage * scale).round().clamp(1, 999),
+          bountyGold: template.bountyGold + 25,
+          description: template.description,
+        );
+        currentRoom.enemy = ambusher;
+        activeCombat = CombatEngine(
+          player: player,
+          enemy: ambusher,
+          random: generator.rng,
+        );
+        isEnemyAggroed = true;
+        lastEventLog = isTraderMission
+            ? '"Surprise! The Trader sends his regards!"'
+            : '"Thanks for untying me. Cool gun—mine now!"';
+        _showTransientScrapBanner('AMBUSH!');
+        startAutoCombat();
+        _notify();
+        return;
+      }
       player.gold += 50;
       lastEventLog = '"Survivor secured! They\'re clear—+50 Gold rescue bonus!"';
       _showTransientScrapBanner('RESCUED! +50G');
@@ -428,6 +462,7 @@ extension ExplorationInventoryExtension on ExplorationController {
   }
 
   void _consumeReconVial() {
+    sessionReconUsed++;
     final target = nextReconTarget();
     if (target == null) {
       lastEventLog =

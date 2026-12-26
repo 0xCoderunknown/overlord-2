@@ -75,7 +75,8 @@ void main() {
       // Consumables/materials bank; OP run weapons do not carry over
       expect(bunker.globalStash.any((i) => i.id == 'med_syringe'), isTrue);
       expect(bunker.globalStash.any((i) => i.name == 'Plasma Cutter'), isFalse);
-      // Overlord 1 characters are selectable immediately
+      // Newly unlocked scouts are selectable once their feats are earned
+      bunker.unlockedIds.addAll(['unlock_shina', 'unlock_bot']);
       bunker.selectStarter('char_shina');
       expect(bunker.deployExpeditionScout().maxHp, equals(80));
       bunker.selectStarter('char_robot');
@@ -90,6 +91,7 @@ void main() {
     });
 
     test('tracks runs, kills, and level separately per character', () {
+      bunker.unlockedIds.add('unlock_shina');
       bunker.selectStarter('starter_vance');
       bunker.completeExpedition(
         goldEarned: 50,
@@ -141,6 +143,7 @@ void main() {
       expect(dryDeploy.medkits, equals(0));
 
       // Vance catches ration sickness on a run -> benched for 1 run
+      bunker.unlockedIds.add('unlock_shina');
       bunker.selectStarter('starter_vance');
       bunker.completeExpedition(
         goldEarned: 15,
@@ -202,8 +205,11 @@ void main() {
         ..recoveryRunsLeft = 1;
 
       final encoded = bunker.toJsonString();
+      bunker.unlockedIds.add('unlock_shina');
+      final encodedWithRoster = bunker.toJsonString();
       final restored = BunkerManager(random: _FixedRandom(10));
-      expect(restored.loadFromJsonString(encoded), isTrue);
+      expect(restored.loadFromJsonString(encodedWithRoster), isTrue);
+      expect(encoded, isNotEmpty);
       expect(restored.caps, equals(1234));
       expect(restored.expeditionCount, equals(4));
       expect(restored.totalKills, equals(19));
@@ -273,6 +279,7 @@ void main() {
       expect(bunker.getStashItemCount('c_vodka'), equals(3));
 
       // Failed run does not return packed supplies; food never banks on extraction
+      bunker.unlockedIds.add('unlock_shina');
       bunker.completeExpedition(
         goldEarned: 10,
         lootedItems: [GameDatabase.foods.first],
@@ -447,6 +454,55 @@ void main() {
         starterId: 'char_shina',
       );
       expect(bunker.statsFor('starter_vance').savedHp, equals(45));
+    });
+
+    test('feat-based unlocks, lifetime stat roundtrip, and migration stay consistent', () {
+      final bunker = BunkerManager(random: Random(9));
+      final shina =
+          GameDatabase.starters.firstWhere((s) => s.id == 'char_shina');
+      final drifter =
+          GameDatabase.starters.firstWhere((s) => s.id == 'char_drifter');
+      final bot =
+          GameDatabase.starters.firstWhere((s) => s.id == 'char_robot');
+      expect(bunker.isStarterUnlocked(shina), isFalse);
+      expect(bunker.isStarterUnlocked(drifter), isFalse);
+      expect(bunker.isStarterUnlocked(bot), isFalse);
+
+      // Simulate feats across a completed run
+      bunker.completeExpedition(
+        goldEarned: 10,
+        lootedItems: const [],
+        unusedMedkits: 0,
+        survived: true,
+        doorsBreachedThisRun: 5,
+        powerStrikesThisRun: 5,
+        reconUsedThisRun: 2,
+        survivedLowHp: true,
+      );
+      expect(bunker.isStarterUnlocked(shina), isTrue);
+      expect(bunker.isStarterUnlocked(drifter), isTrue);
+      expect(bunker.isStarterUnlocked(bot), isTrue);
+
+      // Addiction cure unlocks Buffout in open scrap piles
+      final buffout = GameDatabase.findItemById('c_buffout')!;
+      bunker.addItemToStash(Item.fromEquipmentItem(buffout, quantity: 1));
+      bunker.statsFor('starter_vance').condition = ScoutCondition.addicted;
+      expect(bunker.cureAddictionWithBuffout('starter_vance'), isTrue);
+      expect(bunker.unlockedIds.contains('unlock_buffout_drops'), isTrue);
+
+      // Roundtrip serialization preserves new lifetime counters
+      final restored = BunkerManager(random: Random(1));
+      expect(restored.loadFromJsonString(bunker.toJsonString()), isTrue);
+      expect(restored.doorsBreached, equals(5));
+      expect(restored.powerStrikesUsed, equals(5));
+      expect(restored.reconVialsUsed, equals(2));
+      expect(restored.lowHpExtracts, equals(1));
+      expect(restored.addictionsCured, equals(1));
+
+      // Migration: scout with runs > 0 stays unlocked even without unlock ID
+      final legacy = BunkerManager(random: Random(2));
+      legacy.statsFor('char_shina').runs = 1;
+      expect(legacy.isStarterUnlocked(shina), isTrue);
     });
   });
 }

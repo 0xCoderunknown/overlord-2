@@ -108,18 +108,13 @@ class RoomHeroView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            AnimatedSlide(
-              offset: Offset(0, isLyingOnGround ? 0.16 : 0.0),
-              duration: const Duration(milliseconds: 350),
-              curve: Curves.easeOut,
-              child: HitShake(
-                isHero: true,
-                isShaking: isShaking,
-                damagePopup: damagePopup,
-                child: Transform.flip(
-                  flipX: !facesRight,
-                  child: spriteWidget,
-                ),
+            HitShake(
+              isHero: true,
+              isShaking: isShaking,
+              damagePopup: damagePopup,
+              child: Transform.flip(
+                flipX: !facesRight,
+                child: spriteWidget,
               ),
             ),
           ],

@@ -21,6 +21,11 @@ class BunkerManager extends ChangeNotifier {
   int totalKills = 0;
   int ratsKilled = 0;
   int bossesKilled = 0;
+  int doorsBreached = 0;
+  int powerStrikesUsed = 0;
+  int addictionsCured = 0;
+  int reconVialsUsed = 0;
+  int lowHpExtracts = 0;
   final Set<String> unlockedIds = {};
   String selectedStarterId = 'starter_vance';
   final Map<String, CharacterStats> characterStats = {};
@@ -111,7 +116,9 @@ class BunkerManager extends ChangeNotifier {
 
   bool isStarterUnlocked(ScoutStarter starter) {
     if (starter.unlockChallengeId == null) return true;
-    return unlockedIds.contains(starter.unlockChallengeId);
+    if (unlockedIds.contains(starter.unlockChallengeId)) return true;
+    // Backwards-friendly migration: keep scouts already used on older saves.
+    return statsFor(starter.id).runs > 0;
   }
 
   /// Milestone-based difficulty unlock ladder so new players don't walk
@@ -150,6 +157,16 @@ class BunkerManager extends ChangeNotifier {
         return ratsKilled;
       case 'bosses':
         return bossesKilled;
+      case 'doors':
+        return doorsBreached;
+      case 'power_strikes':
+        return powerStrikesUsed;
+      case 'addictions_cured':
+        return addictionsCured;
+      case 'recon':
+        return reconVialsUsed;
+      case 'low_hp_extract':
+        return lowHpExtracts;
       case 'kills':
       default:
         return totalKills;
@@ -190,8 +207,15 @@ class BunkerManager extends ChangeNotifier {
     if (stats.condition != ScoutCondition.addicted) return false;
     if (getStashItemCount('c_buffout') <= 0) return false;
     _consumeStashItem('c_buffout', 1);
+    addictionsCured++;
     stats.condition = ScoutCondition.healthy;
     stats.recoveryRunsLeft = 0;
+    for (final c in GameDatabase.challenges) {
+      if (!unlockedIds.contains(c.id) &&
+          getChallengeProgress(c) >= c.targetCount) {
+        unlockedIds.add(c.id);
+      }
+    }
     notifyListeners();
     return true;
   }
@@ -290,12 +314,20 @@ class BunkerManager extends ChangeNotifier {
     int kills = 0,
     int ratKills = 0,
     int bossKills = 0,
+    int doorsBreachedThisRun = 0,
+    int powerStrikesThisRun = 0,
+    int reconUsedThisRun = 0,
+    bool survivedLowHp = false,
   }) {
     final activeId = starterId ?? selectedStarterId;
     expeditionCount++;
     totalKills += kills;
     ratsKilled += ratKills;
     bossesKilled += bossKills;
+    doorsBreached += doorsBreachedThisRun;
+    powerStrikesUsed += powerStrikesThisRun;
+    reconVialsUsed += reconUsedThisRun;
+    if (survived && survivedLowHp) lowHpExtracts++;
     statsFor(activeId).recordRun(kills: kills);
 
     // Tick down recovery & passively heal resting scouts (+35% maxHp per run)
@@ -485,6 +517,11 @@ class BunkerManager extends ChangeNotifier {
     'totalKills': totalKills,
     'ratsKilled': ratsKilled,
     'bossesKilled': bossesKilled,
+    'doorsBreached': doorsBreached,
+    'powerStrikesUsed': powerStrikesUsed,
+    'addictionsCured': addictionsCured,
+    'reconVialsUsed': reconVialsUsed,
+    'lowHpExtracts': lowHpExtracts,
     'selectedStarterId': selectedStarterId,
     'lastDebrief': lastDebrief,
     'unlockedIds': unlockedIds.toList(),
@@ -513,6 +550,11 @@ class BunkerManager extends ChangeNotifier {
       totalKills = json['totalKills'] as int? ?? 0;
       ratsKilled = json['ratsKilled'] as int? ?? 0;
       bossesKilled = json['bossesKilled'] as int? ?? 0;
+      doorsBreached = json['doorsBreached'] as int? ?? 0;
+      powerStrikesUsed = json['powerStrikesUsed'] as int? ?? 0;
+      addictionsCured = json['addictionsCured'] as int? ?? 0;
+      reconVialsUsed = json['reconVialsUsed'] as int? ?? 0;
+      lowHpExtracts = json['lowHpExtracts'] as int? ?? 0;
       selectedStarterId =
           json['selectedStarterId'] as String? ?? selectedStarterId;
       lastDebrief = json['lastDebrief'] as String?;
